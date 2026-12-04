@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+# 本地产物（不要把个人机器路径/大文件提交）
+research/_scan-out/
+*.tmp
+
+# 内部分析笔记（不公开）
+research/
