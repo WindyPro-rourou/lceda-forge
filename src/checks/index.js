@@ -13,8 +13,9 @@ import * as deliverable from './deliverable.js'
 import * as gerberGeom from './gerber-geom.js'
 import * as dfm from './dfm.js'
 import * as formatCheck from './format.js'
+import * as drillCount from './drill-count.js'
 
-export const CHECKS = [drc, netlist, bom, stackup, drillDedup, deliverable, gerberGeom, dfm, formatCheck]
+export const CHECKS = [drc, netlist, bom, stackup, drillDedup, drillCount, deliverable, gerberGeom, dfm, formatCheck]
 
 export function listChecks() {
   return CHECKS.map((c) => ({ id: c.ID, title: c.TITLE, kind: c.kind ?? 'api' }))

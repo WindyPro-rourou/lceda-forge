@@ -10,6 +10,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, extname } from 'node:path'
 import { parseGerber, bboxSizeMm } from '../format/gerber.js'
+import { parsePcbInfo, parsePcbInfoSize } from '../format/pcbinfo.js'
 import { scanFiles } from './deliverable.js'
 
 export const ID = 'gerber-geom'
@@ -17,7 +18,7 @@ export const TITLE = 'Gerber 板框尺寸 vs PCBInfo'
 export const kind = 'file'
 
 const TOL_MM = 0.1
-const COPPER_RE = /\.(gtl|gbl|gl\d+|gp\d+)$/i
+const COPPER_RE = /\.(gtl|gbl|g\d+|gl\d+|gp\d+)$/i
 
 export async function run(ctx = {}) {
   const cwd = ctx.cwd ?? process.cwd()
@@ -41,11 +42,13 @@ export async function run(ctx = {}) {
 
   const findings = []
 
-  // 2) PCBInfo 尺寸
+  // 2) PCBInfo（真实格式：板子尺寸 / 层 / 元件 / 焊盘 / 过孔 / 铺铜）
   const infoFile = files.find((f) => /pcb_?info/i.test(f.name))
   let declared = null
+  let pcbInfo = null
   if (infoFile !== undefined) {
-    declared = parsePcbInfoSize(readFileSync(infoFile.path, 'utf8'))
+    pcbInfo = parsePcbInfo(readFileSync(infoFile.path, 'utf8'))
+    declared = pcbInfo.widthMm === null ? null : { widthMm: pcbInfo.widthMm, heightMm: pcbInfo.heightMm, raw: pcbInfo.sizeRaw }
   }
   if (declared !== null) {
     const dw = Math.abs(declared.widthMm - size.width)
@@ -67,12 +70,15 @@ export async function run(ctx = {}) {
     if (Math.abs(size.height - eh) > TOL_MM) findings.push({ level: 'error', message: `板高 ${size.height}mm ≠ 期望 ${eh}mm` })
   }
 
-  // 4) 铜层数（可选）
+  // 4) 铜层数：优先与 PCBInfo 声明比对，其次用配置期望
   const copper = files.filter((f) => COPPER_RE.test(f.name))
-  if (Array.isArray(expect.copperLayers) && copper.length !== expect.copperLayers[0]) {
+  const expectedCopper = Array.isArray(expect.copperLayers)
+    ? expect.copperLayers[0]
+    : (pcbInfo !== null && pcbInfo.copperLayers !== null ? pcbInfo.copperLayers : null)
+  if (expectedCopper !== null && copper.length !== expectedCopper) {
     findings.push({
       level: 'error',
-      message: `铜层文件 ${copper.length} 个 ≠ 期望 ${expect.copperLayers[0]} 层`,
+      message: `铜层文件 ${copper.length} 个 ≠ 期望 ${expectedCopper} 层`,
       detail: copper.map((f) => f.name).join(', '),
     })
   }
@@ -91,27 +97,12 @@ export async function run(ctx = {}) {
       sizeMm: size,
       declaredMm: declared,
       copperLayers: copper.length,
+      declaredCopperLayers: pcbInfo?.copperLayers ?? null,
       pcbInfo: infoFile?.name ?? null,
     },
   }
 }
 
-/**
- * 解析 PCBInfo 文本里的 Size。
- * 兼容：
- *   Size : 3937 x 3937 mil
- *   Size : 99.9998 x 99.9998 mm
- */
-export function parsePcbInfoSize(text) {
-  const src = String(text ?? '')
-  const m = /size\s*[:：]\s*([\d.]+)\s*[x×]\s*([\d.]+)\s*(mil|mm)?/i.exec(src)
-  if (m === null) return null
-  const unit = (m[3] ?? 'mil').toLowerCase()
-  const k = unit === 'mm' ? 1 : 0.0254
-  const widthMm = round2(Number(m[1]) * k)
-  const heightMm = round2(Number(m[2]) * k)
-  if (!Number.isFinite(widthMm) || !Number.isFinite(heightMm)) return null
-  return { widthMm, heightMm, unit, raw: m[0] }
-}
-
 const round2 = (n) => Math.round(n * 100) / 100
+
+export { parsePcbInfoSize }
