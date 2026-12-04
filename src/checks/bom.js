@@ -15,6 +15,10 @@ export const TITLE = 'BOM 可采购性（立创编号）'
 /** 需要连接编辑器（api 类）。显式声明，不依赖 `index.js` 的 `kind ?? 'api'` 兜底。 */
 export const kind = 'api'
 
+// **评审 C6（复核）**：与 `bom-file.js` 共用同一套行判定规则（避免两套规则给出相反结论）。
+// 循环 import 是安全的（两个模块的顶层都不执行对方导出的函数）。
+import { judgeBomRow } from './bom-file.js'
+
 export const CODE = `return await (async () => {
   const f = await eda.sch_ManufactureData.getBomFile('BOM', 'csv');
   const text = f ? await f.text() : '';
@@ -161,39 +165,18 @@ export async function run(connector) {
   let skipped = 0
   for (const [i, row] of rows.entries()) {
     const lineNo = i + 2 // 含表头
-    const designator = cols.designator === null ? '' : String(row[cols.designator] ?? '')
-    const qtyRaw = cols.quantity === null ? '' : String(row[cols.quantity] ?? '')
-    const supplier = String(row[cols.supplierPart] ?? '')
-    const label = designator !== '' ? designator : `第 ${lineNo} 行`
-
-    // **评审 C6**：与 `bom-file.js`（离线检查）保持同一套规则，否则同一份 BOM
-    // 走 api 与走文件会得到相反结论。实测差异：
-    //   | | bom.js（旧） | bom-file.js |
-    //   | 编号校验 | LCSC_RE（不支持组合） | isValidLcsc（支持 C17414(100)+C2907219(5)） |
-    //   | DNP（数量 0） | 判 error | 跳过 |
-    //   | 合计行（位号/编号/名称全空） | 判 error | 跳过 |
-    // 真实采购版 BOM 同时含合计行、DNP 行与组合编号 → bom.js 报 3 处 error（FAIL），
-    // bom-file.js 报 0 处（PASS）。
-
-    // 合计行：位号与编号都为空 → 跳过（不是缺陷）
-    if (designator === '' && supplier === '') { skipped += 1; continue }
-
+    // **评审 C6（复核）**：与 `bom-file.js` 共用 judgeBomRow —— 此前两个文件各写一套，
+    // 实测 18 用例 6 处 status 不一致（bom-file 方向是漏报）。
+    const v = judgeBomRow({
+      designator: cols.designator === null ? '' : String(row[cols.designator] ?? '').trim(),
+      qtyRaw: cols.quantity === null ? '' : String(row[cols.quantity] ?? '').trim(),
+      supplier: String(row[cols.supplierPart] ?? '').trim(),
+      comment: cols.comment === null ? '' : String(row[cols.comment] ?? '').trim(),
+      lineNo,
+    })
+    if (v.kind === 'summary') { skipped += 1; continue }
     checked += 1
-
-    // DNP 行（数量 0 / 空）：不报错（设计意图就是不贴）
-    const qty = Number(qtyRaw)
-    const isDnp = qtyRaw.trim() === '' || (Number.isFinite(qty) && qty === 0)
-    if (!isDnp && (!Number.isFinite(qty) || qty < 0)) {
-      findings.push({ level: 'error', message: `${label}：数量无效（"${qtyRaw}"）` })
-    }
-
-    if (designator === '') findings.push({ level: 'error', message: `第 ${lineNo} 行缺位号（Designator）` })
-    if (supplier === '') {
-      findings.push({ level: 'error', message: `${label}：缺立创编号（Supplier Part）` })
-    } else if (!isValidLcsc(supplier)) {
-      // 用 isValidLcsc（支持组合编号），与 bom-file.js 一致
-      findings.push({ level: 'error', message: `${label}：立创编号格式不对（"${supplier}"，应为 C+数字 或 C123(数量)+C456(数量)）` })
-    }
+    for (const msg of v.errors) findings.push({ level: 'error', message: msg })
   }
 
   const bad = findings.filter((f) => f.level === 'error').length

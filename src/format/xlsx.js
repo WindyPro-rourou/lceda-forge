@@ -72,7 +72,7 @@ function textsOf(xml, tag) {
   return out
 }
 
-function unescapeXml(s) {
+export function unescapeXml(s) {
   return String(s)
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
@@ -181,15 +181,36 @@ export function readXlsx(input, { sheet = 0 } = {}) {
   const shared = sharedXml === null ? [] : parseSharedStrings(sharedXml)
 
   // sheet 名称与目标文件
+  //
+  // **评审 M4 + 新发现（属性顺序）**：
+  //   - 旧正则要求 `Id` 在 `Target` **之前** —— OOXML 不规定属性顺序，
+  //     `Target` 在前的合法文件会解析不出 relMap。
+  //   - 旧正则要求 `name` 在 `r:id` **之前** —— 同样问题，sheetName 会退化成路径。
+  //   - 真实 USB BOM 恰好两个条件都不满足 → relMap 空 → 靠 `??` 兜底才没崩。
+  //     **两个 bug 互相掩盖**，任一单独修都会暴露另一个。
+  // → 改为先取整个标签，再按属性名提取（顺序无关）。
   const wbXml = get('xl/workbook.xml') ?? ''
   const relsXml = get('xl/_rels/workbook.xml.rels') ?? ''
+  const attrOf = (tag, name) => {
+    const m = new RegExp(`(?:^|\\s)${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}="([^"]*)"`).exec(tag)
+    return m === null ? null : m[1]
+  }
   const relMap = new Map()
-  for (const m of relsXml.matchAll(/<Relationship[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"/g)) {
-    relMap.set(m[1], m[2])
+  for (const m of relsXml.matchAll(/<Relationship\s([^>]*?)\/?>/g)) {
+    const tag = m[1]
+    const id = attrOf(tag, 'Id')
+    const tgt = attrOf(tag, 'Target')
+    if (id === null || tgt === null) continue
+    relMap.set(id, tgt)
   }
   const sheetRefs = []
-  for (const m of wbXml.matchAll(/<sheet[^>]*name="([^"]*)"[^>]*r:id="([^"]+)"/g)) {
-    sheetRefs.push({ name: m[1], rid: m[2] })
+  for (const m of wbXml.matchAll(/<sheet\s([^>]*?)\/?>/g)) {
+    const tag = m[1]
+    const name = attrOf(tag, 'name')
+    const rid = attrOf(tag, 'r:id')
+    if (name === null || rid === null) continue
+    // **评审 M5**：sheet 名未做 XML 反转义 → `A&amp;B` 原样输出
+    sheetRefs.push({ name: unescapeXml(name), rid })
   }
   if (sheetRefs.length === 0) {
     // 退路：直接找第一个 worksheet
@@ -200,7 +221,9 @@ export function readXlsx(input, { sheet = 0 } = {}) {
 
   const target = sheetRefs[Math.min(sheet, sheetRefs.length - 1)]
   let path = relMap.get(target.rid) ?? `worksheets/sheet${sheet + 1}.xml`
-  if (!path.startsWith('xl/')) path = `xl/${path.replace(/^\//, '')}`
+  // **评审 M4**：Target 可能是绝对路径 `/xl/worksheets/sheet1.xml` 或相对 `../xl/...`。
+  // 旧实现对已带 `xl/` 前缀的路径又加了一次 → `xl/xl/worksheets/sheet1.xml` → 抛错。
+  path = normalizeSheetPath(path)
   const xml = get(path)
   if (xml === null) throw new Error(`找不到工作表文件 ${path}`)
   return {
@@ -208,6 +231,28 @@ export function readXlsx(input, { sheet = 0 } = {}) {
     sheetName: target.name,
     sheets: sheetRefs.map((s) => s.name),
   }
+}
+
+/**
+ * 归一化 rels 里的 Target 路径 → zip 内的条目名。
+ *
+ * **评审 M4**：Target 有三种合法写法，旧实现只处理了「相对路径」：
+ *   - `worksheets/sheet1.xml`     → `xl/worksheets/sheet1.xml`
+ *   - `/xl/worksheets/sheet1.xml` → 旧实现拼成 `xl/xl/worksheets/sheet1.xml` ✘
+ *   - `../xl/worksheets/sheet1.xml` → 旧实现拼成 `xl/../xl/...` ✘
+ *
+ * @param {string} target
+ * @returns {string} zip 条目名
+ */
+export function normalizeSheetPath(target) {
+  let p = String(target ?? '').trim()
+  // 去掉前导 `/`（绝对路径）
+  p = p.replace(/^\/+/, '')
+  // 消解 `../` 前缀（rels 的 base 是 `xl/`）
+  while (p.startsWith('../')) p = p.slice(3)
+  // 已经有 `xl/` 前缀 → 不再加
+  if (p.startsWith('xl/')) return p
+  return `xl/${p}`
 }
 
 /** 二维数组 → CSV 文本（RFC4180，带引号转义）。 */

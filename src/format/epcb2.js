@@ -117,10 +117,74 @@ export function fileStats(records) {
 /** 板框层 ID（官方 EPCB_LayerId.BOARD_OUTLINE = 11）。 */
 export const BOARD_OUTLINE_LAYER = 11
 
-/** 从 POLY 记录的 path 计算包围盒（PCB 单位 mil）。 */
+/**
+ * R / C 路径的顶点（与 `connectivity.js` 的 `polygonOf` 同一套语义，避免循环 import）。
+ *
+ * - `["R", x, yBottom, w, h, ...]` —— **y 是底边，向上延伸 h**（实测三次排除法确定）
+ * - `["C", cx, cy, r, ...]` —— 离散成 16 边形
+ */
+function polygonOfBBox(inner) {
+  if (inner[0] === 'R') {
+    const x = Number(inner[1])
+    const yBottom = Number(inner[2])
+    const w = Number(inner[3])
+    const h = Number(inner[4])
+    if (![x, yBottom, w, h].every(Number.isFinite) || w <= 0 || h <= 0) return []
+    const yTop = yBottom - h
+    return [[x, yTop], [x + w, yTop], [x + w, yBottom], [x, yBottom]]
+  }
+  if (inner[0] === 'C') {
+    const cx = Number(inner[1])
+    const cy = Number(inner[2])
+    const r = Number(inner[3])
+    if (![cx, cy, r].every(Number.isFinite) || r <= 0) return []
+    const pts = []
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2
+      pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)])
+    }
+    return pts
+  }
+  return []
+}
+
+/**
+ * 从 POLY 记录的 path 计算包围盒（PCB 单位 mil）。
+ *
+ * **评审（复核发现）**：`polygonOf` 已支持 R/C/L 三种路径格式，但这里**不是 R-aware**
+ * —— `filter(typeof number)` 后按 x,y 成对取值，会把 R 的第 7 个参数（rotation/offset）
+ * 当成一个 y 坐标。实测 trash-PCB1_1 的 R 板框 `["R",0,3937.0079,3937.0079,3937.0079,0,118.1102]`：
+ *   - `polyBBox` → 高 3818.90mil（错）
+ *   - `polygonOf` → 高 3937.01mil（对）
+ *   - **差 3.00mm**
+ * 影响 `summarizePcb` 的板框尺寸与 `clearance.js` 的 outline（铜皮到板框、20H 判定）。
+ *
+ * 修复：R / C 格式走 `polygonOf`（与 connectivity.js 统一），L 折线保持原逻辑。
+ *
+ * @param {Array} path
+ * @returns {{minX:number,minY:number,maxX:number,maxY:number,widthMil:number,heightMil:number}|null}
+ */
 export function polyBBox(path) {
   if (!Array.isArray(path)) return null
-  const nums = path.filter((v) => typeof v === 'number' && Number.isFinite(v))
+  const inner = Array.isArray(path[0]) ? path[0] : path
+  if (!Array.isArray(inner) || inner.length === 0) return null
+
+  // R（矩形）/ C（圆）：委托 polygonOf（与 connectivity.js 同一套语义）
+  if (inner[0] === 'R' || inner[0] === 'C') {
+    const pts = polygonOfBBox(inner)
+    if (pts.length < 3) return null
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+    for (const [x, y] of pts) {
+      if (x < minX) minX = x
+      if (x > maxX) maxX = x
+      if (y < minY) minY = y
+      if (y > maxY) maxY = y
+    }
+    if (!Number.isFinite(minX) || !Number.isFinite(minY)) return null
+    return { minX, minY, maxX, maxY, widthMil: maxX - minX, heightMil: maxY - minY }
+  }
+
+  const nums = inner.filter((v) => typeof v === 'number' && Number.isFinite(v))
   if (nums.length < 4) return null
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
   // path 形如 [x, y, 'L', x, y, ...] —— 数值按 x,y 成对出现

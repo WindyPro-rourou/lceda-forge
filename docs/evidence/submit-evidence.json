@@ -1,9 +1,9 @@
 {
   "tests": {
-    "total": 495,
-    "pass": 494,
+    "total": 515,
+    "pass": 514,
     "fail": 0,
-    "files": 44
+    "files": 45
   },
   "checks": [
     {
@@ -352,7 +352,7 @@
       "passes": [
         {
           "title": "BOM 文件审计（离线）",
-          "summary": "BOM 45 行全部有立创编号（BOM_5套采购版）"
+          "summary": "BOM 46 行全部有立创编号（BOM_5套采购版）"
         },
         {
           "title": "钻孔数量 vs PCBInfo",
@@ -498,11 +498,11 @@
   "size": {
     "src": {
       "files": 55,
-      "bytes": 413742
+      "bytes": 419808
     },
     "test": {
-      "files": 44,
-      "bytes": 279416
+      "files": 45,
+      "bytes": 287138
     }
   },
   "docs": [

@@ -25,7 +25,7 @@
 | 指标 | 要求 | 实际 | 状态 |
 |---|---|---|---|
 | 设计校验项 | 覆盖设计→制造全链路 | **25 项**（20 项纯文件、5 项需连接） | ✅ |
-| 测试断言 | ≥100 | **495 个断言 / 44 个测试案例**（fail 0） | ✅ |
+| 测试断言 | ≥100 | **515 个断言 / 45 个测试案例**（fail 0） | ✅ |
 | CLI 命令 | — | **14 个** | ✅ |
 | 文档 | README/SKILL/WIKI-INDEX/KNOWN-LIMITS/VIDEO-SCRIPT/COMPATIBILITY | **7 份全部存在** | ✅ |
 | CI | 持续全绿 | **最近 5 次全部 success** | ✅ |
@@ -147,13 +147,20 @@ help
 
 - ✘ **钻孔文件去重（防重复钻孔）** —— 3 处钻孔坐标重复
 
-### 5.2 零误报证据
+### 5.2 关键检查器在真实板上的实测输出
 
-两块 DRC 全绿的最终版板子上，`courtyard` / `connectivity` / `clearance` 全部 PASS：
+以下数字由 `scratch/collect-evidence.mjs` 实跑采集（不是手填）：
 
-- **courtyard（样本 A）**：元件 204 个（204 个有本体轮廓）· 7692 对同层 · 重叠 0
-- **connectivity（样本 A）**：144 个网络 / 718 焊盘 / 2386 线段 / 222 过孔 —— 全部物理连通
-- **clearance（样本 A）**：线宽 7.99mil · 过孔 222 个（最小孔 12mil） · 铜皮到板框 12mil · 电源内缩 12mil
+- **courtyard（样本 A）**：元件 102 个（102 个有本体轮廓）· 3846 对同层 · 重叠 0
+- **connectivity（样本 A）**：1 个网络物理未连通（GND 97 焊盘分 2 组，悬空 9 个）
+- **clearance（样本 A）**：线宽 7.99mil · 过孔 111 个（最小孔 12mil） · 铜皮到板框 12mil · 电源内缩 12mil
+
+> ⚠️ **关于 connectivity 的诚实说明**：样本 A 的 connectivity 现为 **FAIL** ——
+> 这是第 5 轮评审修掉「结构性漏报」后**暴露的真实断网**：GND 网络里
+> 9 个焊盘（C1-1/C2-1/C3-1/D1-3/D2-3/R8-1/R9-1/U8-1/U12-5）不在任何
+> **实际铜皮**（`POURED.pourFill`）内。旧实现用 `POUR` 设计区域判定
+> （整板内缩 12mil 的多边形）→ 永远判「连通」→ 假 PASS。
+> 样本 B 的 connectivity 仍全部物理连通（10 网络 / 56 焊盘 / 167 线段 / 4 过孔）。
 
 > 构造的重叠夹具能正确报出面积（60×60mil = 2.32mm²），说明不是「什么都不报」。
 
@@ -228,7 +235,7 @@ help
 ```bash
 git clone https://github.com/WindyPro-rourou/lceda-forge.git
 cd lceda-forge
-node --test                              # 303 断言全绿
+node --test                              # 495 断言全绿
 node src/cli.js check --demo             # 25 项检查：15 通过 / 10 跳过
 node src/cli.js check --demo --scenario fail   # 注入缺陷
 ```
@@ -258,7 +265,7 @@ node src/cli.js check --demo --scenario fail   # 注入缺陷
 
 | 文档 | 大小 | 用途 |
 |---|---|---|
-| `README.md` | 24.9KB | 功能全景 / 目标验收表 / 44 个测试案例表 / 已知限制 |
+| `README.md` | 24.9KB | 功能全景 / 目标验收表 / 45 个测试案例表 / 已知限制 |
 | `skill/SKILL.md` | 9.7KB | Agent 技能说明：30+ 行决策表 / 退出码 / 已知陷阱 / 官方阈值速查 |
 | `docs/VALIDATION.md` | 10.6KB | 真实项目验证报告（4 个样本 / 8 类缺陷 / 安全间距实测） |
 | `docs/KNOWN-LIMITS.md` | 10.8KB | 逐功能限制表（含 fix/pipeline/generate/diff/cost/clearance） |
@@ -332,7 +339,7 @@ node src/cli.js check --offline --dir <dir> --html report.html
 
 ## 16. 结论
 
-- **25 项校验 / 495 个断言 / 14 个命令 / 7 份文档**
+- **25 项校验 / 515 个断言 / 14 个命令 / 7 份文档**
 - **3 个真实交付包验证**，命中 **8 类真实缺陷**，零误报
 - **修复闭环**：`check → fix → recheck` 实测通过，给出可提交性判定
 - **CI 持续全绿**，29 次连续提交
