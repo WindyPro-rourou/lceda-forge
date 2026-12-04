@@ -46,7 +46,7 @@
 | **drc** | DRC 违规数必须为 0，逐条列出规则/图元 | `sch_Drc.check(true,false,true)` / `pcb_Drc.check(true,false,true)` |
 | **netlist** | 原理图网络集合 ↔ PCB 网络集合完全一致 | `sch_ManufactureData.getNetlistFile()` + `pcb_Net.getAllNetsName()` |
 | **bom** | 每行有 Designator / Quantity>0 / 立创编号 `C\d+` | `sch_ManufactureData.getBomFile('BOM','csv')` |
-| **stackup** | 板框存在、尺寸符合期望、层数符合期望 | **静态解析 `.epcb2`**（不需要打开编辑器） |`n| **drill-dedup** | PTH 全孔文件与 Via 单独文件不得有相同坐标（防重复钻孔） | 解析 `.DRL` Excellon 坐标集合求交集 |`n| **deliverable** | Gerber / BOM / PnP / 板信息 四类齐全且非空 | 交付目录扫描 + 归类 |`n| **gerber-geom** | GKO 板框实际尺寸 vs PCBInfo 声明尺寸（容差 0.1mm） | 解析 RS-274X 坐标 + PCBInfo Size |`n| **dfm** | 最小线宽 / 最小钻孔是否低于嘉立创工艺能力 | Gerber 光圈 + Excellon 刀具 |`n| **format** | `.epcb2`/`.esch2` 记录格式是否合法（BOM/缺竖线/非 DOCHEAD/坏载荷） | 行式记录解析（官方 `format validate` 未内置时等价实现） |`n| **drill-count** | PTH 孔数 = 金属化孔 + 过孔；NPTH 数量核对 | Excellon 计数 + PCBInfo 对账 |`n| **bom-pnp** | PnP Device 与 BOM MPN 逐位号一致（SMT 厂按此核对物料） | xlsx/csv 对账 + `_C123` 后缀归一化 |`n| **erc** | 单脚网络 / 重复网络 / LED 无限流（启发式） | Protel2 网表解析 |`n| **bom-file** | 交付目录里的 BOM（xlsx/csv）逐行审计，**不需要打开编辑器** | 零依赖 xlsx 读取 |`n| **design-rule** | 板子声明的线宽规则（JLCEDA JSON `designRule`）↔ 实际 Gerber 线宽 ↔ 工艺下限 | 读 `trackPhysics` + 光圈比对 |`n| **via-dfm** | 过孔钻孔直径 / 环宽 / 非金属化安装孔 | `.epcb2` 的 VIA / PAD 记录 |`n| **version** | 交付版本唯一性：同大小不同 SHA256 的源文件、跨日期混装 | SHA256 + mtime |`n| **preflight** | 后端档位 / 当前文档类型 / 工程树 / 能力探测（typeof 扫描） | 一次性前置核对，可消掉约 1/4 的失败 |`n| **net-pcb** | 导出网表文件（.net）↔ PCB 实际网络集合（防产物与源不一致） | Protel2 解析 + `pcb_Net.getAllNetsName()` |
+| **stackup** | 板框存在、尺寸符合期望、层数符合期望 | **静态解析 `.epcb2`**（不需要打开编辑器） |`n| **drill-dedup** | PTH 全孔文件与 Via 单独文件不得有相同坐标（防重复钻孔） | 解析 `.DRL` Excellon 坐标集合求交集 |`n| **deliverable** | Gerber / BOM / PnP / 板信息 四类齐全且非空 | 交付目录扫描 + 归类 |`n| **gerber-geom** | GKO 板框实际尺寸 vs PCBInfo 声明尺寸（容差 0.1mm） | 解析 RS-274X 坐标 + PCBInfo Size |`n| **dfm** | 最小线宽 / 最小钻孔是否低于嘉立创工艺能力 | Gerber 光圈 + Excellon 刀具 |`n| **format** | `.epcb2`/`.esch2` 记录格式是否合法（BOM/缺竖线/非 DOCHEAD/坏载荷） | 行式记录解析（官方 `format validate` 未内置时等价实现） |`n| **drill-count** | PTH 孔数 = 金属化孔 + 过孔；NPTH 数量核对 | Excellon 计数 + PCBInfo 对账 |`n| **bom-pnp** | PnP Device 与 BOM MPN 逐位号一致（SMT 厂按此核对物料） | xlsx/csv 对账 + `_C123` 后缀归一化 |`n| **erc** | 单脚网络 / 重复网络 / LED 无限流（启发式） | Protel2 网表解析 |`n| **bom-file** | 交付目录里的 BOM（xlsx/csv）逐行审计，**不需要打开编辑器** | 零依赖 xlsx 读取 |`n| **design-rule** | 板子声明的线宽规则（JLCEDA JSON `designRule`）↔ 实际 Gerber 线宽 ↔ 工艺下限 | 读 `trackPhysics` + 光圈比对 |`n| **via-dfm** | 过孔钻孔直径 / 环宽 / 非金属化安装孔 | `.epcb2` 的 VIA / PAD 记录 |`n| **version** | 交付版本唯一性：同大小不同 SHA256 的源文件、跨日期混装 | SHA256 + mtime |`n| **courtyard** | 元件封装本体重叠（COMPONENT→DEVICE→FOOTPRINT 链路，layerId 48 本体轮廓） | 坐标变换 + 两两求交 |`n| **preflight** | 后端档位 / 当前文档类型 / 工程树 / 能力探测（typeof 扫描） | 一次性前置核对，可消掉约 1/4 的失败 |`n| **net-pcb** | 导出网表文件（.net）↔ PCB 实际网络集合（防产物与源不一致） | Protel2 解析 + `pcb_Net.getAllNetsName()` |
 
 ### 3.2 三档官方连接（自动择优 + 失败转移）
 
@@ -124,7 +124,7 @@ git clone https://github.com/WindyPro-rourou/lceda-forge.git
 cd lceda-forge
 node src/cli.js check --demo                # 全绿
 node src/cli.js check --demo --scenario fail # 变红，看清每条问题
-node --test                                  # 129 个断言
+node --test                                  # 138 个断言
 ```
 
 ### 5.2 接入真实工程
@@ -170,13 +170,13 @@ node src/cli.js verify --dir ./MyBoard --out dist
 | **Case 02 · 网表** | `test/case-02-netlist.test.mjs` | 解析 / 一致 / 缺网络 / 多网络 / 无 PCB 跳过 | 5 |
 | **Case 03 · BOM** | `test/case-03-bom.test.mjs` | 齐全 / 缺编号 / 格式错 / 缺列 / 数量 0 / 逗号分隔 | 6 |
 | **Case 04 · 叠层** | `test/case-04-stackup.test.mjs` | 解析 / 尺寸匹配 / 尺寸不符 / 无 PCB 目录 / 缺板框 | 5 |
-| **Case 05 · CLI E2E** | `test/case-05-cli-e2e.test.mjs` | 退出码 / JUnit / Markdown / JSON / doctor / 未知命令 | 6 |`n| **Case 06 · 制造交付** | `test/case-06-delivery.test.mjs` | Excellon 解析 / 钻孔去重 / 交付包齐全 / 缺件 / 源工程跳过 | 7 |`n| **Case 07 · Gerber 几何** | `test/case-07-gerber.test.mjs` | Gerber 解析 / PCBInfo mil&mm / 尺寸不符 / 一致 / 无 GKO 跳过 / 期望不符 | 7 |`n| **Case 08 · DFM** | `test/case-08-dfm.test.mjs` | 光圈解析 / 线宽钻孔超限 / 合格 / 阈值可配 / 源工程跳过 | 5 |`n| **Case 09 · 文件格式** | `test/case-09-format.test.mjs` | 合法 / 缺 DOCHEAD / 缺竖线 / BOM / 坏载荷 / 目录级 / 跳过 | 7 |`n| **Case 10 · 购物车** | `test/case-10-cart.test.mjs` | 同 C 号合并 / ×套数 / DNP 跳过 / 两列 CSV / 缺列报错 / 落盘 | 5 |`n| **Case 11 · PCBInfo/孔数** | `test/case-11-pcbinfo.test.mjs` | 中文 PCBInfo 解析 / 英文兼容 / 孔数一致 / 不一致 / 无 PCBInfo / 无 DRL | 6 |`n| **Case 12 · BOM/PnP** | `test/case-12-bom-pnp.test.mjs` | 一致 / 器件名不一致 / 后缀归一化 / PnP 表头 / 缺 PnP 跳过 | 5 |`n| **Case 13 · ERC** | `test/case-13-erc.test.mjs` | 网表解析 / 单脚 / 重复网络 / LED 无限流 / 干净网表 / 跳过 | 5 |`n| **Case 14 · 预检** | `test/case-14-preflight.test.mjs` | 健康 / 无文档 / 未知类型 / 能力缺失 / importChanges 警告 / 无 PCB / 调用失败 / 不可枚举方法 / demo | 9 |`n| **Case 15 · 网表↔PCB** | `test/case-15-net-pcb.test.mjs` | 子集通过 / 缺失 fail / 大小写归一 / 无 PCB 网络 / 无 .net / 离线跳过 | 6 |`n| **Case 16 · 会话/降级** | `test/case-16-session.test.mjs` | recoverable 判定 / 自动开会话 / 预检超时降级 / 探测形状 / Source API 探测 / 超时保护 / 连接性错误识别 | 8 |`n| **Case 17 · xlsx** | `test/case-17-xlsx.test.mjs` | 列换算 / 共享字符串 / sheet 解析 / 非 ZIP 报错 / CSV 转义 / 真实 xlsx / 统一表格 / ZIP entry | 8 |`n| **Case 18 · JLCEDA 网表** | `test/case-18-jlceda-net.test.mjs` | pinInfoMap 重建网络 / 空网络引脚 / 组件属性 / 线宽规则 / 格式自动识别 / ERC / design-rule / 低于工艺 / Protel2 skip | 9 |`n| **Case 19 · BOM 列名** | `test/case-19-bom-columns.test.mjs` | 官方/采购版/极简表头 / 厂商料号不误认 / 组合编号解析 / 有效性 / 合计行跳过 | 7 |`n| **Case 20 · 过孔/版本** | `test/case-20-via-version.test.mjs` | 过孔合格 / 孔太小 / 环宽太小 / 安装孔 / 无文件 / 版本冲突 / 单文件 / 空目录 | 8 |
+| **Case 05 · CLI E2E** | `test/case-05-cli-e2e.test.mjs` | 退出码 / JUnit / Markdown / JSON / doctor / 未知命令 | 6 |`n| **Case 06 · 制造交付** | `test/case-06-delivery.test.mjs` | Excellon 解析 / 钻孔去重 / 交付包齐全 / 缺件 / 源工程跳过 | 7 |`n| **Case 07 · Gerber 几何** | `test/case-07-gerber.test.mjs` | Gerber 解析 / PCBInfo mil&mm / 尺寸不符 / 一致 / 无 GKO 跳过 / 期望不符 | 7 |`n| **Case 08 · DFM** | `test/case-08-dfm.test.mjs` | 光圈解析 / 线宽钻孔超限 / 合格 / 阈值可配 / 源工程跳过 | 5 |`n| **Case 09 · 文件格式** | `test/case-09-format.test.mjs` | 合法 / 缺 DOCHEAD / 缺竖线 / BOM / 坏载荷 / 目录级 / 跳过 | 7 |`n| **Case 10 · 购物车** | `test/case-10-cart.test.mjs` | 同 C 号合并 / ×套数 / DNP 跳过 / 两列 CSV / 缺列报错 / 落盘 | 5 |`n| **Case 11 · PCBInfo/孔数** | `test/case-11-pcbinfo.test.mjs` | 中文 PCBInfo 解析 / 英文兼容 / 孔数一致 / 不一致 / 无 PCBInfo / 无 DRL | 6 |`n| **Case 12 · BOM/PnP** | `test/case-12-bom-pnp.test.mjs` | 一致 / 器件名不一致 / 后缀归一化 / PnP 表头 / 缺 PnP 跳过 | 5 |`n| **Case 13 · ERC** | `test/case-13-erc.test.mjs` | 网表解析 / 单脚 / 重复网络 / LED 无限流 / 干净网表 / 跳过 | 5 |`n| **Case 14 · 预检** | `test/case-14-preflight.test.mjs` | 健康 / 无文档 / 未知类型 / 能力缺失 / importChanges 警告 / 无 PCB / 调用失败 / 不可枚举方法 / demo | 9 |`n| **Case 15 · 网表↔PCB** | `test/case-15-net-pcb.test.mjs` | 子集通过 / 缺失 fail / 大小写归一 / 无 PCB 网络 / 无 .net / 离线跳过 | 6 |`n| **Case 16 · 会话/降级** | `test/case-16-session.test.mjs` | recoverable 判定 / 自动开会话 / 预检超时降级 / 探测形状 / Source API 探测 / 超时保护 / 连接性错误识别 | 8 |`n| **Case 17 · xlsx** | `test/case-17-xlsx.test.mjs` | 列换算 / 共享字符串 / sheet 解析 / 非 ZIP 报错 / CSV 转义 / 真实 xlsx / 统一表格 / ZIP entry | 8 |`n| **Case 18 · JLCEDA 网表** | `test/case-18-jlceda-net.test.mjs` | pinInfoMap 重建网络 / 空网络引脚 / 组件属性 / 线宽规则 / 格式自动识别 / ERC / design-rule / 低于工艺 / Protel2 skip | 9 |`n| **Case 19 · BOM 列名** | `test/case-19-bom-columns.test.mjs` | 官方/采购版/极简表头 / 厂商料号不误认 / 组合编号解析 / 有效性 / 合计行跳过 | 7 |`n| **Case 20 · 过孔/版本** | `test/case-20-via-version.test.mjs` | 过孔合格 / 孔太小 / 环宽太小 / 安装孔 / 无文件 / 版本冲突 / 单文件 / 空目录 | 8 |`n| **Case 21 · 元件重叠** | `test/case-21-courtyard.test.mjs` | 相距很远 / 重叠报面积 / 不同层 / 焊盘包围盒退化 / 无文件 / 旋转 / 底层镜像 / overlapOf / 解析链路 | 9 |
 
 运行：
 
 ```bash
 node --test
-# ℹ tests 129  ℹ pass 129  ℹ fail 0
+# ℹ tests 138  ℹ pass 138  ℹ fail 0
 ```
 
 ---
@@ -240,10 +240,10 @@ src/
 ## 10. 路线图
 
 - [x] M1 连接层（三档 + 失败转移）
-- [x] M2 十八项校验（preflight / drc / netlist / net-pcb / bom / bom-file / stackup / drill-dedup / drill-count / deliverable / version / gerber-geom / dfm / format / bom-pnp / erc / design-rule / via-dfm）
+- [x] M2 十九项校验（preflight / drc / netlist / net-pcb / bom / bom-file / stackup / drill-dedup / drill-count / deliverable / version / gerber-geom / dfm / format / bom-pnp / erc / design-rule / via-dfm / courtyard）
 - [x] M3 制造交付导出
 - [x] M4 报告（text/md/json/junit）
-- [x] M5 CLI + 129 个测试断言
+- [x] M5 CLI + 138 个测试断言
 - [ ] M6 GitHub Action 上架 + 真实工程端到端录像
 - [ ] M7 DFM 规则集（线宽/间距/孔径/环宽）
 - [ ] M8 阻抗/叠层规划器
