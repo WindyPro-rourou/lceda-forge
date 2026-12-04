@@ -59,3 +59,26 @@ export function bboxSizeMm(bbox) {
 }
 
 const round3 = (n) => Math.round(n * 1000) / 1000
+
+/**
+ * 解析 Gerber 光圈定义（%ADD10C,0.150000*%）。
+ * 用途：DFM 里用「铜层最小圆形光圈」近似最小线宽。
+ * @param {string} text
+ * @returns {Array<{code:number, shape:string, a:number, b:number|null}>}
+ */
+export function parseApertures(text) {
+  const src = String(text ?? '')
+  let scale = 1
+  const mo = /%MO(MM|IN)\*%/i.exec(src)
+  if (mo && mo[1].toLowerCase() === 'in') scale = 25.4
+  const out = []
+  for (const m of src.matchAll(/%ADD(\d+)([A-Za-z]+),([\d.]+)(?:X([\d.]+))?\*%/g)) {
+    out.push({
+      code: Number(m[1]),
+      shape: String(m[2]).toUpperCase(),
+      a: round3(Number(m[3]) * scale),
+      b: m[4] === undefined ? null : round3(Number(m[4]) * scale),
+    })
+  }
+  return out
+}
