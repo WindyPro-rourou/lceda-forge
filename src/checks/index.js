@@ -8,8 +8,10 @@ import * as drc from './drc.js'
 import * as netlist from './netlist.js'
 import * as bom from './bom.js'
 import * as stackup from './stackup.js'
+import * as drillDedup from './drill-dedup.js'
+import * as deliverable from './deliverable.js'
 
-export const CHECKS = [drc, netlist, bom, stackup]
+export const CHECKS = [drc, netlist, bom, stackup, drillDedup, deliverable]
 
 export function listChecks() {
   return CHECKS.map((c) => ({ id: c.ID, title: c.TITLE, kind: c.kind ?? 'api' }))

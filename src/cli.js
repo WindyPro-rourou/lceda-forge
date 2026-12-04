@@ -10,6 +10,7 @@
 import process from 'node:process'
 import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { createConnector } from './connector/index.js'
 import { DemoConnector } from './demo.js'
 import { runChecks, summarize, listChecks } from './checks/index.js'
@@ -99,7 +100,10 @@ function makeConnector(flags) {
 }
 
 async function cmdCheck(flags) {
-  const dir = typeof flags.dir === 'string' ? resolve(flags.dir) : process.cwd()
+  const DEMO_DIR = fileURLToPath(new URL('../test-fixtures/e2e-project', import.meta.url))
+  const dir = typeof flags.dir === 'string'
+    ? resolve(flags.dir)
+    : (flags.demo === true ? DEMO_DIR : process.cwd())
   const config = await loadConfig(flags.config, dir)
   const offline = flags.offline === true
   const fileChecks = listChecks().filter((c) => c.kind === 'file').map((c) => c.id)
