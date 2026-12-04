@@ -33,6 +33,7 @@ const HELP = `lceda-forge v${VERSION} — 嘉立创 EDA 工程锻造厂
   verify                check + export 一步到位
   order                 生成下单链接（pcb/components/smt/layout/shell），只返回不打开
   cart                  BOM CSV → 立创购物车导入 CSV（两列：商品编号,购买数量）
+  fix                   自动修复能确定修对的问题（重复钻孔 / 器件名 / 版本冲突）
   list                  列出所有检查项
   help                  显示本帮助
 
@@ -40,7 +41,9 @@ const HELP = `lceda-forge v${VERSION} — 嘉立创 EDA 工程锻造厂
   --demo                用内置演示数据跑（不需要装 EDA，适合 CI 演示）
   --scenario pass|fail  演示场景（默认 pass）
   --only <a,b>          只跑指定检查（drc,netlist,bom,stackup）
-  --offline             只跑纯文件校验（不连 EDA；当前为 stackup）
+  --offline             只跑纯文件校验（不连 EDA）
+  --dry-run             fix 预演：只打印将要做的改动，不落盘
+  --in-place            fix 直接覆盖原文件（默认写到 .lceda-forge-fixed/）
   --dir <path>          工程目录（默认当前目录）
   --config <path>       配置文件（默认 <dir>/lceda-forge.config.json）
   --json                输出 JSON
@@ -235,6 +238,42 @@ async function cmdCart(flags) {
     return 1
   }
 }
+async function cmdFix(flags) {
+  const dir = typeof flags.dir === 'string' ? resolve(flags.dir) : process.cwd()
+  const dryRun = flags['dry-run'] === true || flags.dry === true
+  const only = typeof flags.only === 'string' ? flags.only.split(',').map((s) => s.trim()).filter(Boolean) : undefined
+  const outDir = typeof flags.out === 'string' ? resolve(flags.out) : join(dir, '.lceda-forge-fixed')
+  try {
+    const { runFixes, ADVISORY } = await import('./fix/index.js')
+    const results = runFixes({
+      dir, outDir, dryRun, only,
+      authority: typeof flags.authority === 'string' ? flags.authority : 'bom',
+      keep: typeof flags.keep === 'string' ? flags.keep : 'newest',
+    })
+    console.log('')
+    console.log(`  lceda-forge · 自动修复${dryRun ? '（预演，未落盘）' : ''}`)
+    console.log('  ────────────────────────────────────────────────────────')
+    let applied = 0
+    for (const r of results) {
+      const mark = r.applied ? (dryRun ? '○' : '✔') : '–'
+      console.log(`  ${mark} ${r.title}${r.applied ? '' : '：' + (r.skipped[0] ?? '无需修复')}`)
+      for (const c of r.changes) console.log(`      · ${c}`)
+      for (const s of r.skipped) console.log(`      ⚠ ${s}`)
+      for (const o of r.output) console.log(`      → ${o}`)
+      if (r.applied) applied += 1
+    }
+    console.log('  ────────────────────────────────────────────────────────')
+    console.log(`  修复 ${results.length} 项 · 生效 ${applied} 项${dryRun ? '' : ` · 产物在 ${outDir}`}`)
+    if (applied === 0) {
+      console.log('  没有可自动修复的问题；需要人工判断的项见下方建议：')
+      for (const [id, tip] of Object.entries(ADVISORY)) console.log(`    · ${id}：${tip}`)
+    }
+    return 0
+  } catch (error) {
+    console.error(`✘ ${error?.message ?? error}`)
+    return 1
+  }
+}
 async function cmdDoctor(flags) {
   if (flags.demo === true) {
     console.log('✔ demo 档位可用（内置演示数据）')
@@ -273,6 +312,7 @@ async function main() {
     case 'doctor': return cmdDoctor(flags)
     case 'order': return cmdOrder(flags)
     case 'cart': return cmdCart(flags)
+    case 'fix': return cmdFix(flags)
     case 'verify': {
       const c = await cmdCheck(flags)
       if (c !== 0) return c

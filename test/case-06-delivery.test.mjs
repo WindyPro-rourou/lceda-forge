@@ -27,10 +27,23 @@ test('case-06a: 解析 Excellon → 坐标与单位正确（FSLAX46 = 6 位小�
 test('case-06b: PTH 与 Via 坐标重叠 → fail 并给出重复数', async () => {
   const r = await drillDedup.run({ cwd: fx('drill-duplicate') })
   assert.equal(r.status, 'fail')
-  assert.match(r.summary, /1 对钻孔文件存在坐标重叠/)
-  const f = r.findings[0]
-  assert.match(f.message, /共用|相同坐标/)
+  assert.match(r.summary, /处钻孔坐标重复|对钻孔文件存在坐标重叠/)
+  const f = r.findings.find((x) => /相同坐标/.test(x.message))
+  assert.ok(f !== undefined, '应报跨文件相同坐标')
   assert.match(f.message, /2 个相同坐标/)
+})
+
+test('case-06b2: 文件内重复坐标 → fail（真实：Drill_PTH_Through.DRL 160 孔 / 159 唯一）', async () => {
+  const { intraDuplicates } = await import('../src/checks/drill-dedup.js')
+  const holes = [
+    { x: 0.08, y: 0.096, tool: '01' },
+    { x: 0.08, y: 0.096, tool: '01' },
+    { x: 1, y: 2, tool: '01' },
+  ]
+  const dups = intraDuplicates(holes)
+  assert.equal(dups.length, 1)
+  assert.equal(dups[0].coord, '0.08,0.096')
+  assert.equal(dups[0].count, 2)
 })
 
 test('case-06c: 两个钻孔文件互不重叠 → pass', async () => {
