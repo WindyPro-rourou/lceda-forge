@@ -77,6 +77,97 @@ export function polygonOf(path) {
 }
 
 /**
+ * 解析一条路径指令序列（ring），返回顶点列表。**ARC-aware**。
+ *
+ * 格式（实测 4.1.97）：`[x, y, "L", x2, y2, "ARC", 角度, x3, y3, ...]`
+ *   - 开头是起点（2 个数）
+ *   - `"L"` 后跟终点（2 个数）
+ *   - `"ARC"` 后跟**角度 + 终点**（3 个数）
+ *
+ * 旧实现 `filter(typeof number)` 把 ARC 的角度值当 x 坐标 —— 会让连通性判定失真。
+ * 这里把圆弧离散成 ≤15° 的线段（无圆心信息时二次贝塞尔近似）。
+ *
+ * @param {Array} ring
+ * @param {number} scale 单位换算（pourFill 是 10mil）
+ * @returns {Array<[number,number]>}
+ */
+export function parseRing(ring, scale = 1) {
+  if (!Array.isArray(ring) || ring.length < 2) return []
+  if (typeof ring[0] !== 'number' || typeof ring[1] !== 'number') return []
+  const pts = []
+  let cx = ring[0] * scale
+  let cy = ring[1] * scale
+  pts.push([cx, cy])
+  let i = 2
+  while (i < ring.length) {
+    const cmd = ring[i]
+    if (cmd === 'L') {
+      const x = ring[i + 1], y = ring[i + 2]
+      if (typeof x !== 'number' || typeof y !== 'number') break
+      cx = x * scale; cy = y * scale
+      pts.push([cx, cy])
+      i += 3
+    } else if (cmd === 'ARC') {
+      const angle = ring[i + 1], x = ring[i + 2], y = ring[i + 3]
+      if (typeof x !== 'number' || typeof y !== 'number') break
+      const nx = x * scale, ny = y * scale
+      const deg = Number.isFinite(Number(angle)) ? Math.abs(Number(angle)) : 90
+      const segs = Math.max(1, Math.min(24, Math.ceil(deg / 15)))
+      const mx = (cx + nx) / 2, my = (cy + ny) / 2
+      const dx = nx - cx, dy = ny - cy
+      const chord = Math.hypot(dx, dy)
+      const h = chord * Math.tan((deg * Math.PI / 180) / 4)
+      const ux = chord === 0 ? 0 : -dy / chord
+      const uy = chord === 0 ? 0 : dx / chord
+      const ctrlX = mx + ux * h, ctrlY = my + uy * h
+      for (let k = 1; k <= segs; k++) {
+        const t = k / segs
+        pts.push([
+          (1 - t) * (1 - t) * cx + 2 * (1 - t) * t * ctrlX + t * t * nx,
+          (1 - t) * (1 - t) * cy + 2 * (1 - t) * t * ctrlY + t * t * ny,
+        ])
+      }
+      cx = nx; cy = ny
+      i += 4
+    } else if (typeof cmd === 'number') {
+      const y = ring[i + 1]
+      if (typeof y !== 'number') break
+      cx = cmd * scale; cy = y * scale
+      pts.push([cx, cy])
+      i += 2
+    } else {
+      i += 1
+    }
+  }
+  return pts
+}
+
+/**
+ * 从 POURED.pourFill 提取所有 ring 的多边形（单位 mil）。
+ *
+ * `path` 可能是单个 ring `[x, y, "L", ...]` 或多个 ring `[[ring1], [ring2], ...]`。
+ * pourFill 的坐标单位是 **10mil** → ×10 得 mil。
+ *
+ * @param {Array} pourFill
+ * @returns {Array<Array<[number,number]>>}
+ */
+export function ringsOf(pourFill) {
+  const out = []
+  if (!Array.isArray(pourFill)) return out
+  for (const f of pourFill) {
+    const path = f?.path
+    const ringList = Array.isArray(path) && Array.isArray(path[0]) ? path : [path]
+    for (const ring of ringList) {
+      const pts = parseRing(ring, 10)
+      // 去重首尾重复点
+      while (pts.length > 1 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1]) pts.pop()
+      if (pts.length >= 3) out.push(pts)
+    }
+  }
+  return out
+}
+
+/**
  * 解析出连通性分析所需的全部图元。
  * @param {Array} records 整个 .epcb2 的记录
  */
@@ -108,6 +199,20 @@ export function collectGeometry(records) {
   const lines = []
   const vias = []
   const pours = []
+
+  // POUR.id → POUR 记录（POURED 的 id 形如 ["POURED","<pourId>"]，需关联拿 netName/layerId）
+  const pourById = new Map()
+  for (const r of recs) {
+    if (r.type !== 'POUR' || r.body === null) continue
+    let id = ''
+    try {
+      const arr = JSON.parse(r.id)
+      id = Array.isArray(arr) ? String(arr[1] ?? '') : String(arr ?? '')
+    } catch { id = String(r.id ?? '') }
+    pourById.set(id, r)
+    // 也按原始 id 存一份（POUR.id 可能是裸字符串）
+    pourById.set(String(r.id ?? ''), r)
+  }
 
   // 位号：ATTR 记录 parentId → value（COMPONENT.attrs 里没有 Designator）
   const designatorOf = new Map()
@@ -167,7 +272,34 @@ export function collectGeometry(records) {
         y: Number(r.body.centerY ?? NaN),
         r: Number(r.body.viaDiameter ?? 0) / 2,
       })
+    } else if (r.type === 'POURED' && r.body !== null) {
+      // **实际铜皮**（POURED.pourFill）—— 比 POUR 的设计区域准确得多。
+      //
+      // 评审（deepseek-v4.1-flash）指出：旧实现用 POUR.path（设计区域，
+      // 整板内缩 12mil 的多边形），导致「落在该多边形内的同网络焊盘全部 union」
+      // → GND 永远连通，与实际铜皮是否被走线割裂无关（结构性漏报）。
+      // 实测：去掉所有 GND 走线+过孔仅保留铺铜 → GND 仍是 1 组；
+      //       去掉铺铜 → GND 变成 86 组。
+      // 而 L2 上 73 个 GND 焊盘里 47 个不在任何实际铜皮填充多边形内。
+      //
+      // POURED 的 id 形如 ["POURED","<pourId>"]，需关联 POUR 拿 netName/layerId。
+      let pourId = ''
+      try {
+        const arr = JSON.parse(r.id)
+        if (Array.isArray(arr)) pourId = String(arr[1] ?? '')
+        else pourId = String(arr ?? '')
+      } catch { pourId = String(r.id ?? '') }
+      const pour = pourById.get(pourId)
+      const net = String(pour?.body?.netName ?? '')
+      const layer = Number(pour?.body?.layerId ?? 0)
+      if (net === '' || layer === 0) continue // 关联不到 POUR（铺铜已删）→ 跳过
+      for (const ring of ringsOf(r.body.pourFill)) {
+        if (ring.length < 3) continue
+        pours.push({ net, layer, name: String(pour?.body?.name ?? ''), poly: ring, actual: true })
+      }
     } else if (r.type === 'POUR' && r.body !== null) {
+      // 设计区域 —— 只在拿不到 POURED 时作为兜底（标记 actual:false，
+      // 让调用方知道这是「设计意图」不是「实际铜皮」）
       const poly = polygonOf(r.body.path)
       if (poly.length >= 3) {
         pours.push({
@@ -175,6 +307,7 @@ export function collectGeometry(records) {
           layer: Number(r.body.layerId ?? 1),
           name: String(r.body.name ?? ''),
           poly,
+          actual: false,
         })
       }
     }

@@ -45,30 +45,36 @@ export async function run(ctx = {}) {
   const sources = files.filter((f) => SOURCE_EXT.has(extname(f.name).toLowerCase()))
   if (sources.length > 1) {
     const infos = sources.map((f) => ({ name: f.name, size: f.size, sha: sha256Of(f.path), mtime: mtimeOf(f.path) }))
+    // **评审（deepseek）**：旧实现用 `Math.round(size/1024)` 分桶，
+    // 把差 31 字节的两份文件（4083561 vs 4083592）说成「大小相同」。
+    // 改为**精确字节比较**；「同一交付目录有多份源工程」本身是 WARN 级
+    // （无法判断哪份是最终版），不是阻断级缺陷。
     const bySize = new Map()
     for (const i of infos) {
-      const key = String(Math.round(i.size / 1024))
+      const key = String(i.size) // 精确字节
       if (!bySize.has(key)) bySize.set(key, [])
       bySize.get(key).push(i)
     }
+    let groupFinding = false // M2：分组判断，不用全局 findings.length
     for (const [, group] of bySize) {
       if (group.length < 2) continue
       const shas = new Set(group.map((g) => g.sha).filter(Boolean))
       const msg = shas.size > 1
-        ? `${group.map((g) => g.name).join(' / ')}：大小相同（${Math.round(group[0].size / 1024)}KB）但 SHA256 不同 —— 无法判断哪个是最终版`
+        ? `${group.map((g) => g.name).join(' / ')}：大小完全相同（${group[0].size} 字节）但 SHA256 不同 —— 无法判断哪个是最终版`
         : `${group.map((g) => g.name).join(' / ')}：内容完全相同的重复文件，建议只保留一份`
       findings.push({
-        level: shas.size > 1 ? 'error' : 'warn',
+        level: shas.size > 1 ? 'warn' : 'warn',
         message: msg,
         detail: group.map((g) => `${g.name}=${String(g.sha).slice(0, 12)}`).join(' '),
       })
+      groupFinding = true
     }
-    if (findings.length === 0) {
-      findings.push({
-        level: 'warn',
-        message: `目录里有 ${sources.length} 个源工程文件（${sources.map((s) => s.name).join(' / ')}），请声明哪个是最终版`,
-      })
-    }
+    // 「有多份源工程」这条与上面的分组提示**都要给**（M2：旧实现被前面的 finding 挡住）
+    findings.push({
+      level: 'warn',
+      message: `目录里有 ${sources.length} 个源工程文件（${sources.map((s) => `${s.name}=${s.size}B`).join(' / ')}），请声明哪个是最终版`,
+    })
+    void groupFinding
   }
 
   // 2) 交付物跨日期混装（排除从 ZIP 展开的文件：它们的 mtime 是展开时间，不是真实产出时间）

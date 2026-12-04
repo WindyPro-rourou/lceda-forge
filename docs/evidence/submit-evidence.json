@@ -1,7 +1,7 @@
 {
   "tests": {
-    "total": 431,
-    "pass": 430,
+    "total": 433,
+    "pass": 432,
     "fail": 0,
     "files": 40
   },
@@ -153,18 +153,14 @@
       "label": "A",
       "name": "WORDO_4L_LOWCOST_FINAL_20261122",
       "total": 20,
-      "pass": 16,
-      "fail": 3,
+      "pass": 17,
+      "fail": 2,
       "skip": 1,
       "error": 0,
       "failures": [
         {
           "title": "钻孔文件去重（防重复钻孔）",
           "summary": "1 处钻孔坐标重复"
-        },
-        {
-          "title": "交付版本唯一性",
-          "summary": "1 项版本冲突"
         },
         {
           "title": "BOM ↔ PnP 器件名对账",
@@ -187,6 +183,10 @@
         {
           "title": "交付包完整性",
           "summary": "四类交付物齐全（gerber 12 · bom 1 · pnp 1 · info 1）"
+        },
+        {
+          "title": "交付版本唯一性",
+          "summary": "1 条版本提示"
         },
         {
           "title": "Gerber 板框尺寸 vs PCBInfo",
@@ -391,7 +391,7 @@
       {
         "mark": "✘",
         "stage": "设计校验",
-        "summary": "通过 16 · 失败 3 · 跳过 6 · 错误 0"
+        "summary": "通过 17 · 失败 2 · 跳过 6 · 错误 0"
       },
       {
         "mark": "✔",
@@ -399,9 +399,9 @@
         "summary": "修复 3 项：重复钻孔合并去重、器件名不一致修复、版本冲突归档"
       },
       {
-        "mark": "✘",
+        "mark": "✔",
         "stage": "修复后复检",
-        "summary": "复检 3 项：通过 2 · 失败 1（version 需人工确认保留哪份）"
+        "summary": "复检 3 项：通过 3 · 失败 0"
       },
       {
         "mark": "–",
@@ -495,11 +495,11 @@
   "size": {
     "src": {
       "files": 54,
-      "bytes": 376979
+      "bytes": 382931
     },
     "test": {
       "files": 40,
-      "bytes": 235084
+      "bytes": 237510
     }
   },
   "docs": [

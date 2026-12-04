@@ -32,7 +32,7 @@ import { runChecks } from '../src/checks/index.js'
 const PKGS = [
   {
     label: 'A', name: 'WORDO_4L_LOWCOST_FINAL_20261122',
-    failIds: ['drill-dedup', 'version', 'bom-pnp'],
+    failIds: ['drill-dedup', 'bom-pnp'],
     // 评审指出：MUST_PASS 里的 `skip → continue` 会让「检查器退化成永远 skip」测不出来。
     // 所以 skip 项也做精确快照断言。
     skipIds: ['preflight', 'drc', 'netlist', 'net-pcb', 'bom', 'design-rule'],
