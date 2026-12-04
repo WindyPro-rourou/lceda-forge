@@ -1,0 +1,32 @@
+feat: 官方 eda.* API 契约测试 + minimax-M4 兼容性实测（533 断言）
+
+## 第 4 项 · 「实质接入嘉立创 EDA」可复现证据
+规则「不予立项」第 4 条 = 「未实质接入嘉立创 EDA」。
+新增 test/case-46-official-api.test.mjs（17 断言）锁定 5 个 api 类检查器
+**确实调用官方 eda.* API**，且契约稳定：
+  preflight → eda.dmt_SelectControl.getCurrentDocumentInfo / eda.dmt_Project.*
+  drc       → eda.pcb_Drc.check / eda.sch_Drc.check（按 documentType 分派）
+  netlist   → eda.sch_ManufactureData.getNetlistFile + eda.pcb_Net.getAllNetsName
+  net-pcb   → eda.pcb_Net.getAllNetsName
+  bom       → eda.sch_ManufactureData.getBomFile
+
+任何改动如果把官方 API 换成自研解析或假数据，本测试会红。
+同时锁定降级行为：无连接器 → skip（4 种形态）、官方 API 报错 → 不假 PASS、
+返回非 JSON → 不崩溃。
+
+## 第 2 项 · 多模型兼容性实测（规则明确加分项）
+minimax-M4 独立子代理，未读源码、仅按 skill/SKILL.md 驱动工具，
+T1–T5 全部实测通过：
+  T1 通过 15/失败 0/跳过 10 exit=0
+  T2 3 项失败逐条命中（Clearance [L10,L11] / BoardOutline [POLY1] / MID / C1）exit=1
+  T3 2 个相同坐标 + 制造风险解释（二次下钻使孔径扩大/偏心、破坏焊盘环宽与孔壁镀铜，
+     重则钻穿断裂、焊盘剥离，属批量报废级事故）—— 超出预期
+  T4 合并为 Drill_PTH_Through_MERGED.DRL（去重 2 个 → 3 孔唯一坐标），dry-run 未落盘
+  T5 暂不可提交 · deliverable 未清零（缺 gerber/bom/pnp/info）exit=1
+
+COMPATIBILITY.md 新增 §2.2 完整实测记录 + §6 环境限制说明
+（本机 list_subagent_models 只暴露 1 个子代理模型；补测路径已就绪）。
+
+三条发布命令全绿：533/532/0/1 skipped · 链接失效 0 · 残留 0
+
+#嘉立创EDA CLI API AI硬件开发工具生态热身赛
