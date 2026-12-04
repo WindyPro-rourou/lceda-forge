@@ -132,6 +132,38 @@ export function placedBBox(localBBox, placement) {
 }
 
 /**
+ * 建立 FOOTPRINT uuid → 焊盘列表 的映射（用于连通性分析）。
+ * @param {Array} records
+ * @returns {Map<string, Array<{num:string, cx:number, cy:number, w:number, h:number, layerId:number, through:boolean}>>}
+ */
+export function footprintPads(records) {
+  const out = new Map()
+  for (const sec of splitSections(records)) {
+    if (sec.docType !== 'FOOTPRINT') continue
+    const pads = []
+    for (const r of sec.records) {
+      if (r.type !== 'PAD' || r.body === null || r.tombstone) continue
+      const cx = Number(r.body.centerX)
+      const cy = Number(r.body.centerY)
+      if (!Number.isFinite(cx) || !Number.isFinite(cy)) continue
+      const dp = r.body.defaultPad ?? {}
+      const layerId = Number(r.body.layerId ?? 1)
+      pads.push({
+        num: String(r.body.num ?? ''),
+        cx,
+        cy,
+        w: Number(dp.width ?? 0),
+        h: Number(dp.height ?? 0),
+        layerId,
+        through: layerId === 12, // 12 = Multi-Layer（通孔焊盘）
+      })
+    }
+    if (pads.length > 0) out.set(sec.uuid, pads)
+  }
+  return out
+}
+
+/**
  * 提取 PCB 上的元件摆放信息。
  * @param {Array} records
  * @returns {Array<{id:string, designator:string, layer:number, x:number, y:number, angle:number, deviceUuid:string}>}

@@ -1,0 +1,331 @@
+/**
+ * 物理连通性分析（`.epcb2` 静态解析）。
+ *
+ * 为什么需要：DRC 的 Connection 判据是**原理图↔PCB 网表比对**，不检查焊盘是否真的连上铜。
+ * 真实项目里出现过「DRC 全零但有 15 个悬空焊盘」的情况。
+ *
+ * 数据链路（实测 4.1.97）：
+ *   COMPONENT { id, layerId, x, y, angle, attrs.DeviceName }
+ *     → DEVICE.attributes.Footprint → FOOTPRINT 段的 PAD { num, centerX, centerY, defaultPad{width,height}, layerId }
+ *   PAD_NET 的 id 形如 ["PAD_NET", "<componentId>", "<pinNum>", "<padId>"] → 给出 (元件, 引脚) → 网络
+ *   LINE { netName, layerId, startX, startY, endX, endY, width }
+ *   VIA  { netName, centerX, centerY, viaDiameter }
+ *
+ * 判定：同一网络的焊盘若分属多个互不连通的组 → 该网络「物理未连通」。
+ */
+import { parseRecord, splitSections } from './epcb2.js'
+import { deviceFootprints, footprintPads, toBoard } from './footprint.js'
+
+/** 并查集。 */
+class DSU {
+  constructor() { this.parent = new Map() }
+  add(k) { if (!this.parent.has(k)) this.parent.set(k, k) }
+  find(k) {
+    this.add(k)
+    let r = k
+    while (this.parent.get(r) !== r) r = this.parent.get(r)
+    let c = k
+    while (c !== r) { const n = this.parent.get(c); this.parent.set(c, r); c = n }
+    return r
+  }
+  union(a, b) {
+    const ra = this.find(a)
+    const rb = this.find(b)
+    if (ra !== rb) this.parent.set(ra, rb)
+  }
+  groups() {
+    const m = new Map()
+    for (const k of this.parent.keys()) {
+      const r = this.find(k)
+      if (!m.has(r)) m.set(r, [])
+      m.get(r).push(k)
+    }
+    return [...m.values()]
+  }
+}
+
+/** 两点距离平方。 */
+const d2 = (ax, ay, bx, by) => (ax - bx) ** 2 + (ay - by) ** 2
+
+/**
+ * 点是否在多边形内（射线法）。
+ * @param {number} x
+ * @param {number} y
+ * @param {Array<[number, number]>} poly
+ */
+export function pointInPolygon(x, y, poly) {
+  let inside = false
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i]
+    const [xj, yj] = poly[j]
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
+  }
+  return inside
+}
+
+/**
+ * 从 POLY/POUR 的 path 提取多边形点序列。
+ * 实测 POUR.path 是**嵌套数组**：`path: [[x, y, "L", x, y, …]]`（外层一项就是整个多边形）。
+ */
+export function polygonOf(path) {
+  if (!Array.isArray(path) || path.length === 0) return []
+  const inner = Array.isArray(path[0]) ? path[0] : path
+  const nums = inner.filter((v) => typeof v === 'number' && Number.isFinite(v))
+  const pts = []
+  for (let i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i], nums[i + 1]])
+  return pts
+}
+
+/**
+ * 解析出连通性分析所需的全部图元。
+ * @param {Array} records 整个 .epcb2 的记录
+ */
+export function collectGeometry(records) {
+  const sections = splitSections(records)
+  const pcb = sections.find((s) => s.docType === 'PCB')
+  if (pcb === undefined) return { pads: [], lines: [], vias: [], nets: [] }
+  const recs = pcb.records.filter((r) => !r.tombstone)
+
+  const devToFp = deviceFootprints(records)
+  const padsByFp = footprintPads(records)
+
+  // (componentId, pinNum) → netName
+  // 实测：PAD_NET 的 id = ["PAD_NET", "<componentId>", "<pinNum>", "<padElementId>"]，
+  // 网络名在 **body.padNet**（不是 netName）
+  const padNet = new Map()
+  for (const r of recs) {
+    if (r.type !== 'PAD_NET') continue
+    let arr = null
+    try { arr = JSON.parse(r.id) } catch { arr = null }
+    if (!Array.isArray(arr) || arr[0] !== 'PAD_NET') continue
+    const compId = String(arr[1] ?? '')
+    const pinNum = String(arr[2] ?? '')
+    const net = String(r.body?.padNet ?? r.body?.netName ?? r.body?.net ?? '')
+    if (compId !== '' && pinNum !== '') padNet.set(`${compId}\u0000${pinNum}`, net)
+  }
+
+  const pads = []
+  const lines = []
+  const vias = []
+  const pours = []
+
+  // 位号：ATTR 记录 parentId → value（COMPONENT.attrs 里没有 Designator）
+  const designatorOf = new Map()
+  for (const r of recs) {
+    if (r.type !== 'ATTR' || r.body === null) continue
+    if (String(r.body.key ?? '') !== 'Designator') continue
+    const parent = String(r.body.parentId ?? '')
+    const value = String(r.body.value ?? '')
+    if (parent !== '' && value !== '') designatorOf.set(parent, value)
+  }
+
+  for (const r of recs) {
+    if (r.type === 'COMPONENT' && r.body !== null) {
+      let devUuid = ''
+      try { devUuid = String(JSON.parse(r.body.attrs?.DeviceName ?? '{}').uuid ?? '') } catch { /* not json */ }
+      const fpUuid = devToFp.get(devUuid)
+      const fpPads = fpUuid === undefined ? undefined : padsByFp.get(fpUuid)
+      if (fpPads === undefined) continue
+      const placement = {
+        x: Number(r.body.x ?? 0),
+        y: Number(r.body.y ?? 0),
+        angle: Number(r.body.angle ?? 0),
+        layer: Number(r.body.layerId ?? 1),
+      }
+      const designator = designatorOf.get(String(r.id)) ?? String(r.id)
+      for (const p of fpPads) {
+        const net = padNet.get(`${r.id}\u0000${p.num}`) ?? ''
+        const [bx, by] = toBoard([p.cx, p.cy], placement)
+        pads.push({
+          key: `P:${r.id}:${p.num}`,
+          ref: designator,
+          num: p.num,
+          net,
+          layer: placement.layer,
+          x: bx,
+          y: by,
+          hw: p.w / 2,
+          hh: p.h / 2,
+          through: p.layerId === 12,
+        })
+      }
+    } else if (r.type === 'LINE' && r.body !== null) {
+      const net = String(r.body.netName ?? '')
+      lines.push({
+        net,
+        layer: Number(r.body.layerId ?? 1),
+        x1: Number(r.body.startX ?? NaN),
+        y1: Number(r.body.startY ?? NaN),
+        x2: Number(r.body.endX ?? NaN),
+        y2: Number(r.body.endY ?? NaN),
+        width: Number(r.body.width ?? 0),
+      })
+    } else if (r.type === 'VIA' && r.body !== null) {
+      vias.push({
+        net: String(r.body.netName ?? ''),
+        x: Number(r.body.centerX ?? NaN),
+        y: Number(r.body.centerY ?? NaN),
+        r: Number(r.body.viaDiameter ?? 0) / 2,
+      })
+    } else if (r.type === 'POUR' && r.body !== null) {
+      const poly = polygonOf(r.body.path)
+      if (poly.length >= 3) {
+        pours.push({
+          net: String(r.body.netName ?? ''),
+          layer: Number(r.body.layerId ?? 1),
+          name: String(r.body.name ?? ''),
+          poly,
+        })
+      }
+    }
+  }
+
+  const nets = [...new Set([...pads.map((p) => p.net), ...lines.map((l) => l.net), ...vias.map((v) => v.net), ...pours.map((p) => p.net)].filter((n) => n !== ''))]
+  return { pads, lines, vias, pours, nets }
+}
+
+/**
+ * 点到线段的最近距离平方。
+ */
+function pointSegDist2(px, py, x1, y1, x2, y2) {
+  const vx = x2 - x1
+  const vy = y2 - y1
+  const len2 = vx * vx + vy * vy
+  if (len2 === 0) return d2(px, py, x1, y1)
+  let t = ((px - x1) * vx + (py - y1) * vy) / len2
+  t = Math.max(0, Math.min(1, t))
+  return d2(px, py, x1 + t * vx, y1 + t * vy)
+}
+
+/**
+ * 分析每个网络的物理连通性。
+ *
+ * 节点：焊盘 / 过孔 / 线段端点
+ * 连边：
+ *   - 线段两端点互连
+ *   - 端点落在焊盘矩形内（带容差）→ 连到焊盘
+ *   - 端点落在过孔半径内 → 连到过孔
+ *   - 过孔跨层：同一过孔节点本身即跨层
+ *   - 焊盘（通孔）跨层
+ *
+ * @param {object} geo collectGeometry 的结果
+ * @param {object} opts { tolMil }
+ * @returns {{nets:Array<{net:string, pads:number, groups:number, floating:string[]}>, floatingPads:string[]}}
+ */
+export function analyzeConnectivity(geo, { tolMil = 1 } = {}) {
+  const { pads, lines, vias, pours = [] } = geo
+  const out = []
+  const floatingPads = []
+
+  // 空网络焊盘：完全没有网络（真实案例 U2-7）
+  for (const p of pads) {
+    if (p.net === '') floatingPads.push(`${p.ref}-${p.num}`)
+  }
+
+  const netsToCheck = [...new Set(pads.map((p) => p.net).filter((n) => n !== ''))]
+  for (const net of netsToCheck) {
+    const netPads = pads.filter((p) => p.net === net)
+    const netLines = lines.filter((l) => l.net === net)
+    const netVias = vias.filter((v) => v.net === net)
+    const netPours = pours.filter((p) => p.net === net)
+    const dsu = new DSU()
+
+    // 节点：焊盘（通孔焊盘用一个节点代表所有层）
+    for (const p of netPads) dsu.add(p.key)
+    for (const v of netVias) dsu.add(`V:${v.x}:${v.y}`)
+    const segNodes = netLines.map((l, i) => ({ l, a: `S:${i}:a`, b: `S:${i}:b` }))
+    for (const s of segNodes) { dsu.add(s.a); dsu.add(s.b); dsu.union(s.a, s.b) }
+
+    // 端点 ↔ 焊盘 / 过孔
+    for (const s of segNodes) {
+      for (const [ex, ey] of [[s.l.x1, s.l.y1], [s.l.x2, s.l.y2]]) {
+        if (!Number.isFinite(ex) || !Number.isFinite(ey)) continue
+        for (const p of netPads) {
+          if (p.layer !== s.l.layer && !p.through) continue
+          if (Math.abs(ex - p.x) <= p.hw + tolMil && Math.abs(ey - p.y) <= p.hh + tolMil) dsu.union(s.a, p.key)
+        }
+        for (const v of netVias) {
+          if (d2(ex, ey, v.x, v.y) <= (v.r + tolMil) ** 2) dsu.union(s.a, `V:${v.x}:${v.y}`)
+        }
+      }
+      // 线段中段压到焊盘/过孔也算连通（常见：走线穿过焊盘）
+      for (const p of netPads) {
+        if (p.layer !== s.l.layer && !p.through) continue
+        const dist2 = pointSegDist2(p.x, p.y, s.l.x1, s.l.y1, s.l.x2, s.l.y2)
+        const reach = Math.min(p.hw, p.hh) + tolMil
+        if (dist2 <= reach * reach) dsu.union(s.a, p.key)
+      }
+      for (const v of netVias) {
+        const dist2 = pointSegDist2(v.x, v.y, s.l.x1, s.l.y1, s.l.x2, s.l.y2)
+        if (dist2 <= (v.r + tolMil) ** 2) dsu.union(s.a, `V:${v.x}:${v.y}`)
+      }
+    }
+
+    // 铺铜：落在同一块铺铜里的同网络节点全部连通
+    // （电源/地主要靠铺铜连，不靠走线 —— 不建模铺铜会把 GND 误判成 4 组）
+    for (const pour of netPours) {
+      const inside = []
+      for (const p of netPads) {
+        if (p.layer !== pour.layer && !p.through) continue
+        if (pointInPolygon(p.x, p.y, pour.poly)) inside.push(p.key)
+      }
+      for (const v of netVias) {
+        if (pointInPolygon(v.x, v.y, pour.poly)) inside.push(`V:${v.x}:${v.y}`)
+      }
+      for (const s of segNodes) {
+        if (s.l.layer !== pour.layer) continue
+        if (pointInPolygon(s.l.x1, s.l.y1, pour.poly)) inside.push(s.a)
+        if (pointInPolygon(s.l.x2, s.l.y2, pour.poly)) inside.push(s.b)
+      }
+      for (let i = 1; i < inside.length; i++) dsu.union(inside[0], inside[i])
+    }
+
+    // 线段之间：端点重合即连通
+    for (let i = 0; i < segNodes.length; i++) {
+      for (let j = i + 1; j < segNodes.length; j++) {
+        const A = segNodes[i].l
+        const B = segNodes[j].l
+        if (A.layer !== B.layer) continue
+        const pts = [[A.x1, A.y1], [A.x2, A.y2]]
+        const qts = [[B.x1, B.y1], [B.x2, B.y2]]
+        for (const [ax, ay] of pts) {
+          for (const [bx, by] of qts) {
+            if (d2(ax, ay, bx, by) <= tolMil * tolMil) { dsu.union(segNodes[i].a, segNodes[j].a); }
+          }
+        }
+        // 端点落在对方线段上
+        for (const [ax, ay] of pts) {
+          if (pointSegDist2(ax, ay, B.x1, B.y1, B.x2, B.y2) <= tolMil * tolMil) dsu.union(segNodes[i].a, segNodes[j].a)
+        }
+        for (const [bx, by] of qts) {
+          if (pointSegDist2(bx, by, A.x1, A.y1, A.x2, A.y2) <= tolMil * tolMil) dsu.union(segNodes[i].a, segNodes[j].a)
+        }
+      }
+    }
+
+    // 只统计「焊盘」分属几个组
+    const padGroups = new Map()
+    for (const p of netPads) {
+      const root = dsu.find(p.key)
+      if (!padGroups.has(root)) padGroups.set(root, [])
+      padGroups.get(root).push(`${p.ref}-${p.num}`)
+    }
+    const groups = [...padGroups.values()]
+    out.push({
+      net,
+      pads: netPads.length,
+      lines: netLines.length,
+      vias: netVias.length,
+      groups: groups.length,
+      floating: groups.length > 1 ? groups.slice(1).flat() : [],
+    })
+  }
+
+  return { nets: out, floatingPads }
+}
+
+/** 便捷入口：从文本解析并分析。 */
+export function connectivityFromText(text, opts) {
+  const records = String(text ?? '').split('\n').map(parseRecord).filter((r) => r !== null)
+  return analyzeConnectivity(collectGeometry(records), opts)
+}
