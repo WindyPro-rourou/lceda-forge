@@ -26,10 +26,11 @@ import * as clearance from './clearance.js'
 import * as silkscreen from './silkscreen.js'
 import * as island from './island.js'
 import * as threeW from './three-w.js'
+import * as stackupQuality from './stackup-quality.js'
 import * as preflight from './preflight.js'
 import * as netPcb from './net-pcb.js'
 
-export const CHECKS = [preflight, drc, netlist, netPcb, bom, bomFile, stackup, drillDedup, drillCount, deliverable, version, gerberGeom, dfm, formatCheck, bomPnp, erc, designRule, viaDfm, courtyard, connectivity, clearance, silkscreen, island, threeW]
+export const CHECKS = [preflight, drc, netlist, netPcb, bom, bomFile, stackup, drillDedup, drillCount, deliverable, version, gerberGeom, dfm, formatCheck, bomPnp, erc, designRule, viaDfm, courtyard, connectivity, clearance, silkscreen, island, threeW, stackupQuality]
 
 /** 需要同时拿到 connector 与 cwd 的 api 类检查（其余 api 类只吃 connector）。 */
 const NEEDS_CONTEXT = new Set(['net-pcb'])
