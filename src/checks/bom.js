@@ -55,19 +55,75 @@ export function parseBom(text) {
   return { headers, rows }
 }
 
-/** 按语义找到列名（不同版本 BOM 表头不一样）。 */
+/**
+ * 按语义找到列名。
+ *
+ * 真实表头五花八门（实测三种）：
+ *   官方导出：  No. | Quantity | Comment | Designator | Footprint | Value | Manufacturer Part | Manufacturer | Supplier Part | Supplier
+ *   采购版：    No. | 每板数量 | 5套数量 | Comment | Designator | Footprint | BOM指定厂商料号 | BOM指定厂商 | 实际采购C编号 | 实际采购厂商料号 | 实际厂商 | 替代说明 | 备注
+ *   简版：      商品编号 | 购买数量
+ *
+ * 每个字段按「最具体 → 最宽泛」的多组正则依次匹配，避免误选。
+ * @param {string[]} headers
+ */
 export function pickColumns(headers) {
-  const find = (re) => headers.find((h) => re.test(h)) ?? null
+  const findAll = (res) => {
+    for (const re of res) {
+      const hit = headers.find((h) => re.test(h))
+      if (hit !== undefined) return hit
+    }
+    return null
+  }
   return {
-    designator: find(/designator|位号/i),
-    quantity: find(/quantity|数量|qty/i),
-    supplierPart: find(/supplier\s*part|立创编号|供应商编号/i),
-    comment: find(/comment|名称|器件名/i),
-    footprint: find(/footprint|封装/i),
+    designator: findAll([/^designator$/i, /designator|位号|标号/i]),
+    quantity: findAll([/^quantity$/i, /每板数量|单板数量|per\s*board/i, /数量|qty/i]),
+    // 立创编号：注意「实际采购C编号」「C编号」「商品编号」都是；厂商料号不是
+    supplierPart: findAll([
+      /^supplier\s*part$/i,
+      /实际采购\s*C\s*编号|采购\s*C\s*编号|C\s*编号|LCSC\s*(编号|part)?|立创编号|供应商编号|商品编号/i,
+      /supplier\s*part/i,
+    ]),
+    manufacturerPart: findAll([
+      /^manufacturer\s*part$/i,
+      /实际采购厂商料号|实际厂商料号|BOM指定厂商料号|厂商料号|制造商料号/i,
+      /manufacturer\s*part|mpn/i,
+    ]),
+    comment: findAll([/^comment$/i, /comment|名称|器件名|品名/i]),
+    footprint: findAll([/^footprint$/i, /footprint|封装/i]),
   }
 }
 
+/** 单个立创编号。 */
 export const LCSC_RE = /^C\d{3,}$/i
+
+/**
+ * 组合采购编号（真实采购版 BOM 的写法）：
+ *   `C17414(100)+C2907219(5)` = 100 个 C17414 + 5 个 C2907219
+ *   `C17414` / `C17414(100)` / `C17414+C2907219`
+ * @param {string} value
+ * @returns {Array<{lcsc:string, qty:number|null}>|null} 解析失败返回 null
+ */
+export function parseLcscCombo(value) {
+  const text = String(value ?? '').trim()
+  if (text === '') return null
+  const parts = text.split('+').map((s) => s.trim()).filter((s) => s !== '')
+  if (parts.length === 0) return null
+  const out = []
+  for (const part of parts) {
+    const m = /^(C\d{3,})(?:\s*[（(]\s*(\d+)\s*[)）])?$/i.exec(part)
+    if (m === null) return null
+    out.push({ lcsc: m[1].toUpperCase(), qty: m[2] === undefined ? null : Number(m[2]) })
+  }
+  return out
+}
+
+/** 是否为合法的立创编号（单个或组合）。 */
+export function isValidLcsc(value) {
+  const text = String(value ?? '').trim()
+  if (text === '') return false
+  if (LCSC_RE.test(text)) return true
+  return parseLcscCombo(text) !== null
+}
 
 /** @param {{invoke:Function}} connector */
 export async function run(connector) {

@@ -11,7 +11,7 @@
  */
 import { extname } from 'node:path'
 import { readTable, pickColumns, SHEET_EXT } from '../format/table.js'
-import { LCSC_RE } from './bom.js'
+import { isValidLcsc, parseLcscCombo } from './bom.js'
 import { scanFiles } from './deliverable.js'
 
 export const ID = 'bom-file'
@@ -45,21 +45,35 @@ export async function run(ctx = {}) {
 
   const findings = []
   let checked = 0
+  const combos = []
+  let summaryRows = 0
   for (const [i, row] of table.rows.entries()) {
     const lineNo = i + 2
     const designator = cols.designator === null ? '' : String(row[cols.designator] ?? '').trim()
     const qtyRaw = cols.quantity === null ? '' : String(row[cols.quantity] ?? '').trim()
     const supplier = String(row[cols.supplierPart] ?? '').trim()
-    const label = designator !== '' ? designator : `第 ${lineNo} 行`
+    const comment = cols.comment === null ? '' : String(row[cols.comment] ?? '').trim()
     const qty = Number(qtyRaw)
-    if (!Number.isFinite(qty) || qty <= 0) continue // DNP / 空行跳过
+    // 合计/汇总行：位号、立创编号、名称全空，只有数量 → 跳过（真实采购 BOM 末尾常见）
+    if (designator === '' && supplier === '' && comment === '') { summaryRows += 1; continue }
+    if (!Number.isFinite(qty) || qty <= 0) continue // DNP 行跳过
     checked += 1
+    const label = designator !== '' ? designator : `第 ${lineNo} 行`
     if (designator === '') findings.push({ level: 'error', message: `第 ${lineNo} 行缺位号（Designator）` })
     if (supplier === '') {
       findings.push({ level: 'error', message: `${label}：缺立创编号（Supplier Part）` })
-    } else if (!LCSC_RE.test(supplier)) {
-      findings.push({ level: 'error', message: `${label}：立创编号格式不对（"${supplier}"，应为 C+数字）` })
+    } else if (!isValidLcsc(supplier)) {
+      findings.push({ level: 'error', message: `${label}：立创编号格式不对（"${supplier}"，应为 C+数字 或 C123(数量)+C456(数量)）` })
+    } else {
+      const combo = parseLcscCombo(supplier)
+      if (combo !== null && combo.length > 1) combos.push({ label, parts: combo })
     }
+  }
+  for (const c of combos) {
+    findings.push({
+      level: 'info',
+      message: `${c.label}：组合采购 ${c.parts.map((p) => `${p.lcsc}×${p.qty ?? '?'}`).join(' + ')}（下单时需拆成多行）`,
+    })
   }
 
   const errors = findings.filter((f) => f.level === 'error').length
