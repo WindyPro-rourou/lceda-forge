@@ -8,7 +8,7 @@
 [![CI](https://github.com/WindyPro-rourou/lceda-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/WindyPro-rourou/lceda-forge/actions/workflows/ci.yml)
 ![Node](https://img.shields.io/badge/node-%E2%89%A520-informational)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Tests](https://img.shields.io/badge/tests-515%20assertions-brightgreen)
+![Tests](https://img.shields.io/badge/tests-517%20assertions-brightgreen)
 
 `#嘉立创EDA AI生态热身赛`
 
@@ -153,7 +153,7 @@ node src/cli.js order --kind smt
 
 真实闭环验证：
 ```bash
-lceda-forge check --offline --dir ./delivery   # ✘ 110 重复钻孔 + 3 个器件名不一致
+lceda-forge check --offline --dir ./delivery   # ✘ 111 个相同坐标 + 3 个器件名不一致 + 1 个网络物理未连通
 lceda-forge fix --dir ./delivery --out ./fixed # ✔ 合并去重 + 改写 PnP
 lceda-forge check --offline --only drill-dedup,bom-pnp --dir ./fixed  # ✔ 全部通过
 ```
@@ -169,15 +169,25 @@ lceda-forge pipeline --dir ./delivery --out ./out --sets 5
 ```
   lceda-forge · 流水线
   ────────────────────────────────────────────────────────
-  ✘ 设计校验           通过 11 · 失败 3 · 跳过 6 · 错误 0
-  ✔ 自动修复           修复 3 项：重复钻孔合并去重、器件名不一致修复、版本冲突归档
-  ✘ 修复后复检          复检 3 项：通过 2 · 失败 1（version 需人工确认保留哪份）
+  ✘ 设计校验           通过 17 · 失败 3 · 跳过 5 · 错误 0
+  ✔ 自动修复           修复 2 项：重复钻孔合并去重、器件名不一致修复
+  ✘ 修复后复检          复检 8 项：通过 7 · 失败 1（version 需人工确认保留哪份）
+  – 导出制造交付包        离线/无连接，跳过
   ✔ 生成购物车 CSV      45 个料号 · 合计 505 pcs · 跳过 1 行
+  – 生成下单链接         离线/无连接，跳过
   ────────────────────────────────────────────────────────
-  结论：可以提交制造 ✔
+  结论：暂不可提交 ✘
+  原因：还有 1 个阻断项未清零：connectivity
 ```
 
-可提交性以**复检**结果为准（修复后的状态）；`version` 等需人工判断的项不算阻断。
+> 上面是**真实交付包**（`F:\GPT-goal\WORDO_4L_LOWCOST_FINAL_20261122`）的实测输出 ——
+> 样本 A 有真实 GND 断网（9 个焊盘不在任何实际铜皮内），`connectivity` 是阻断项，
+> 所以 pipeline 判「暂不可提交」。**工具不会对有断网的板子放行。**
+
+可提交性以**复检 + 初次检查的并集**为准：复检跑 8 项可离线跑的阻断项，
+api 类（drc / netlist / net-pcb）由 `finish()` 从初次检查并入 ——
+避免在线模式下 DRC 失败被静默丢弃。
+`version` 等需人工判断的项**同时也是阻断项**（两份内容不同的源工程是真实事故）。
 产物含 `pipeline-report.json` / `pipeline-report.md` / `pipeline-report.html`。
 
 ### 3.8 电路生成（`generate` / `apply`）
@@ -278,7 +288,7 @@ lceda-forge check --dir ./delivery --html report.html
 | A10 | 交付包五层对比 + 风险分级 | ✅ |
 | A11 | 成本估算（物料/板费/贴片，按 MPN 细化） | ✅ |
 | A12 | 四种报告格式（JSON/Markdown/JUnit/HTML） | ✅ |
-| A13 | 515 个测试断言（45 个测试案例），CI 三版本矩阵全绿 | ✅ |
+| A13 | 517 个测试断言（45 个测试案例），CI 三版本矩阵全绿 | ✅ |
 | A14 | 真实交付包验证（3 个样本，命中 8 类真实缺陷） | ✅ |
 
 ---
@@ -286,7 +296,7 @@ lceda-forge check --dir ./delivery --html report.html
 ## 5. 测试
 
 ```bash
-node --test        # 515 个断言，45 个测试案例
+node --test        # 517 个断言，45 个测试案例
 npm run check      # 语法 + 链接检查
 npm run demo       # 演示模式（不需要装 EDA）
 ```

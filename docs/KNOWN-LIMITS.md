@@ -122,7 +122,7 @@ etlist` |
 
 | 限制 | 说明 |
 |---|---|
-| 可提交性以**复检**为准 | 复检跑全部**阻断项**（BLOCKING：drc / netlist / net-pcb / drill-dedup / drill-count / deliverable / bom-pnp / format / connectivity / erc / version），不是全量 25 项 |
+| 可提交性以**复检 + 初次并集**为准 | 复检跑 8 项可离线跑的阻断项（drill-dedup / drill-count / deliverable / bom-pnp / format / connectivity / erc / version）；api 类（drc / netlist / net-pcb）离线跑不了，由 `finish()` 从**初次检查**并入 verdict —— 取并集，避免在线模式下 DRC 失败被静默丢弃 |
 | `version` 不算阻断 | 需要人工判断，工具无法决定 |
 | 离线时跳过 export / order | 需要连接编辑器 |
 | 复检视图是副本 | 产物在 `<out>/recheck-view/`，原目录不动 |

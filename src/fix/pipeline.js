@@ -43,6 +43,15 @@ export const BLOCKING = new Set([
 ])
 
 /**
+ * 复检阶段实际会跑的阻断项（= BLOCKING 去掉离线跑不了的 api 类）。
+ *
+ * **评审（第 9 轮）**：`finish()` 需要知道哪些阻断项「复检没跑」，
+ * 才能把初次检查的结果并进来 —— 否则在线模式下 drc/netlist/net-pcb 的失败
+ * 会被静默丢弃（实测 DRC 42 违规 → VERDICT blocking 里无 drc）。
+ */
+export const RECHECK_RUNS = new Set([...BLOCKING].filter((id) => !['drc', 'netlist', 'net-pcb'].includes(id)))
+
+/**
  * @param {object} opts
  * @param {string} opts.dir 工程/交付目录
  * @param {string} opts.out 输出目录
@@ -125,9 +134,9 @@ export async function runPipeline(opts = {}) {
     // **评审（第 8 轮）**：复检原先只跑 3 项（drill-dedup / bom-pnp / version），
     // 而 `connectivity` 压根不在其中 —— 初次检查发现的真实断网在复检里「消失」，
     // pipeline 判「可以提交制造」✔。这是安全性缺陷。
-    // → 复检跑全部**阻断项**（BLOCKING），确保交付前真的清零。
-    const recheckIds = [...BLOCKING].filter((id) => !['drc', 'netlist', 'net-pcb', 'bom'].includes(id))
-    const results = await runChecks({ connector: undefined, cwd: merged, config: opts.config ?? {}, only: recheckIds })
+    // → 复检跑全部**能离线跑的阻断项**（RECHECK_RUNS）。
+    // api 类（drc / netlist / net-pcb）离线跑不了，由 finish() 从初次检查并入。
+    const results = await runChecks({ connector: undefined, cwd: merged, config: opts.config ?? {}, only: [...RECHECK_RUNS] })
     const summary = summarize(results)
     const blocking = results.filter((r) => BLOCKING.has(r.id) && (r.status === 'fail' || r.status === 'error'))
     stages.push({
@@ -204,12 +213,37 @@ export async function runPipeline(opts = {}) {
 function finish(stages, ctx, extra) {
   const check = stages.find((s) => s.id === 'check')
   const recheck = stages.find((s) => s.id === 'recheck')
-  // 阻断项以**复检**结果为准（修复后的状态）；没有复检时用初次检查
-  const source = recheck ?? check
-  const blocking = source?.blocking ?? []
+  // 阻断项判定：
+  //
+  // **评审（第 9 轮）发现的安全性缺陷**：旧实现 `const source = recheck ?? check`
+  // 只认复检结果，而复检**剔除了 drc / netlist / net-pcb**（api 类，离线跑不了）。
+  // 于是只要有任何 fixer 生效（触发复检），在线模式下的 DRC 失败就**永远不进 verdict**。
+  // 实测（mock connector 返回 DRC 42 条违规）：
+  //   CHECK blocking: drc,drill-dedup,bom-pnp,connectivity
+  //   RECHECK ids: ...（无 drc）
+  //   VERDICT blocking: connectivity  ← drc 被吞掉
+  // 样本 A 之所以还判 ✘ 纯粹因为 connectivity 恰好也失败；
+  // 一旦 connectivity 修好，pipeline 就会对「DRC 42 违规」的板子判「可以提交制造 ✔」。
+  //
+  // 修法：取 check 与 recheck 阻断项的**并集** —— 复检能覆盖的以复检为准（修复后状态），
+  // 复检覆盖不到的（api 类）沿用初次检查结果。
+  const recheckBlocking = new Set(recheck?.blocking ?? [])
+  const checkBlocking = check?.blocking ?? []
+  const blocking = [
+    ...recheckBlocking,
+    // 初次检查里阻断、但复检没跑的项（api 类：drc / netlist / net-pcb）
+    ...checkBlocking.filter((id) => !recheckBlocking.has(id) && !RECHECK_RUNS.has(id)),
+  ]
   const failedStages = stages.filter((s) => !s.ok && s.id !== 'check' && s.id !== 'recheck')
-  // version 需要人工判断保留哪份，不算阻断（工具无法决定哪个是「对」的）
-  const manual = (source?.results ?? []).filter((r) => MANUAL_REVIEW.has(r.id) && r.status === 'fail')
+  // manual：需人工确认的项（与 blocking 可以有交集 —— 阻断的同时也提示人工确认）
+  const srcResults = [...(check?.results ?? []), ...(recheck?.results ?? [])]
+  const seenManual = new Set()
+  const manual = srcResults.filter((r) => {
+    if (!MANUAL_REVIEW.has(r.id) || r.status !== 'fail') return false
+    if (seenManual.has(r.id)) return false
+    seenManual.add(r.id)
+    return true
+  })
   const ready = blocking.length === 0 && failedStages.length === 0
   const verdict = {
     ready,

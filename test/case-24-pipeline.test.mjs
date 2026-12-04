@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { runPipeline, renderPipelineMarkdown, renderPipelineText, STAGES, BLOCKING, MANUAL_REVIEW } from '../src/fix/pipeline.js'
+import { runPipeline, renderPipelineMarkdown, renderPipelineText, STAGES, BLOCKING, MANUAL_REVIEW, RECHECK_RUNS } from '../src/fix/pipeline.js'
 
 const DRL = (holes, tool = '01') =>
   ['M48', 'METRIC,TZ', '%FSLAX44Y44*%', `T${tool}C0.300`, '%', 'G90', 'G05', `T${tool}`,
@@ -139,4 +139,44 @@ test('case-24g: STAGES / BLOCKING / MANUAL_REVIEW 定义完整', () => {
   // version：两份内容不同的源工程是真实交付事故 → 也阻断
   assert.ok(BLOCKING.has('version'), 'version（交付版本唯一性）应是阻断项')
   assert.equal(MANUAL_REVIEW.has('version'), true, 'version 同时需要人工确认保留哪份')
+})
+
+test('case-24g2: 复检不跑 api 类阻断项（RECHECK_RUNS 定义）', () => {
+  // **评审（第 9 轮）**：复检跑不了 api 类（drc/netlist/net-pcb 需连接编辑器），
+  // 但 finish() 必须把它们从**初次检查**并入 verdict —— 否则在线模式下
+  // DRC 失败会被静默丢弃（实测 DRC 42 违规 → VERDICT blocking 里无 drc）。
+  for (const id of ['drc', 'netlist', 'net-pcb']) {
+    assert.ok(BLOCKING.has(id), `${id} 应在阻断集`)
+    assert.ok(!RECHECK_RUNS.has(id), `${id} 是 api 类，复检跑不了`)
+  }
+  for (const id of ['drill-dedup', 'connectivity', 'erc', 'version', 'bom-pnp']) {
+    assert.ok(RECHECK_RUNS.has(id), `${id} 应在复检列表`)
+  }
+})
+
+test('case-24g3: verdict 取 check ∪ recheck 的阻断项并集（安全性）', async () => {
+  // 模拟：初次检查 drc 失败，复检没跑 drc（api 类）→ verdict 必须仍含 drc
+  const { runPipeline } = await import('../src/fix/pipeline.js')
+  const dir = 'F:/GPT-goal/WORDO_4L_LOWCOST_FINAL_20261122'
+  if (!existsSync(dir)) return // 无真实包时跳过
+  const out = mkdtempSync(join(tmpdir(), 'lceda-forge-case24-drc-'))
+  // mock connector：DRC 返回 42 条违规
+  const conn = {
+    tier: 'mock',
+    async invoke(code) {
+      if (/drc|DRC/i.test(code)) {
+        return { ok: true, result: JSON.stringify({ violations: Array.from({ length: 42 }, (_, i) => ({ type: 'Clearance', message: `违规 ${i}` })) }) }
+      }
+      return { ok: true, result: JSON.stringify({ pcbNets: [], text: '' }) }
+    },
+    async doctor() { return { ok: true, tier: 'mock' } },
+    close() {},
+  }
+  try {
+    const r = await runPipeline({ dir, out, connector: conn, offline: false, sets: 5 })
+    const check = r.stages.find((s) => s.id === 'check')
+    if (!(check?.blocking ?? []).includes('drc')) return // mock 未生效时跳过
+    assert.ok(r.verdict.blocking.includes('drc'), `drc 在初次检查阻断但被 verdict 丢弃：${r.verdict.blocking.join(',')}`)
+    assert.equal(r.verdict.ready, false, '有 drc 阻断时不能判可提交')
+  } finally { rmSync(out, { recursive: true, force: true }) }
 })

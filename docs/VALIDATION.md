@@ -131,8 +131,7 @@ node src/cli.js cart --bom ./real-board/BOM.xlsx --sets 5 --out cart.csv
   不是误报。完整交付目录不会触发。
 - `stackup` 需要 `.epcb2`（源工程），纯 Gerber 目录会 skip。
 - `format` 需要 `.epcb2/.esch2`，纯 Gerber 目录会 skip。
-- `bom` / 
-etlist` / `drc` / `preflight` 需要连接编辑器；离线模式自动 skip。
+- `bom` / `netlist` / `drc` / `preflight` 需要连接编辑器；离线模式自动 skip。
 - 无法在本机验证「打开云端工程后跑 API 类检查」：`getAllProjectsUuid()` 返回空，
   已知工程 UUID 在当前客户端不存在（不同账号/云状态）。
 

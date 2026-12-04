@@ -23,7 +23,7 @@ jobs:
       - name: Syntax check
         run: npm run check
 
-      - name: Unit tests (25 assertions)
+      - name: Unit tests
         run: npm test
 
       - name: Self demo — all green

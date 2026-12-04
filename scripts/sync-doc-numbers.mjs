@@ -92,6 +92,34 @@ for (const f of c.docs) {
 }
 console.log(`\n更新了 ${changed} 份文档`)
 
+// ── SUBMISSION.md §5.2 的真实包数字（从证据文件同步，避免 gen-submission 重跑后丢失）──
+//
+// **评审（第 8/9 轮）**：`gen-submission.mjs` 只生成部分章节，§5.2 与「N 断言全绿」
+// 这两段是手工写入的 —— 重跑生成器会把它们覆盖回旧值（204/7692/222/303）。
+// 这里每次 sync 都从 `docs/evidence/submit-evidence.json` 重新同步。
+{
+  const evPath = `${ROOT}/docs/evidence/submit-evidence.json`
+  const subPath = `${ROOT}/docs/SUBMISSION.md`
+  if (existsSync(evPath) && existsSync(subPath)) {
+    const e = JSON.parse(readFileSync(evPath, 'utf8'))
+    const find = (label, kw) => {
+      const p = e.packages?.find((x) => x.label === label)
+      if (p === undefined) return '—'
+      return [...(p.passes ?? []), ...(p.failures ?? [])].find((x) => x.title.includes(kw))?.summary ?? '—'
+    }
+    let s = readFileSync(subPath, 'utf8')
+    const before = s
+    s = s.replace(/- \*\*courtyard（样本 A）\*\*：.*/, `- **courtyard（样本 A）**：${find('A', '元件本体重叠')}`)
+    s = s.replace(/- \*\*connectivity（样本 A）\*\*：.*/, `- **connectivity（样本 A）**：${find('A', '物理连通性')}`)
+    s = s.replace(/- \*\*clearance（样本 A）\*\*：.*/, `- **clearance（样本 A）**：${find('A', '安全间距')}`)
+    s = s.replace(/# \d+ 断言全绿/, `# ${e.tests.total} 断言全绿`)
+    if (s !== before) {
+      writeFileSync(subPath, s, 'utf8')
+      console.log('  ✔ docs/SUBMISSION.md（§5.2 真实包数字 + 断言数）')
+    }
+  }
+}
+
 // 最终扫描：还有没有旧的规模数字
 // **评审指出**：旧正则要求「个」字，扫不到 `# 303 断言全绿` / `# 确认 234 断言全绿`
 // 这种写法（SUBMISSION.md:231 与 VIDEO-SCRIPT.md:13 因此漏检）。

@@ -1,7 +1,7 @@
 {
   "tests": {
-    "total": 515,
-    "pass": 514,
+    "total": 517,
+    "pass": 516,
     "fail": 0,
     "files": 45
   },
@@ -498,18 +498,18 @@
   "size": {
     "src": {
       "files": 55,
-      "bytes": 422716
+      "bytes": 424538
     },
     "test": {
       "files": 45,
-      "bytes": 288038
+      "bytes": 290201
     }
   },
   "docs": [
     {
       "file": "README.md",
       "exists": true,
-      "kb": 32.2
+      "kb": 32.9
     },
     {
       "file": "skill/SKILL.md",
@@ -524,7 +524,7 @@
     {
       "file": "docs/KNOWN-LIMITS.md",
       "exists": true,
-      "kb": 10.8
+      "kb": 11.1
     },
     {
       "file": "docs/WIKI-INDEX.md",
