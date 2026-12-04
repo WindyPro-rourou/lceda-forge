@@ -1,0 +1,53 @@
+name: 'lceda-forge PCB Check'
+description: '对嘉立创 EDA 的 .eprj3 工程跑 DRC / 网表 / BOM / 叠层校验，并把结果写成 Markdown 与 JUnit 报告'
+author: 'WindyPro-rourou'
+
+branding:
+  icon: 'check-circle'
+  color: 'green'
+
+inputs:
+  dir:
+    description: '工程目录（.eprj3 所在目录）'
+    required: false
+    default: '.'
+  only:
+    description: '只跑指定检查，逗号分隔：drc,netlist,bom,stackup'
+    required: false
+    default: ''
+  offline:
+    description: '只跑纯文件校验（不连 EDA）'
+    required: false
+    default: 'false'
+  md:
+    description: 'Markdown 报告输出路径'
+    required: false
+    default: 'lceda-forge-report.md'
+  junit:
+    description: 'JUnit XML 报告输出路径'
+    required: false
+    default: 'lceda-forge-report.xml'
+  backend:
+    description: '连接档位：auto | mcp | cli | bridge'
+    required: false
+    default: 'auto'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run lceda-forge check
+      shell: bash
+      run: |
+        ARGS=(check --dir "${{ inputs.dir }}" --backend "${{ inputs.backend }}" \
+              --md "${{ inputs.md }}" --junit "${{ inputs.junit }}")
+        if [ -n "${{ inputs.only }}" ]; then ARGS+=(--only "${{ inputs.only }}"); fi
+        if [ "${{ inputs.offline }}" = "true" ]; then ARGS+=(--offline); fi
+        node "${{ github.action_path }}/../src/cli.js" "${ARGS[@]}"
+
+    - name: Job summary
+      if: always()
+      shell: bash
+      run: |
+        if [ -f "${{ inputs.md }}" ]; then
+          cat "${{ inputs.md }}" >> "$GITHUB_STEP_SUMMARY"
+        fi

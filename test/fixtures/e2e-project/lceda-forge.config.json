@@ -1,0 +1,6 @@
+{
+  "expect": {
+    "sizeMm": [96.5, 49.5],
+    "layerCount": [4]
+  }
+}

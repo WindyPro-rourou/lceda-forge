@@ -1,0 +1,234 @@
+#!/usr/bin/env node
+/**
+ * lceda-forge 命令行入口。
+ *
+ * 退出码约定（CI 直接用）：
+ *   0 = 全部通过
+ *   1 = 有检查未通过
+ *   2 = 环境/连接错误（根本没跑起来）
+ */
+import process from 'node:process'
+import { readFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { createConnector } from './connector/index.js'
+import { DemoConnector } from './demo.js'
+import { runChecks, summarize, listChecks } from './checks/index.js'
+import { exportPackage } from './export/index.js'
+import { renderText, renderMarkdown, renderJUnit, renderJson } from './report/index.js'
+
+const VERSION = '0.1.0'
+
+const HELP = `lceda-forge v${VERSION} — 嘉立创 EDA 工程锻造厂
+
+用法:
+  lceda-forge <命令> [选项]
+
+命令:
+  doctor                检查 EDA 连接（三档自动：mcp → cli → bridge）
+  check                 跑设计校验（DRC / 网表 / BOM / 叠层）
+  export                导出制造交付包（Gerber / BOM / 坐标 / 板信息）
+  verify                check + export 一步到位
+  list                  列出所有检查项
+  help                  显示本帮助
+
+选项:
+  --demo                用内置演示数据跑（不需要装 EDA，适合 CI 演示）
+  --scenario pass|fail  演示场景（默认 pass）
+  --only <a,b>          只跑指定检查（drc,netlist,bom,stackup）
+  --offline             只跑纯文件校验（不连 EDA；当前为 stackup）
+  --dir <path>          工程目录（默认当前目录）
+  --config <path>       配置文件（默认 <dir>/lceda-forge.config.json）
+  --json                输出 JSON
+  --md <path>           写 Markdown 报告
+  --junit <path>        写 JUnit XML 报告（GitHub Actions 可直读）
+  --out <path>          导出目录（export/verify 用，默认 dist）
+  --backend <tier>      auto | mcp | cli | bridge（默认 auto）
+  --exe <path>          指定 lceda-pro / easyeda-pro 可执行文件
+  --quiet               只输出结论行
+
+示例:
+  lceda-forge check --demo
+  lceda-forge check --demo --scenario fail --junit report.xml
+  lceda-forge check --dir ./board --only drc,netlist --md report.md
+  lceda-forge export --out dist
+`
+
+function parseArgv(argv) {
+  const flags = {}
+  const positional = []
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]
+    if (a.startsWith('--')) {
+      const eq = a.indexOf('=')
+      if (eq >= 0) {
+        flags[a.slice(2, eq)] = a.slice(eq + 1)
+      } else {
+        const key = a.slice(2)
+        const next = argv[i + 1]
+        if (next !== undefined && !next.startsWith('--')) {
+          flags[key] = next
+          i++
+        } else {
+          flags[key] = true
+        }
+      }
+    } else {
+      positional.push(a)
+    }
+  }
+  return { flags, positional }
+}
+
+async function loadConfig(explicitPath, dir) {
+  const p = explicitPath !== undefined ? resolve(String(explicitPath)) : join(dir, 'lceda-forge.config.json')
+  try {
+    return JSON.parse(await readFile(p, 'utf8'))
+  } catch {
+    return {}
+  }
+}
+
+function makeConnector(flags) {
+  if (flags.demo === true) {
+    return new DemoConnector({ scenario: flags.scenario === 'fail' ? 'fail' : 'pass' })
+  }
+  return createConnector({
+    prefer: typeof flags.backend === 'string' ? flags.backend : 'auto',
+    exe: typeof flags.exe === 'string' ? flags.exe : undefined,
+  })
+}
+
+async function cmdCheck(flags) {
+  const dir = typeof flags.dir === 'string' ? resolve(flags.dir) : process.cwd()
+  const config = await loadConfig(flags.config, dir)
+  const offline = flags.offline === true
+  const fileChecks = listChecks().filter((c) => c.kind === 'file').map((c) => c.id)
+  const only = offline
+    ? fileChecks
+    : (typeof flags.only === 'string' ? flags.only.split(',').map((s) => s.trim()).filter(Boolean) : undefined)
+  const connector = makeConnector(flags)
+  try {
+    if (flags.demo !== true && offline !== true) {
+      const d = await connector.doctor()
+      if (!d.ok) {
+        console.error(`✘ EDA 未连接：${d.error ?? '未知错误'}`)
+        const reports = (d.reports ?? []).map((r) => `  · ${r.tier}: ${r.error || 'ok'}`).join('\n')
+        if (reports !== '') console.error(reports)
+        console.error('提示：确认桌面客户端已打开工程窗口；网页版需装 Run API Gateway 并允许外部交互。')
+        return 2
+      }
+      if (flags.quiet !== true) console.error(`· 接入档位：${d.tier}${d.port ? ' (:' + d.port + ')' : ''}`)
+    }
+    const results = await runChecks({ connector, cwd: dir, config, only })
+    const summary = summarize(results)
+    const meta = { project: dir, tier: connector.tier ?? (flags.demo === true ? 'demo' : '') }
+
+    if (flags.json === true) {
+      process.stdout.write(renderJson(results, summary, meta))
+    } else if (flags.quiet !== true) {
+      process.stdout.write(renderText(results, summary))
+    } else {
+      process.stdout.write(summary.ok ? 'PASS\n' : `FAIL (${summary.fail + summary.error})\n`)
+    }
+    if (typeof flags.md === 'string') {
+      const { writeFile } = await import('node:fs/promises')
+      await writeFile(resolve(flags.md), renderMarkdown(results, summary, meta), 'utf8')
+    }
+    if (typeof flags.junit === 'string') {
+      const { writeFile } = await import('node:fs/promises')
+      await writeFile(resolve(flags.junit), renderJUnit(results, summary), 'utf8')
+    }
+    return summary.ok ? 0 : 1
+  } finally {
+    connector.close?.()
+  }
+}
+
+async function cmdExport(flags) {
+  const connector = makeConnector(flags)
+  try {
+    if (flags.demo === true) {
+      console.error('✘ 演示模式不支持 export（需要真实工程）')
+      return 2
+    }
+    const d = await connector.doctor()
+    if (!d.ok) {
+      console.error(`✘ EDA 未连接：${d.error ?? '未知错误'}`)
+      return 2
+    }
+    const out = await exportPackage({ connector, outDir: typeof flags.out === 'string' ? flags.out : 'dist' })
+    if (out.files.length === 0) {
+      console.error(`✘ 导出失败：${out.errors.join('; ') || '没有产物'}`)
+      return 1
+    }
+    console.log(`✔ 交付包 → ${out.dir}`)
+    for (const f of out.files) console.log(`  · ${f.kind.padEnd(7)} ${f.name} (${f.size} bytes)`)
+    if (out.errors.length > 0) {
+      console.log(`  ⚠ ${out.errors.length} 项降级：${out.errors.join('; ')}`)
+    }
+    return 0
+  } finally {
+    connector.close?.()
+  }
+}
+
+async function cmdDoctor(flags) {
+  if (flags.demo === true) {
+    console.log('✔ demo 档位可用（内置演示数据）')
+    return 0
+  }
+  const connector = createConnector({
+    prefer: typeof flags.backend === 'string' ? flags.backend : 'auto',
+    exe: typeof flags.exe === 'string' ? flags.exe : undefined,
+  })
+  try {
+    const d = await connector.doctor()
+    if (d.ok) {
+      console.log(`✔ 已连接：${d.tier}${d.version ? ' · ' + d.version : ''}${d.port ? ' · :' + d.port : ''}`)
+      if (Array.isArray(d.reports) && d.reports.length > 1) {
+        for (const r of d.reports) console.log(`  · ${r.tier}: ${r.ok ? 'OK' : (r.error || '不可用')}`)
+      }
+      return 0
+    }
+    console.error(`✘ 未连接：${d.error ?? ''}`)
+    for (const r of d.reports ?? []) console.error(`  · ${r.tier}: ${r.error || 'ok'}`)
+    console.error('提示：桌面客户端请先打开工程窗口（lceda-pro open）；网页版请装 Run API Gateway 并勾选允许外部交互。')
+    return 2
+  } finally {
+    connector.close?.()
+  }
+}
+
+async function main() {
+  const argv = process.argv.slice(2)
+  const { flags, positional } = parseArgv(argv)
+  const cmd = positional[0] ?? (flags.help === true ? 'help' : flags.version === true ? 'version' : 'help')
+
+  switch (cmd) {
+    case 'check': return cmdCheck(flags)
+    case 'export': return cmdExport(flags)
+    case 'doctor': return cmdDoctor(flags)
+    case 'verify': {
+      const c = await cmdCheck(flags)
+      if (c !== 0) return c
+      return cmdExport(flags)
+    }
+    case 'list': {
+      for (const c of listChecks()) console.log(`${c.id.padEnd(10)} ${c.title}  [${c.kind}]`)
+      return 0
+    }
+    case 'version': console.log(VERSION); return 0
+    case 'help':
+    default:
+      if (cmd !== 'help') console.error(`未知命令：${cmd}\n`)
+      console.log(HELP)
+      return cmd === 'help' ? 0 : 2
+  }
+}
+
+main()
+  .then((code) => { process.exitCode = code })
+  .catch((error) => {
+    console.error(`✘ 未捕获错误：${error?.stack ?? error}`)
+    process.exitCode = 2
+  })

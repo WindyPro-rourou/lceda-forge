@@ -1,0 +1,45 @@
+{
+  "name": "lceda-forge",
+  "version": "0.1.0",
+  "description": "嘉立创 EDA 工程锻造厂 —— 把 AI 画板升级成可复现、可审计、可 CI 的 PCB 工程流水线",
+  "type": "module",
+  "main": "src/sdk.js",
+  "exports": {
+    ".": "./src/sdk.js",
+    "./checks": "./src/checks/index.js",
+    "./connector": "./src/connector/index.js",
+    "./format": "./src/format/epcb2.js"
+  },
+  "bin": {
+    "lceda-forge": "src/cli.js"
+  },
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "test": "node --test --experimental-test-isolation=none \"test/*.test.mjs\"",
+    "check": "node --check src/cli.js && node --check src/sdk.js && node --check src/connector/index.js && node --check src/checks/index.js",
+    "demo": "node src/cli.js check --demo"
+  },
+  "keywords": [
+    "lceda",
+    "easyeda",
+    "pcb",
+    "drc",
+    "ci",
+    "eda",
+    "嘉立创EDA"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/WindyPro-rourou/lceda-forge.git"
+  },
+  "files": [
+    "src/**/*.js",
+    "action/**",
+    "skill/**/*.md",
+    "README.md",
+    "LICENSE"
+  ]
+}

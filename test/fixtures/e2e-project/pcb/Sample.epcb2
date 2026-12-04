@@ -1,0 +1,8 @@
+{"type":"LAYER","ticket":1,"id":"l00000000000001"}||{"layerId":1,"name":"TopLayer","type":"SIGNAL"}|
+{"type":"LAYER","ticket":2,"id":"l00000000000002"}||{"layerId":2,"name":"BottomLayer","type":"SIGNAL"}|
+{"type":"LAYER","ticket":3,"id":"l00000000000003"}||{"layerId":15,"name":"Inner1","type":"PLANE"}|
+{"type":"LAYER","ticket":4,"id":"l00000000000004"}||{"layerId":16,"name":"Inner2","type":"PLANE"}|
+{"type":"NET","ticket":5,"id":"[\"NET\",\"GND\"]"}||{"netType":null,"retLine":true}|
+{"type":"NET","ticket":6,"id":"[\"NET\",\"VCC\"]"}||{"netType":null,"retLine":true}|
+{"type":"POLY","ticket":7,"id":"p00000000000001"}||{"layerId":11,"width":10,"path":[0,0,"L",3800,0,3800,1950,0,1950,0,0],"polyType":"NORMAL"}|
+{"type":"LINE","ticket":8,"id":"n00000000000001"}||{"layerId":1,"netName":"GND","startX":0,"startY":0,"endX":100,"endY":0,"width":10}|

@@ -1,0 +1,250 @@
+# lceda-forge · 嘉立创 EDA 工程锻造厂
+
+> 把「AI 画板」升级成**可复现、可审计、可 CI** 的 PCB 工程流水线。
+
+`#嘉立创EDA AI生态热身赛`
+
+---
+
+## 1. 这是什么
+
+`lceda-forge` 是一个面向 **嘉立创 EDA 专业版（EasyEDA Pro）** 的工程化工具：它不负责「再画一块板」，而是负责**把已经画出来的板子验证到可以打样、可以交付、可以回归**。
+
+一句话对比：
+
+| | AI 画板类工具 | **lceda-forge** |
+|---|---|---|
+| 目标 | 从 0 生成原理图/PCB | **把设计变成可交付的工程** |
+| 检查 | 让 AI 顺手跑一下 DRC | **DRC / 网表 / BOM / 叠层 四项硬门禁，可进 CI** |
+| 交付 | 手动导出 | **一条命令出 Gerber + BOM + 坐标 + 板信息 + manifest** |
+| 回归 | 无 | **改一个焊盘，CI 立刻变红并指出是哪条规则** |
+
+**核心洞察**：`.eprj3` 是**纯文本文件夹工程**，天生适合 Git。但现实中 PCB 设计仍然靠「人眼看编辑器」验收——`lceda-forge` 让 PCB 也能像软件一样做 **PR 质量门**。
+
+---
+
+## 2. 它解决什么问题（来自真实项目）
+
+以下问题不是假设，来自我们用 AI 真实完成并下单打样的两块板（4 层 WORDO 单词机、USB 光感小板）：
+
+| 真实痛点 | 后果 | `lceda-forge` 的应对 |
+|---|---|---|
+| AI 生成的原理图连线可能错，且**每次生成结果都不一样** | 打样回来是错板 | `netlist` 检查：原理图 ↔ PCB 网表逐网络比对 |
+| BOM 里漏了立创编号 | SMT 贴片下不了单 / 要人工补 | `bom` 检查：逐行校验 `C+数字` |
+| 板框尺寸/层数改错没人发现 | 外壳装不进 / 价格翻倍 | `stackup` 检查：静态解析 `.epcb2` 的 LAYER + POLY |
+| DRC 跑完是 0，但换台机器/换个人又变红 | 无法回归 | 全部检查脚本化，进 CI |
+| 交付文件散落各处，缺哪个不知道 | 下单前反复核对 | `export` 一键出包 + `manifest.json` |
+
+---
+
+## 3. 功能
+
+### 3.1 四项设计校验
+
+| 检查 | 查什么 | 依据 |
+|---|---|---|
+| **drc** | DRC 违规数必须为 0，逐条列出规则/图元 | `sch_Drc.check(true,false,true)` / `pcb_Drc.check(true,false,true)` |
+| **netlist** | 原理图网络集合 ↔ PCB 网络集合完全一致 | `sch_ManufactureData.getNetlistFile()` + `pcb_Net.getAllNetsName()` |
+| **bom** | 每行有 Designator / Quantity>0 / 立创编号 `C\d+` | `sch_ManufactureData.getBomFile('BOM','csv')` |
+| **stackup** | 板框存在、尺寸符合期望、层数符合期望 | **静态解析 `.epcb2`**（不需要打开编辑器） |
+
+### 3.2 三档官方连接（自动择优 + 失败转移）
+
+| 档位 | 条件 | 实测每次调用 |
+|---|---|---|
+| `mcp` | 桌面客户端 v4.1.70+ 内置 MCP HTTP 常驻服务 | **55–92ms** |
+| `cli` | 桌面客户端内置 CLI | 2.9–5s |
+| `bridge` | 网页/在线版 + 官方扩展 Run API Gateway | ≈300ms |
+
+规则：
+- `auto`（默认）按 `mcp → cli → bridge` 探测，**谁真的连着就用谁**；
+- 执行遇到「未连接 / 没有会话 / 未找到 CLI」这类连接性错误 → 换下一档重试一次；
+- **业务错误绝不重试**（代码已执行过，重跑会重复落图元）。
+
+> 桥的连接语义：`/health` 的 `edaConnected:true` 才代表编辑器已连；只有 `service:easyeda-bridge` 表示仅服务在跑（`idle`，执行必失败）。
+
+### 3.3 制造交付
+
+`lceda-forge export --out dist` 产出：
+
+```
+dist/
+├── Gerber_*.zip          # Gerber（含钻孔）
+├── BOM_*.xlsx            # 物料清单
+├── Pick_Place_*.xlsx     # 贴片坐标
+├── PCB_INFO_*            # 板信息
+└── manifest.json         # 本次导出的元数据（档位/文件/降级项）
+```
+
+### 3.4 四种报告
+
+`终端`（人看）、`Markdown`（贴 PR）、`JSON`（机器读）、`JUnit XML`（CI 原生消费）。
+
+---
+
+## 4. 目标验收表
+
+> 评审可直接按此表逐项复现。所有命令在仓库根目录执行，无需安装任何依赖。
+
+| # | 立项目标 | 复现命令 | 预期结果 | 自动化验证 |
+|---|---|---|---|---|
+| **A1** | 三档连接可自检 | `node src/cli.js doctor --demo` | 输出 `demo 档位可用`，退出码 0 | `case-05e` |
+| **A2** | DRC 0 门禁 | `node src/cli.js check --demo` | `DRC 0 违规` ✔，退出码 0 | `case-01a` |
+| **A3** | DRC 违规可定位 | `node src/cli.js check --demo --scenario fail` | 列出 `Clearance`、`L1x` 图元，退出码 **1** | `case-01b` |
+| **A4** | 网表一致性 | `node src/cli.js check --demo --scenario fail` | 指出 `原理图有、PCB 没有：MID` | `case-02c` |
+| **A5** | BOM 立创编号 | `node src/cli.js check --demo --scenario fail` | 指出 `C1：缺立创编号` | `case-03b` |
+| **A6** | 叠层/板框静态校验（无需 EDA） | `node src/cli.js check --offline --dir test/fixtures/e2e-project` | 解析出 4 层 / 96.52×49.53mm，退出码 0 | `case-04a/04b` |
+| **A7** | 报告落盘 | `node src/cli.js check --demo --junit r.xml --md r.md` | 两个文件生成且格式合法 | `case-05c` |
+| **A8** | 机器可读 | `node src/cli.js check --demo --json` | 合法 JSON，含 `summary`/`results` | `case-05d` |
+| **A9** | 退出码语义 | 见 A2/A3 | 0=通过 / 1=不通过 / 2=环境错误 | `case-05a/05b/05f` |
+| **A10** | 制造交付包 | `node src/cli.js export --out dist` | 4 类产物 + `manifest.json` | 需真实客户端 |
+| **A11** | CI 集成 | push / PR | Actions 自动跑 `npm test` | 本仓 CI |
+| **A12** | Agent 可用 | `skill/SKILL.md` | AI 按文档可独立完成校验 | 文档 |
+
+---
+
+## 5. 快速开始
+
+### 5.1 不需要 EDA 的 30 秒体验（推荐先跑这个）
+
+```bash
+git clone https://github.com/WindyPro-rourou/lceda-forge.git
+cd lceda-forge
+node src/cli.js check --demo                # 全绿
+node src/cli.js check --demo --scenario fail # 变红，看清每条问题
+node --test --experimental-test-isolation=none "test/*.test.mjs"   # 25 个断言
+```
+
+### 5.2 接入真实工程
+
+前置：安装 **嘉立创 EDA 专业版客户端 v4.1.70+**（内置 CLI/MCP），打开任意工程窗口。
+
+```bash
+# 1) 自检连接
+node src/cli.js doctor
+#    ✔ 已连接：mcp · 4.1.97 · :49630
+
+# 2) 校验工程（.eprj3 目录）
+node src/cli.js check --dir "C:/Users/me/Documents/LCEDA-Pro/projects/MyBoard"
+
+# 3) 导出打样包
+node src/cli.js export --out dist
+
+# 4) 一条命令走完
+node src/cli.js verify --dir ./MyBoard --out dist
+```
+
+### 5.3 配置文件（可选）
+
+在工程目录放 `lceda-forge.config.json`：
+
+```json
+{
+  "expect": {
+    "sizeMm": [96.5, 49.5],
+    "layerCount": [4],
+    "minSizeMm": 20
+  }
+}
+```
+
+---
+
+## 6. 三个可运行测试案例（赛事要求）
+
+| 案例 | 文件 | 覆盖 | 断言数 |
+|---|---|---|---|
+| **Case 01 · DRC** | `test/case-01-drc.test.mjs` | 0 违规通过 / 有违规失败 / 调用失败不静默 | 3 |
+| **Case 02 · 网表** | `test/case-02-netlist.test.mjs` | 解析 / 一致 / 缺网络 / 多网络 / 无 PCB 跳过 | 5 |
+| **Case 03 · BOM** | `test/case-03-bom.test.mjs` | 齐全 / 缺编号 / 格式错 / 缺列 / 数量 0 / 逗号分隔 | 6 |
+| **Case 04 · 叠层** | `test/case-04-stackup.test.mjs` | 解析 / 尺寸匹配 / 尺寸不符 / 无 PCB 目录 / 缺板框 | 5 |
+| **Case 05 · CLI E2E** | `test/case-05-cli-e2e.test.mjs` | 退出码 / JUnit / Markdown / JSON / doctor / 未知命令 | 6 |
+
+运行：
+
+```bash
+node --test --experimental-test-isolation=none "test/*.test.mjs"
+# ℹ tests 25  ℹ pass 25  ℹ fail 0
+```
+
+---
+
+## 7. CI 集成（GitHub Actions）
+
+仓库自带 `.github/workflows/ci.yml`：每次 push / PR 跑 `check + test`。
+
+在你的工程里用（可选）：
+
+```yaml
+name: PCB Check
+on: [push, pull_request]
+jobs:
+  pcb:
+    runs-on: windows-latest   # 需要桌面客户端时用 windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node src/cli.js check --dir ./board --junit pcb-report.xml
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: pcb-report, path: pcb-report.xml }
+```
+
+`action/action.yml` 也提供了 composite action 封装。
+
+---
+
+## 8. 架构
+
+```
+src/
+├── connector/          统一连接层（mcp / cli / bridge + 失败转移）
+├── checks/             四项校验（每项可单独跑、可单独测）
+├── format/epcb2.js     .epcb2 静态解析（LAYER / POLY / 记录格式）
+├── export/             Gerber / BOM / 坐标 / 信息 → 本地交付包
+├── report/             text / markdown / json / junit
+├── demo.js             内置演示连接器（无 EDA 也能跑通全流程）
+└── cli.js              命令行入口（退出码：0/1/2）
+```
+
+设计原则：
+- **零运行时依赖**（只用 Node 内置模块）→ CI 快、离线可用、无供应链风险；
+- **每个校验是纯函数式模块** → 可单测、可组合；
+- **连接层与校验层解耦** → 换后端不影响规则。
+
+---
+
+## 9. 已知限制（不虚构能力）
+
+1. **不支持 SPICE 仿真**：官方 `lceda-pro` CLI 没有仿真命令，仿真需在编辑器内手动做或外部工具。
+2. **不支持 3D 光追输出**：需要手动在客户端打开。
+3. **`stackup` 只做静态几何**：读 `.epcb2` 的 LAYER/POLY，不做阻抗计算（后续路线）。
+4. **`netlist` 依赖网表格式**：当前支持 JLCEDA / Protel2 风格；其他格式需扩展解析器。
+5. **需要 Node ≥ 20.11**。
+
+---
+
+## 10. 路线图
+
+- [x] M1 连接层（三档 + 失败转移）
+- [x] M2 四项校验（drc / netlist / bom / stackup）
+- [x] M3 制造交付导出
+- [x] M4 报告（text/md/json/junit）
+- [x] M5 CLI + 25 个测试断言
+- [ ] M6 GitHub Action 上架 + 真实工程端到端录像
+- [ ] M7 DFM 规则集（线宽/间距/孔径/环宽）
+- [ ] M8 阻抗/叠层规划器
+- [ ] M9 与 DSH / Claude Code / Codex 的多模型兼容性矩阵
+
+---
+
+## 11. 相关
+
+- 嘉立创 EDA CLI 文档：<https://prodocs.easyeda.com/cn/api/guide/cli.html>
+- For AI 指南：<https://prodocs.lceda.cn/public/storage/texts/api/guide/cli-for-ai.html>
+- 官方 CLI 仓库：<https://github.com/easyeda/easyeda-client-cli>
+
+## 12. 许可
+
+Apache-2.0

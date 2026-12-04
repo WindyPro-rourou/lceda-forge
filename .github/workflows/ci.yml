@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: test (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Syntax check
+        run: npm run check
+
+      - name: Unit tests (25 assertions)
+        run: npm test
+
+      - name: Self demo — all green
+        run: node src/cli.js check --demo
+
+      - name: Self demo — failure must exit 1
+        run: |
+          set +e
+          node src/cli.js check --demo --scenario fail --junit demo-fail.xml
+          code=$?
+          echo "exit=$code"
+          if [ "$code" -ne 1 ]; then echo "expected exit 1, got $code"; exit 1; fi
+
+      - name: Upload demo report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-report-node${{ matrix.node }}
+          path: demo-fail.xml
+          if-no-files-found: ignore
