@@ -14,7 +14,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { extname } from 'node:path'
-import { parseProtelNetlist } from '../format/netlist.js'
+import { parseNetlistAuto } from '../format/netlist.js'
 import { scanFiles } from './deliverable.js'
 
 export const ID = 'net-pcb'
@@ -51,13 +51,34 @@ export async function run(ctx = {}) {
   }
 
   const fileNets = []
+  const parseErrors = []
   for (const f of netFiles) {
     try {
-      for (const n of parseProtelNetlist(readFileSync(f.path, 'utf8'))) {
-        if (n.net !== '') fileNets.push(n.net)
+      // **评审 C7**：旧实现手写 `parseProtelNetlist`，不认 JLCEDA JSON 网表
+      // （嘉立创编辑器 .net 的**默认**导出格式）→ 解析出 0 个网络 →
+      // fileSet 空 → missingInPcb=0 / errors=0 → **假 PASS**（「网表 ⊆ PCB」恒真）。
+      // 改用 parseNetlistAuto（同时支持 Protel2 与 JLCEDA JSON）。
+      const text = readFileSync(f.path, 'utf8')
+      const auto = parseNetlistAuto(text)
+      const nets = auto.nets ?? []
+      if (nets.length === 0) {
+        parseErrors.push(`${f.name}: 未解析出任何网络（format=${auto.format ?? '未知'}）`)
+      }
+      for (const n of nets) {
+        const name = typeof n === 'string' ? n : (n?.net ?? '')
+        if (name !== '') fileNets.push(name)
       }
     } catch (error) {
       return { id: ID, title: TITLE, status: 'error', summary: `${f.name} 解析失败：${error?.message ?? error}`, findings: [], evidence: {} }
+    }
+  }
+  // 一个网络都没解析出来 → 无法对账，必须 skip（不能假 PASS）
+  if (fileNets.length === 0) {
+    return {
+      id: ID, title: TITLE, status: 'skip',
+      summary: `网表文件解析出 0 个网络（无法对账）：${parseErrors.join('；') || '文件为空'}`,
+      findings: parseErrors.map((m) => ({ level: 'info', message: m })),
+      evidence: { netFiles: netFiles.map((f) => f.name), fileNets: 0 },
     }
   }
 

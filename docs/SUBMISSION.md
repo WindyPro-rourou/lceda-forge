@@ -25,7 +25,7 @@
 | 指标 | 要求 | 实际 | 状态 |
 |---|---|---|---|
 | 设计校验项 | 覆盖设计→制造全链路 | **25 项**（20 项纯文件、5 项需连接） | ✅ |
-| 测试断言 | ≥100 | **447 个断言 / 41 个测试案例**（fail 0） | ✅ |
+| 测试断言 | ≥100 | **459 个断言 / 42 个测试案例**（fail 0） | ✅ |
 | CLI 命令 | — | **14 个** | ✅ |
 | 文档 | README/SKILL/WIKI-INDEX/KNOWN-LIMITS/VIDEO-SCRIPT/COMPATIBILITY | **7 份全部存在** | ✅ |
 | CI | 持续全绿 | **最近 5 次全部 success** | ✅ |
@@ -258,7 +258,7 @@ node src/cli.js check --demo --scenario fail   # 注入缺陷
 
 | 文档 | 大小 | 用途 |
 |---|---|---|
-| `README.md` | 24.9KB | 功能全景 / 目标验收表 / 41 个测试案例表 / 已知限制 |
+| `README.md` | 24.9KB | 功能全景 / 目标验收表 / 42 个测试案例表 / 已知限制 |
 | `skill/SKILL.md` | 9.7KB | Agent 技能说明：30+ 行决策表 / 退出码 / 已知陷阱 / 官方阈值速查 |
 | `docs/VALIDATION.md` | 10.6KB | 真实项目验证报告（4 个样本 / 8 类缺陷 / 安全间距实测） |
 | `docs/KNOWN-LIMITS.md` | 10.8KB | 逐功能限制表（含 fix/pipeline/generate/diff/cost/clearance） |
@@ -332,7 +332,7 @@ node src/cli.js check --offline --dir <dir> --html report.html
 
 ## 16. 结论
 
-- **25 项校验 / 447 个断言 / 14 个命令 / 7 份文档**
+- **25 项校验 / 459 个断言 / 14 个命令 / 7 份文档**
 - **3 个真实交付包验证**，命中 **8 类真实缺陷**，零误报
 - **修复闭环**：`check → fix → recheck` 实测通过，给出可提交性判定
 - **CI 持续全绿**，29 次连续提交
