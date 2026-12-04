@@ -4,11 +4,11 @@
  * 用于 MCP 端口被占用/无法启动时的降级；每次调用冷启动 Electron，约 2.9–5s。
  * 官方返回值信封：{ ok, value, logs, durationMs } | { ok:false, error:{code,message} }
  */
-import { run, findOnPath, parseJsonLoose } from '../util/run.js'
+import { run, findClientExe, parseJsonLoose } from '../util/run.js'
 
 export class CliConnector {
   constructor({ exe, env, cwd, timeoutMs = 120000 } = {}) {
-    this.exe = exe ?? findOnPath(['lceda-pro', 'easyeda-pro'], { env })
+    this.exe = exe ?? findClientExe({ env })
     this.env = env
     this.cwd = cwd
     this.timeoutMs = timeoutMs

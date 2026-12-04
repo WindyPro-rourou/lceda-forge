@@ -17,8 +17,12 @@ import * as drillCount from './drill-count.js'
 import * as bomPnp from './bom-pnp.js'
 import * as erc from './erc.js'
 import * as preflight from './preflight.js'
+import * as netPcb from './net-pcb.js'
 
-export const CHECKS = [preflight, drc, netlist, bom, stackup, drillDedup, drillCount, deliverable, gerberGeom, dfm, formatCheck, bomPnp, erc]
+export const CHECKS = [preflight, drc, netlist, netPcb, bom, stackup, drillDedup, drillCount, deliverable, gerberGeom, dfm, formatCheck, bomPnp, erc]
+
+/** 需要同时拿到 connector 与 cwd 的 api 类检查（其余 api 类只吃 connector）。 */
+const NEEDS_CONTEXT = new Set(['net-pcb'])
 
 export function listChecks() {
   return CHECKS.map((c) => ({ id: c.ID, title: c.TITLE, kind: c.kind ?? 'api' }))
@@ -40,8 +44,9 @@ export async function runChecks({ connector, cwd = process.cwd(), config = {}, o
   const results = []
   for (const check of selected) {
     try {
-      const result = check.kind === 'file'
-        ? await check.run({ cwd, config })
+      const needsCtx = check.kind === 'file' || NEEDS_CONTEXT.has(check.ID)
+      const result = needsCtx
+        ? await check.run({ cwd, config, connector })
         : await check.run(connector)
       results.push(result)
     } catch (error) {

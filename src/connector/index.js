@@ -13,7 +13,7 @@
 import { McpConnector } from './mcp.js'
 import { CliConnector } from './cli.js'
 import { BridgeConnector } from './bridge.js'
-import { findOnPath } from '../util/run.js'
+import { findClientExe } from '../util/run.js'
 
 const CONNECTIVITY_RE = /未连接|没有可用|没有编辑器连接|未找到|MCP 服务未启动|session.*not found|not connected/i
 
@@ -31,7 +31,7 @@ export class ForgeConnector {
     bridgePorts,
     startTimeoutMs,
   } = {}) {
-    const resolvedExe = exe ?? findOnPath(['lceda-pro', 'easyeda-pro'], { env })
+    const resolvedExe = exe ?? findClientExe({ env })
     this.prefer = prefer
     this.exe = resolvedExe
     this.mcp = new McpConnector({ exe: resolvedExe, ports: mcpPorts, startTimeoutMs, env, cwd })

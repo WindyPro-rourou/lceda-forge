@@ -67,6 +67,69 @@ export function findOnPath(names, { env = process.env } = {}) {
   return null
 }
 
+/** 官方客户端常见安装布局（Windows 逐盘符扫描；非 Windows 交给 PATH）。 */
+const CLI_LAYOUTS = [
+  'lceda-pro',
+  'LCEDA-Pro',
+  'EasyEDA-Pro',
+  'easyeda-pro',
+  'lichuang_eda/lceda-pro',
+  'Program Files/lceda-pro',
+  'Program Files/EasyEDA-Pro',
+  'Program Files (x86)/lceda-pro',
+]
+
+/**
+ * 定位官方客户端可执行文件（lceda-pro / easyeda-pro）。
+ * 顺序：显式环境变量 → PATH → Windows 逐盘符常见布局 → 注册表 Uninstall。
+ * @param {object} opts { env, names }
+ * @returns {string|null}
+ */
+export function findClientExe({ env = process.env, names = ['lceda-pro', 'easyeda-pro'] } = {}) {
+  for (const key of ['LCEDA_FORGE_CLI', 'LCEDA_PRO_BIN', 'EASYEDA_PRO_BIN']) {
+    const v = env[key]
+    if (typeof v === 'string' && v !== '' && existsSync(v)) return v
+  }
+  const onPath = findOnPath(names, { env })
+  if (onPath !== null) return onPath
+  if (process.platform !== 'win32') return null
+
+  const candidates = []
+  for (let c = 65; c <= 90; c++) {
+    const drive = `${String.fromCharCode(c)}:\\`
+    try { if (!existsSync(drive)) continue } catch { continue }
+    for (const rel of CLI_LAYOUTS) {
+      for (const name of names) {
+        candidates.push(join(drive, rel.replace(/\//g, '\\'), `${name}.exe`))
+        candidates.push(join(drive, rel.replace(/\//g, '\\'), name, `${name}.exe`))
+      }
+    }
+  }
+  for (const p of candidates) {
+    try { if (existsSync(p)) return p } catch { /* ignore */ }
+  }
+
+  // 注册表：Uninstall 项里的 InstallLocation
+  try {
+    const { execFileSync } = require('node:child_process')
+    for (const key of [
+      'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall',
+      'HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall',
+    ]) {
+      const text = execFileSync('reg', ['query', key, '/s', '/f', 'EDA', '/d'], { encoding: 'utf8', timeout: 8000 })
+      for (const m of text.matchAll(/InstallLocation\s+REG_SZ\s+(.+)/g)) {
+        const loc = m[1].trim().replace(/\\+$/, '')
+        for (const name of names) {
+          const p = join(loc, `${name}.exe`)
+          if (existsSync(p)) return p
+        }
+      }
+    }
+  } catch { /* reg 不可用或无匹配 */ }
+
+  return null
+}
+
 /** 从混杂输出里抠出第一个完整 JSON 对象（CLI 可能先打日志）。 */
 export function parseJsonLoose(text) {
   const t = String(text ?? '').trim()
