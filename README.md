@@ -76,7 +76,7 @@ dist/
 └── manifest.json         # 本次导出的元数据（档位/文件/降级项）
 ```
 
-### 3.4 四种报告
+### 3.4 购物车 / 下单\n\n```bash\n# BOM CSV → 立创购物车导入 CSV（两列：商品编号,购买数量；自动合并同 C 号、×套数、跳过 DNP）\nnode src/cli.js cart --bom BOM.csv --sets 5 --out cart-import.csv\n\n# 生成下单链接（只返回 URL，不自动打开/付款）\nnode src/cli.js order --kind pcb\nnode src/cli.js order --kind smt\n```\n\n### 3.5 四种报告
 
 `终端`（人看）、`Markdown`（贴 PR）、`JSON`（机器读）、`JUnit XML`（CI 原生消费）。
 
@@ -113,7 +113,7 @@ git clone https://github.com/WindyPro-rourou/lceda-forge.git
 cd lceda-forge
 node src/cli.js check --demo                # 全绿
 node src/cli.js check --demo --scenario fail # 变红，看清每条问题
-node --test                                  # 51 个断言
+node --test                                  # 56 个断言
 ```
 
 ### 5.2 接入真实工程
@@ -159,13 +159,13 @@ node src/cli.js verify --dir ./MyBoard --out dist
 | **Case 02 · 网表** | `test/case-02-netlist.test.mjs` | 解析 / 一致 / 缺网络 / 多网络 / 无 PCB 跳过 | 5 |
 | **Case 03 · BOM** | `test/case-03-bom.test.mjs` | 齐全 / 缺编号 / 格式错 / 缺列 / 数量 0 / 逗号分隔 | 6 |
 | **Case 04 · 叠层** | `test/case-04-stackup.test.mjs` | 解析 / 尺寸匹配 / 尺寸不符 / 无 PCB 目录 / 缺板框 | 5 |
-| **Case 05 · CLI E2E** | `test/case-05-cli-e2e.test.mjs` | 退出码 / JUnit / Markdown / JSON / doctor / 未知命令 | 6 |`n| **Case 06 · 制造交付** | `test/case-06-delivery.test.mjs` | Excellon 解析 / 钻孔去重 / 交付包齐全 / 缺件 / 源工程跳过 | 7 |`n| **Case 07 · Gerber 几何** | `test/case-07-gerber.test.mjs` | Gerber 解析 / PCBInfo mil&mm / 尺寸不符 / 一致 / 无 GKO 跳过 / 期望不符 | 7 |`n| **Case 08 · DFM** | `test/case-08-dfm.test.mjs` | 光圈解析 / 线宽钻孔超限 / 合格 / 阈值可配 / 源工程跳过 | 5 |`n| **Case 09 · 文件格式** | `test/case-09-format.test.mjs` | 合法 / 缺 DOCHEAD / 缺竖线 / BOM / 坏载荷 / 目录级 / 跳过 | 7 |
+| **Case 05 · CLI E2E** | `test/case-05-cli-e2e.test.mjs` | 退出码 / JUnit / Markdown / JSON / doctor / 未知命令 | 6 |`n| **Case 06 · 制造交付** | `test/case-06-delivery.test.mjs` | Excellon 解析 / 钻孔去重 / 交付包齐全 / 缺件 / 源工程跳过 | 7 |`n| **Case 07 · Gerber 几何** | `test/case-07-gerber.test.mjs` | Gerber 解析 / PCBInfo mil&mm / 尺寸不符 / 一致 / 无 GKO 跳过 / 期望不符 | 7 |`n| **Case 08 · DFM** | `test/case-08-dfm.test.mjs` | 光圈解析 / 线宽钻孔超限 / 合格 / 阈值可配 / 源工程跳过 | 5 |`n| **Case 09 · 文件格式** | `test/case-09-format.test.mjs` | 合法 / 缺 DOCHEAD / 缺竖线 / BOM / 坏载荷 / 目录级 / 跳过 | 7 |`n| **Case 10 · 购物车** | `test/case-10-cart.test.mjs` | 同 C 号合并 / ×套数 / DNP 跳过 / 两列 CSV / 缺列报错 / 落盘 | 5 |
 
 运行：
 
 ```bash
 node --test
-# ℹ tests 51  ℹ pass 51  ℹ fail 0
+# ℹ tests 56  ℹ pass 56  ℹ fail 0
 ```
 
 ---
@@ -232,7 +232,7 @@ src/
 - [x] M2 九项校验（drc / netlist / bom / stackup / drill-dedup / deliverable / gerber-geom / dfm / format）
 - [x] M3 制造交付导出
 - [x] M4 报告（text/md/json/junit）
-- [x] M5 CLI + 51 个测试断言
+- [x] M5 CLI + 56 个测试断言
 - [ ] M6 GitHub Action 上架 + 真实工程端到端录像
 - [ ] M7 DFM 规则集（线宽/间距/孔径/环宽）
 - [ ] M8 阻抗/叠层规划器

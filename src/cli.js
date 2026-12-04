@@ -16,6 +16,7 @@ import { DemoConnector } from './demo.js'
 import { runChecks, summarize, listChecks } from './checks/index.js'
 import { exportPackage } from './export/index.js'
 import { getOrderUrl, ORDER_KINDS } from './order.js'
+import { cartFromBom } from './cart.js'
 import { renderText, renderMarkdown, renderJUnit, renderJson } from './report/index.js'
 
 const VERSION = '0.1.0'
@@ -31,6 +32,7 @@ const HELP = `lceda-forge v${VERSION} — 嘉立创 EDA 工程锻造厂
   export                导出制造交付包（Gerber / BOM / 坐标 / 板信息）
   verify                check + export 一步到位
   order                 生成下单链接（pcb/components/smt/layout/shell），只返回不打开
+  cart                  BOM CSV → 立创购物车导入 CSV（两列：商品编号,购买数量）
   list                  列出所有检查项
   help                  显示本帮助
 
@@ -46,6 +48,8 @@ const HELP = `lceda-forge v${VERSION} — 嘉立创 EDA 工程锻造厂
   --junit <path>        写 JUnit XML 报告（GitHub Actions 可直读）
   --out <path>          导出目录（export/verify 用，默认 dist）
   --kind <k>            下单类型：pcb|components|smt|layout|shell（默认 pcb）
+  --bom <path>          BOM CSV 路径（cart 用）
+  --sets <n>            套数（cart 用，默认 1）
   --backend <tier>      auto | mcp | cli | bridge（默认 auto）
   --exe <path>          指定 lceda-pro / easyeda-pro 可执行文件
   --quiet               只输出结论行
@@ -207,6 +211,24 @@ async function cmdOrder(flags) {
     connector.close?.()
   }
 }
+async function cmdCart(flags) {
+  const bom = typeof flags.bom === 'string' ? resolve(flags.bom) : null
+  if (bom === null) {
+    console.error('✘ 缺少 --bom <BOM.csv>')
+    return 2
+  }
+  const out = typeof flags.out === 'string' ? resolve(flags.out) : resolve('cart-import.csv')
+  try {
+    const r = await cartFromBom({ bomPath: bom, outPath: out, sets: flags.sets ?? 1 })
+    console.log(`✔ 购物车 CSV → ${r.outPath}`)
+    console.log(`  ${r.lines} 个料号 · 合计 ${r.totalQty} pcs` + ((r.skipped ?? []).length > 0 ? ` · 跳过 ${r.skipped.length} 行` : ''))
+    for (const s of (r.skipped ?? []).slice(0, 5)) console.log(`  ⚠ 跳过：${s.reason}`)
+    return 0
+  } catch (error) {
+    console.error(`✘ ${error?.message ?? error}`)
+    return 1
+  }
+}
 async function cmdDoctor(flags) {
   if (flags.demo === true) {
     console.log('✔ demo 档位可用（内置演示数据）')
@@ -244,6 +266,7 @@ async function main() {
     case 'export': return cmdExport(flags)
     case 'doctor': return cmdDoctor(flags)
     case 'order': return cmdOrder(flags)
+    case 'cart': return cmdCart(flags)
     case 'verify': {
       const c = await cmdCheck(flags)
       if (c !== 0) return c
