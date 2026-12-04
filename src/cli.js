@@ -96,7 +96,7 @@ const KNOWN_FLAGS = {
   fix: ['dir', 'out', 'dry-run', 'dry', 'only', 'keep', 'authority', 'json'],
   pipeline: ['dir', 'out', 'sets', 'offline', 'demo', 'skip', 'strict', 'kind', 'allow-offline', ...COMMON],
   generate: ['spec', 'out', 'dry', 'dry-run', 'js', 'json'],
-  apply: ['dir', 'only', 'timeout', ...COMMON],
+  apply: ['dir', 'only', 'timeout', 'js', ...COMMON],
   diff: ['a', 'b', 'json'],
   cost: ['dir', 'sets', 'finish', 'json'],
   list: ['json'],
@@ -459,8 +459,19 @@ async function cmdGenerate(flags) {
 
 async function cmdApply(flags) {
   const dir = typeof flags.dir === 'string' ? resolve(flags.dir) : process.cwd()
+  // 前置校验：目录与产物必须存在（否则会白等连接器超时 26s）
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) {
+    console.error(`✘ 目录不存在或不是目录：${dir}`)
+    return 2
+  }
+  const generated = ['place.js', 'wire.js', 'flags.js'].filter((f) => existsSync(join(dir, f)))
+  if (generated.length === 0) {
+    console.error(`✘ ${dir} 里没有 generate 的产物（place.js / wire.js / flags.js）`)
+    console.error('提示：先运行 lceda-forge generate --spec <circuit.json> --out <dir>')
+    return 2
+  }
   try {
-    const { readFileSync, existsSync } = await import('node:fs')
+    const { readFileSync } = await import('node:fs')
     const { createConnector } = await import('./connector/index.js')
     const connector = createConnector({
       prefer: typeof flags.backend === 'string' ? flags.backend : 'auto',

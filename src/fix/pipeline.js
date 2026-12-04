@@ -7,6 +7,7 @@
  *  - 产物落在 `<out>/` 下，附带 `pipeline-report.json` 与 `pipeline-report.md`
  */
 import { mkdirSync, writeFileSync, copyFileSync, existsSync } from 'node:fs'
+import { renderPipelineHtml } from '../report/html.js'
 import { join, basename, extname } from 'node:path'
 import { runChecks, summarize } from '../checks/index.js'
 import { renderMarkdown, renderJson } from '../report/index.js'
@@ -207,6 +208,8 @@ function finish(stages, ctx, extra) {
   try {
     writeFileSync(join(ctx.out, 'pipeline-report.json'), JSON.stringify(report, null, 2), 'utf8')
     writeFileSync(join(ctx.out, 'pipeline-report.md'), renderPipelineMarkdown(report), 'utf8')
+    // HTML 可视化报告（README 承诺过；评审指出此前未实现）
+    writeFileSync(join(ctx.out, 'pipeline-report.html'), renderPipelineHtml(report), 'utf8')
   } catch { /* 报告写不出来不影响判定 */ }
 
   return { ...report, aborted: extra.aborted ?? null }

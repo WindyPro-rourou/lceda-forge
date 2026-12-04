@@ -128,8 +128,8 @@ out.size = { src: walk(join(ROOT, 'src')), test: walk(join(ROOT, 'test')) }
 out.docs = ['README.md', 'skill/SKILL.md', 'docs/VALIDATION.md', 'docs/KNOWN-LIMITS.md', 'docs/WIKI-INDEX.md', 'docs/VIDEO-SCRIPT.md', 'docs/COMPATIBILITY.md']
   .map((f) => ({ file: f, exists: existsSync(join(ROOT, f)), kb: existsSync(join(ROOT, f)) ? Math.round(statSync(join(ROOT, f)).size / 1024 * 10) / 10 : 0 }))
 
-writeFileSync(join(ROOT, 'research/submit-evidence.json'), JSON.stringify(out, null, 2), 'utf8')
-console.log('✔ 证据已采集 → research/submit-evidence.json')
+writeFileSync(join(ROOT, 'docs/evidence/submit-evidence.json'), JSON.stringify(out, null, 2), 'utf8')
+console.log('✔ 证据已采集 → docs/evidence/submit-evidence.json')
 console.log('  测试:', out.tests.total, '断言 /', out.tests.files, '文件 / fail', out.tests.fail)
 console.log('  检查项:', out.checks.length, '| 命令:', out.commands.length)
 console.log('  真实包:', out.packages.map((p) => `${p.label}:${p.pass}/${p.total}`).join(' '))

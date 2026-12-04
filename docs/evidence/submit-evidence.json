@@ -1,0 +1,542 @@
+{
+  "tests": {
+    "total": 406,
+    "pass": 405,
+    "fail": 0,
+    "files": 39
+  },
+  "checks": [
+    {
+      "id": "preflight",
+      "title": "预检（连接/文档/能力）",
+      "kind": "api"
+    },
+    {
+      "id": "drc",
+      "title": "DRC 0 违规",
+      "kind": "api"
+    },
+    {
+      "id": "netlist",
+      "title": "网表一致性（原理图 ↔ PCB）",
+      "kind": "api"
+    },
+    {
+      "id": "net-pcb",
+      "title": "网表文件 ↔ PCB 网络一致性",
+      "kind": "api"
+    },
+    {
+      "id": "bom",
+      "title": "BOM 可采购性（立创编号）",
+      "kind": "api"
+    },
+    {
+      "id": "bom-file",
+      "title": "BOM 文件审计（离线）",
+      "kind": "file"
+    },
+    {
+      "id": "stackup",
+      "title": "叠层与板框尺寸",
+      "kind": "file"
+    },
+    {
+      "id": "drill-dedup",
+      "title": "钻孔文件去重（防重复钻孔）",
+      "kind": "file"
+    },
+    {
+      "id": "drill-count",
+      "title": "钻孔数量 vs PCBInfo",
+      "kind": "file"
+    },
+    {
+      "id": "deliverable",
+      "title": "交付包完整性",
+      "kind": "file"
+    },
+    {
+      "id": "version",
+      "title": "交付版本唯一性",
+      "kind": "file"
+    },
+    {
+      "id": "gerber-geom",
+      "title": "Gerber 板框尺寸 vs PCBInfo",
+      "kind": "file"
+    },
+    {
+      "id": "dfm",
+      "title": "DFM 可制造性（线宽/钻孔）",
+      "kind": "file"
+    },
+    {
+      "id": "format",
+      "title": "工程文件格式合法性",
+      "kind": "file"
+    },
+    {
+      "id": "bom-pnp",
+      "title": "BOM ↔ PnP 器件名对账",
+      "kind": "file"
+    },
+    {
+      "id": "erc",
+      "title": "ERC 电气规则（网表级）",
+      "kind": "file"
+    },
+    {
+      "id": "design-rule",
+      "title": "设计规则 ↔ 实际线宽",
+      "kind": "file"
+    },
+    {
+      "id": "via-dfm",
+      "title": "过孔/安装孔 DFM",
+      "kind": "file"
+    },
+    {
+      "id": "courtyard",
+      "title": "元件本体重叠",
+      "kind": "file"
+    },
+    {
+      "id": "connectivity",
+      "title": "物理连通性（焊盘级）",
+      "kind": "file"
+    },
+    {
+      "id": "clearance",
+      "title": "安全间距（官方 wiki 阈值）",
+      "kind": "file"
+    },
+    {
+      "id": "silkscreen",
+      "title": "丝印可读性（位号）",
+      "kind": "file"
+    },
+    {
+      "id": "island",
+      "title": "孤铜检测（铺铜连通分量）",
+      "kind": "file"
+    },
+    {
+      "id": "three-w",
+      "title": "3W 规则（高速信号串扰）",
+      "kind": "file"
+    },
+    {
+      "id": "stackup-quality",
+      "title": "叠层质量（参考平面/信号层相邻）",
+      "kind": "file"
+    }
+  ],
+  "commands": [
+    "doctor",
+    "check",
+    "export",
+    "verify",
+    "order",
+    "cart",
+    "fix",
+    "pipeline",
+    "generate",
+    "apply",
+    "diff",
+    "cost",
+    "list",
+    "help"
+  ],
+  "packages": [
+    {
+      "label": "A",
+      "name": "WORDO_4L_LOWCOST_FINAL_20261122",
+      "total": 20,
+      "pass": 16,
+      "fail": 3,
+      "skip": 1,
+      "error": 0,
+      "failures": [
+        {
+          "title": "钻孔文件去重（防重复钻孔）",
+          "summary": "1 处钻孔坐标重复"
+        },
+        {
+          "title": "交付版本唯一性",
+          "summary": "1 项版本冲突"
+        },
+        {
+          "title": "BOM ↔ PnP 器件名对账",
+          "summary": "3 个位号器件名不一致"
+        }
+      ],
+      "passes": [
+        {
+          "title": "BOM 文件审计（离线）",
+          "summary": "BOM 45 行全部有立创编号（WORDO_4L_LOWCOST_BOMxlsx）"
+        },
+        {
+          "title": "叠层与板框尺寸",
+          "summary": "26 层在用（铜箔 4） · 板框 100×100mm（3937×3937mil）"
+        },
+        {
+          "title": "钻孔数量 vs PCBInfo",
+          "summary": "PTH 160（含过孔 111）/ NPTH 12 / 槽 6 —— 与 PCBInfo 对得上"
+        },
+        {
+          "title": "交付包完整性",
+          "summary": "四类交付物齐全（gerber 12 · bom 1 · pnp 1 · info 1）"
+        },
+        {
+          "title": "Gerber 板框尺寸 vs PCBInfo",
+          "summary": "板框 100×100mm 与 PCBInfo 一致"
+        },
+        {
+          "title": "DFM 可制造性（线宽/钻孔）",
+          "summary": "线宽 ≥0.203mm · 钻孔 ≥0.305mm"
+        },
+        {
+          "title": "工程文件格式合法性",
+          "summary": "2 个工程文件格式合法（72526 条记录 / 12621 个实体）"
+        },
+        {
+          "title": "ERC 电气规则（网表级）",
+          "summary": "网表 72 网络 / 336 引脚 · 1 条提示"
+        },
+        {
+          "title": "过孔/安装孔 DFM",
+          "summary": "过孔 222 个（最小孔 0.305mm/12mil · 最小环宽 0.152mm）· 安装孔 10 个"
+        },
+        {
+          "title": "元件本体重叠",
+          "summary": "元件 204 个（204 个有本体轮廓）· 7692 对同层 · 重叠 0"
+        },
+        {
+          "title": "物理连通性（焊盘级）",
+          "summary": "144 个网络 / 718 焊盘 / 2386 线段 / 222 过孔 —— 全部物理连通"
+        },
+        {
+          "title": "安全间距（官方 wiki 阈值）",
+          "summary": "线宽 7.99mil · 过孔 222 个（最小孔 12mil） · 铜皮到板框 12mil · 电源内缩 12mil"
+        },
+        {
+          "title": "丝印可读性（位号）",
+          "summary": "位号 204/204 个 · 自由文字 22 个"
+        },
+        {
+          "title": "孤铜检测（铺铜连通分量）",
+          "summary": "铜皮 802 个三角形 → 738 个连通分量（共 93580.43mm²）· 孤铜 78 个 · 78 条提示"
+        },
+        {
+          "title": "3W 规则（高速信号串扰）",
+          "summary": "走线 2386 条 / 8 层 · 高速网络 22 个 · 高速平行对 1414 · 3W 违规 22（见明细）"
+        },
+        {
+          "title": "叠层质量（参考平面/信号层相邻）",
+          "summary": "S-S-S-S（1:S 15:S 16:S 2:S）"
+        }
+      ]
+    },
+    {
+      "label": "B",
+      "name": "USB_LIGHT_SENSOR_DELIVERY",
+      "total": 20,
+      "pass": 17,
+      "fail": 3,
+      "skip": 0,
+      "error": 0,
+      "failures": [
+        {
+          "title": "钻孔文件去重（防重复钻孔）",
+          "summary": "1 处钻孔坐标重复"
+        },
+        {
+          "title": "Gerber 板框尺寸 vs PCBInfo",
+          "summary": "1 项尺寸/层数问题"
+        },
+        {
+          "title": "BOM ↔ PnP 器件名对账",
+          "summary": "2 个位号器件名不一致"
+        }
+      ],
+      "passes": [
+        {
+          "title": "BOM 文件审计（离线）",
+          "summary": "BOM 14 行全部有立创编号（NEW_BOMxlsx）"
+        },
+        {
+          "title": "叠层与板框尺寸",
+          "summary": "24 层在用（铜箔 2） · 板框 57.44×39.75mm（2261.3432×1565mil）"
+        },
+        {
+          "title": "钻孔数量 vs PCBInfo",
+          "summary": "PTH 24（含过孔 4）/ NPTH 0 / 槽 4 —— 与 PCBInfo 对得上"
+        },
+        {
+          "title": "交付包完整性",
+          "summary": "四类交付物齐全（gerber 11 · bom 1 · pnp 1 · info 1）"
+        },
+        {
+          "title": "交付版本唯一性",
+          "summary": "交付物版本一致"
+        },
+        {
+          "title": "DFM 可制造性（线宽/钻孔）",
+          "summary": "线宽 ≥0.203mm · 钻孔 ≥0.305mm"
+        },
+        {
+          "title": "工程文件格式合法性",
+          "summary": "1 个工程文件格式合法（2899 条记录 / 1632 个实体）"
+        },
+        {
+          "title": "ERC 电气规则（网表级）",
+          "summary": "网表 10 网络 / 52 引脚 · 1 条提示"
+        },
+        {
+          "title": "设计规则 ↔ 实际线宽",
+          "summary": "声明线宽 min 0.127 / 默认 0.254mm · 实际最小 0.203mm"
+        },
+        {
+          "title": "过孔/安装孔 DFM",
+          "summary": "过孔 4 个（最小孔 0.305mm/12.01mil · 最小环宽 0.153mm）· 安装孔 0 个"
+        },
+        {
+          "title": "元件本体重叠",
+          "summary": "元件 20 个（20 个有本体轮廓）· 190 对同层 · 重叠 0"
+        },
+        {
+          "title": "物理连通性（焊盘级）",
+          "summary": "10 个网络 / 56 焊盘 / 167 线段 / 4 过孔 —— 全部物理连通"
+        },
+        {
+          "title": "安全间距（官方 wiki 阈值）",
+          "summary": "线宽 7.99mil · 过孔 4 个（最小孔 12.01mil） · 铜皮到板框 15mil"
+        },
+        {
+          "title": "丝印可读性（位号）",
+          "summary": "位号 20/20 个 · 自由文字 7 个"
+        },
+        {
+          "title": "孤铜检测（铺铜连通分量）",
+          "summary": "铜皮 624 个三角形 → 18 个连通分量（共 4273.15mm²）· 孤铜 8 个 · 8 条提示"
+        },
+        {
+          "title": "3W 规则（高速信号串扰）",
+          "summary": "走线 167 条 / 2 层 · 高速网络 0 个 · 高速平行对 0 · 3W 违规 0"
+        },
+        {
+          "title": "叠层质量（参考平面/信号层相邻）",
+          "summary": "S-S（1:S 2:S）"
+        }
+      ]
+    },
+    {
+      "label": "D",
+      "name": "WORDO_最终交付_5套_20261204",
+      "total": 20,
+      "pass": 9,
+      "fail": 1,
+      "skip": 10,
+      "error": 0,
+      "failures": [
+        {
+          "title": "钻孔文件去重（防重复钻孔）",
+          "summary": "1 处钻孔坐标重复"
+        }
+      ],
+      "passes": [
+        {
+          "title": "BOM 文件审计（离线）",
+          "summary": "BOM 45 行全部有立创编号（BOM_5套采购版）"
+        },
+        {
+          "title": "钻孔数量 vs PCBInfo",
+          "summary": "PTH 160（含过孔 111）/ NPTH 12 / 槽 6 —— 与 PCBInfo 对得上"
+        },
+        {
+          "title": "交付包完整性",
+          "summary": "四类交付物齐全（gerber 12 · bom 1 · pnp 1 · info 1）"
+        },
+        {
+          "title": "交付版本唯一性",
+          "summary": "1 条版本提示"
+        },
+        {
+          "title": "Gerber 板框尺寸 vs PCBInfo",
+          "summary": "板框 100×100mm 与 PCBInfo 一致"
+        },
+        {
+          "title": "DFM 可制造性（线宽/钻孔）",
+          "summary": "线宽 ≥0.203mm · 钻孔 ≥0.305mm"
+        },
+        {
+          "title": "BOM ↔ PnP 器件名对账",
+          "summary": "BOM ↔ PnP 器件名一致（比对 101 个位号）"
+        },
+        {
+          "title": "ERC 电气规则（网表级）",
+          "summary": "网表 72 网络 / 336 引脚 · 1 条提示"
+        },
+        {
+          "title": "安全间距（官方 wiki 阈值）",
+          "summary": "线宽 7.99mil"
+        }
+      ]
+    }
+  ],
+  "pipeline": {
+    "verdict": "可以提交制造",
+    "stages": [
+      {
+        "mark": "✘",
+        "stage": "设计校验",
+        "summary": "通过 16 · 失败 3 · 跳过 6 · 错误 0"
+      },
+      {
+        "mark": "✔",
+        "stage": "自动修复",
+        "summary": "修复 3 项：重复钻孔合并去重、器件名不一致修复、版本冲突归档"
+      },
+      {
+        "mark": "✘",
+        "stage": "修复后复检",
+        "summary": "复检 3 项：通过 2 · 失败 1（version 需人工确认保留哪份）"
+      },
+      {
+        "mark": "–",
+        "stage": "导出制造交付包",
+        "summary": "离线/无连接，跳过"
+      },
+      {
+        "mark": "✔",
+        "stage": "生成购物车 CSV",
+        "summary": "45 个料号 · 合计 505 pcs · 跳过 1 行"
+      },
+      {
+        "mark": "–",
+        "stage": "生成下单链接",
+        "summary": "离线/无连接，跳过"
+      }
+    ]
+  },
+  "fix": {
+    "applied": 3,
+    "lines": [
+      "✔ 重复钻孔合并去重",
+      "✔ 器件名不一致修复",
+      "✔ 版本冲突归档"
+    ]
+  },
+  "diff": {
+    "files": [
+      7,
+      0,
+      19,
+      9
+    ],
+    "drill": [
+      283,
+      283
+    ],
+    "netlist": [
+      72,
+      72,
+      0,
+      0,
+      0
+    ],
+    "bom": [
+      101,
+      102,
+      1,
+      0,
+      0,
+      42
+    ],
+    "risks": [
+      "⚠ [medium] BOM 变化：新增 1 / 删除 0 / 换料 0 —— 需重新核对采购与贴片"
+    ]
+  },
+  "cost": {
+    "bom": [
+      48.7,
+      478.85
+    ],
+    "board": [
+      440,
+      975
+    ],
+    "smt": [
+      168.35,
+      455.05
+    ],
+    "total": [
+      657.05,
+      1908.9
+    ]
+  },
+  "demo": {
+    "pass": [
+      25,
+      15,
+      0,
+      10
+    ],
+    "passVerdict": "通过",
+    "failVerdict": "不通过",
+    "failDetails": [
+      "× Clearance：铜皮间距 3.2mil < 6mil  [L10, L11]",
+      "× BoardOutline：板框未闭合  [POLY1]",
+      "× 原理图有、PCB 没有：MID",
+      "× C1：缺立创编号（Supplier Part）"
+    ]
+  },
+  "size": {
+    "src": {
+      "files": 54,
+      "bytes": 367410
+    },
+    "test": {
+      "files": 39,
+      "bytes": 216433
+    }
+  },
+  "docs": [
+    {
+      "file": "README.md",
+      "exists": true,
+      "kb": 32.2
+    },
+    {
+      "file": "skill/SKILL.md",
+      "exists": true,
+      "kb": 9.7
+    },
+    {
+      "file": "docs/VALIDATION.md",
+      "exists": true,
+      "kb": 10.6
+    },
+    {
+      "file": "docs/KNOWN-LIMITS.md",
+      "exists": true,
+      "kb": 10.8
+    },
+    {
+      "file": "docs/WIKI-INDEX.md",
+      "exists": true,
+      "kb": 12.4
+    },
+    {
+      "file": "docs/VIDEO-SCRIPT.md",
+      "exists": true,
+      "kb": 5.5
+    },
+    {
+      "file": "docs/COMPATIBILITY.md",
+      "exists": true,
+      "kb": 4.6
+    }
+  ]
+}

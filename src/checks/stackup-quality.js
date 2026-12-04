@@ -51,41 +51,75 @@ export const FOUR_LAYER_PLANS = [
 const GND_NET = /^(GND|AGND|DGND|PGND|VSS)\b/i
 const PWR_NET = /^(VCC|VDD|VBUS|VIN|VSYS|VBAT|PMID|\+?\d+V\d*)\b/i
 
-/** 铜箔层 ID（实测：1=TOP, 2=BOTTOM, 15=Inner1, 16=Inner2）。 */
+/** 铜箔层 ID 兜底顺序（实测：1=TOP, 2=BOTTOM, 15=Inner1, 16=Inner2）。 */
 const COPPER_ORDER = [1, 15, 16, 2]
+/** 铜箔层的 layerType（用于从 LAYER 表识别）。 */
+const COPPER_TYPES = /^(TOP|BOTTOM|INNER\d*|MID|SIGNAL|PLANE)$/i
+
+/**
+ * 从 LAYER 表读取**在用**的铜箔层（按物理顺序）。
+ *
+ * **实测纠正**：旧代码硬编码 `[1,15,16,2]`，但 USB 灯（2 层板）的层 15/16
+ * 在 LAYER 表里是 `use:false` —— 硬编码会把未启用的层也算进去。
+ * → 优先读 LAYER 的 `use:true`，读不到才回退硬编码。
+ *
+ * @param {Array} recs PCB 段记录
+ * @returns {number[]} 铜箔层 ID（按物理顺序）
+ */
+export function copperLayersOf(recs) {
+  const declared = []
+  for (const r of recs) {
+    if (r.type !== 'LAYER' || !r.body) continue
+    if (r.body.use !== true) continue
+    const t = String(r.body.layerType ?? '')
+    if (!COPPER_TYPES.test(t)) continue
+    const id = Number(r.body.layerId)
+    if (Number.isFinite(id)) declared.push({ id, t })
+  }
+  if (declared.length === 0) return COPPER_ORDER
+  // 物理顺序：TOP → INNER(按 id) → BOTTOM
+  const rank = (t) => (t === 'TOP' ? 0 : t === 'BOTTOM' ? 2 : 1)
+  declared.sort((a, b) => rank(a.t) - rank(b.t) || a.id - b.id)
+  return declared.map((d) => d.id)
+}
 
 /**
  * 判定某层的类型。
  *
- * **实测纠正**：内层常「既有走线又有铺铜」（WORDO 4L 的层 15 有 194 条走线 + GND 平面）。
+ * **实测纠正 1**：内层常「既有走线又有铺铜」（WORDO 4L 的层 15 有 194 条走线 + GND 平面）。
  * 这是正常的「带参考铺铜的信号层」，不能纯归为信号层而丢掉参考平面信息。
+ *
+ * **实测纠正 2（VIA 不按层过滤）**：过孔是**跨层**的，所以 VIA 记录没有层归属。
+ * 旧代码把全部过孔计进每一层，导致 USB 灯（2 层板）的层 15/16 因 `vias=4` 被判成
+ * `type:'M'`，2 层板被误判成 4 层并触发四层规则。
+ * → VIA 改为全板一个计数，不参与按层分类。
  *
  * @param {Array} recs PCB 段记录
  * @param {number} layerId
- * @returns {{type:'G'|'P'|'S'|'M'|'E', hasRef:boolean, refNets:string[], lines:number, pours:string[], pads:number, vias:number}}
+ * @returns {{type:'G'|'P'|'S'|'M'|'E', hasRef:boolean, refNets:string[], lines:number, pours:string[], pads:number}}
  */
 export function classifyLayer(recs, layerId) {
   let lines = 0
   let pads = 0
-  let vias = 0
   const pours = []
   for (const r of recs) {
     if (r.type === 'LINE' && r.body && Number(r.body.layerId) === layerId) lines += 1
     else if (r.type === 'PAD' && r.body && Number(r.body.layerId) === layerId) pads += 1
-    else if (r.type === 'VIA' && r.body) vias += 1
     else if (r.type === 'POUR' && r.body && Number(r.body.layerId) === layerId) pours.push(String(r.body.netName ?? ''))
+    // VIA 是跨层的，不按 layerId 过滤（见上方实测纠正 2）
   }
   const refNets = pours.filter((n) => GND_NET.test(n) || PWR_NET.test(n))
   const hasGnd = pours.some((n) => GND_NET.test(n))
   const hasPwr = pours.some((n) => PWR_NET.test(n))
   const hasRef = refNets.length > 0
   // 有走线 → 信号层（可能同时带参考铺铜）
-  if (lines > 0) return { type: 'S', hasRef, refNets, lines, pours, pads, vias, hasGnd, hasPwr }
-  if (hasGnd && !hasPwr) return { type: 'G', hasRef: true, refNets, lines, pours, pads, vias, hasGnd, hasPwr }
-  if (hasPwr && !hasGnd) return { type: 'P', hasRef: true, refNets, lines, pours, pads, vias, hasGnd, hasPwr }
-  if (hasGnd && hasPwr) return { type: 'M', hasRef: true, refNets, lines, pours, pads, vias, hasGnd, hasPwr }
-  if (pads > 0 || vias > 0) return { type: 'M', hasRef, refNets, lines, pours, pads, vias, hasGnd, hasPwr }
-  return { type: 'E', hasRef: false, refNets, lines, pours, pads, vias, hasGnd, hasPwr }
+  if (lines > 0) return { type: 'S', hasRef, refNets, lines, pours, pads, hasGnd, hasPwr }
+  if (hasGnd && !hasPwr) return { type: 'G', hasRef: true, refNets, lines, pours, pads, hasGnd, hasPwr }
+  if (hasPwr && !hasGnd) return { type: 'P', hasRef: true, refNets, lines, pours, pads, hasGnd, hasPwr }
+  if (hasGnd && hasPwr) return { type: 'M', hasRef: true, refNets, lines, pours, pads, hasGnd, hasPwr }
+  // 只有焊盘（如测试点、裸露铜）→ 混合层
+  if (pads > 0) return { type: 'M', hasRef, refNets, lines, pours, pads, hasGnd, hasPwr }
+  return { type: 'E', hasRef: false, refNets, lines, pours, pads, hasGnd, hasPwr }
 }
 
 /** 把层类型序列与官方方案比对，返回最相似的方案。 */
@@ -138,9 +172,9 @@ export async function run(ctx = {}) {
       continue
     }
 
-    // 在用铜箔层（按物理顺序）
+    // 在用铜箔层（按物理顺序，优先读 LAYER 的 use:true）
     const layers = []
-    for (const id of COPPER_ORDER) {
+    for (const id of copperLayersOf(recs)) {
       const info = classifyLayer(recs, id)
       if (info.type === 'E') continue
       layers.push({ id, ...info, dir: dominantDirection(recs, id) })

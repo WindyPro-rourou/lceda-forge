@@ -53,7 +53,11 @@ export const DEFAULTS = {
   minPoints: 3,
   /** 长宽比超过此值视为碎片边界，非铜皮面 */
   maxAspect: 50,
-  /** 顶点坐标量化精度（0.1mil），用于判定「共享顶点」 */
+  /**
+   * 顶点匹配网格大小（mil）。ARC 离散点不精确重合，需容差匹配。
+   * 实测：quant=1 → 81 分量（过细，漏匹配）；quant=10 → 24 分量（合理）；
+   * quant=100 → 3 分量（过粗，孤铜被吞）。取 10mil。
+   */
   vertexQuant: 10,
 }
 
@@ -76,76 +80,217 @@ class DSU {
 }
 
 /**
+ * 解析一条路径指令序列（ring），返回顶点列表（单位 mil）。
+ *
+ * ## 路径命令格式（实测 4.1.97）
+ *
+ * `[x, y, "L", x2, y2, "ARC", 角度, x3, y3, "L", ...]`
+ *
+ * - 开头是起点坐标（2 个数）
+ * - `"L"` 后跟**终点**坐标（2 个数）—— 直线
+ * - `"ARC"` 后跟**角度 + 终点**（3 个数）—— 圆弧；角度是扫过的度数
+ *
+ * **实测纠正（严重）**：旧代码 `inner.filter(v => typeof v === 'number')`
+ * 把 ARC 的**角度值**当成 x 坐标、把 `"L"` 也吞掉，导致多边形整体错乱。
+ * WORDO 4L 实测有 3076 个 ARC 命令，面积因此虚高 **55 倍**
+ * （555302mm² vs 板面积 10000mm²）。
+ *
+ * 圆弧处理：把 ARC 离散成若干直线段（按角度分段，每段 ≤ 15°），
+ * 保证面积与连通性判定准确。
+ *
+ * @param {Array} ring 路径数组
+ * @param {number} scale 单位换算（pourFill 是 10mil → ×10 得 mil）
+ * @returns {Array<[number,number]>} 顶点列表
+ */
+export function parseRing(ring, scale = 10) {
+  if (!Array.isArray(ring) || ring.length < 2) return []
+  const pts = []
+  let i = 0
+  // 起点
+  if (typeof ring[0] !== 'number' || typeof ring[1] !== 'number') return []
+  let cx = ring[0] * scale
+  let cy = ring[1] * scale
+  pts.push([cx, cy])
+  i = 2
+
+  while (i < ring.length) {
+    const cmd = ring[i]
+    if (cmd === 'L') {
+      // L 后跟终点（2 个数）
+      const x = ring[i + 1]
+      const y = ring[i + 2]
+      if (typeof x !== 'number' || typeof y !== 'number') break
+      cx = x * scale
+      cy = y * scale
+      pts.push([cx, cy])
+      i += 3
+    } else if (cmd === 'ARC') {
+      // ARC 后跟 角度 + 终点（3 个数）
+      const angle = ring[i + 1]
+      const x = ring[i + 2]
+      const y = ring[i + 3]
+      if (typeof x !== 'number' || typeof y !== 'number') break
+      const nx = x * scale
+      const ny = y * scale
+      // 离散圆弧：按 15° 分段，用二次贝塞尔近似（无圆心信息时够用）
+      const deg = Number.isFinite(Number(angle)) ? Math.abs(Number(angle)) : 90
+      const segs = Math.max(1, Math.min(24, Math.ceil(deg / 15)))
+      // 圆弧的弦中点向法线方向偏移（近似圆心）
+      const mx = (cx + nx) / 2
+      const my = (cy + ny) / 2
+      const dx = nx - cx
+      const dy = ny - cy
+      const chord = Math.hypot(dx, dy)
+      // 弓高近似：h = chord * tan(θ/4)
+      const h = chord * Math.tan((deg * Math.PI / 180) / 4)
+      const ux = chord === 0 ? 0 : -dy / chord
+      const uy = chord === 0 ? 0 : dx / chord
+      const ctrlX = mx + ux * h
+      const ctrlY = my + uy * h
+      for (let k = 1; k <= segs; k++) {
+        const t = k / segs
+        // 二次贝塞尔
+        const bx = (1 - t) * (1 - t) * cx + 2 * (1 - t) * t * ctrlX + t * t * nx
+        const by = (1 - t) * (1 - t) * cy + 2 * (1 - t) * t * ctrlY + t * t * ny
+        pts.push([bx, by])
+      }
+      cx = nx
+      cy = ny
+      i += 4
+    } else if (typeof cmd === 'number') {
+      // 裸数字（异常格式）：按 L 的终点处理
+      const y = ring[i + 1]
+      if (typeof y !== 'number') break
+      cx = cmd * scale
+      cy = y * scale
+      pts.push([cx, cy])
+      i += 2
+    } else {
+      // 未知命令：跳过
+      i += 1
+    }
+  }
+  return pts
+}
+
+/**
  * 解析 POURED 的多边形（单位转成 mil）。
  *
- * 首尾点经常重复（如 `[[1237,549],[1273,554],[1270,552],[1237,549]]` 实际只有 3 个不同点），
- * 需去重后再算面积与长宽比。
+ * `path` 可能是：
+ *   - 单个 ring：`[x, y, "L", ...]`
+ *   - 多个 ring：`[[ring1], [ring2], ...]`（外轮廓 + 孔洞）
  *
  * @param {object} body POURED 记录的 body
- * @returns {Array<{id:string, fill:boolean, stroke:number, pts:Array<[number,number]>, rawPoints:number, areaMil2:number, areaMm2:number, aspect:number, degenerate:boolean}>}
+ * @returns {Array<{id:string, fill:boolean, stroke:number, pts:Array<[number,number]>, rings:number, areaMil2:number, areaMm2:number, aspect:number, degenerate:boolean}>}
  */
 export function parsePourFills(body) {
   const fills = Array.isArray(body?.pourFill) ? body.pourFill : []
   const out = []
   for (const f of fills) {
     const path = f?.path
-    const inner = Array.isArray(path) && Array.isArray(path[0]) ? path[0] : path
-    if (!Array.isArray(inner)) continue
-    const nums = inner.filter((v) => typeof v === 'number' && Number.isFinite(v))
-    const raw = []
-    for (let i = 0; i + 1 < nums.length; i += 2) raw.push([nums[i] * 10, nums[i + 1] * 10])
-    if (raw.length === 0) continue
-    const pts = raw.slice()
-    while (pts.length > 1 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1]) pts.pop()
-    if (pts.length === 0) continue
-    let area = 0
-    for (let i = 0; i < pts.length; i++) {
-      const [x1, y1] = pts[i]
-      const [x2, y2] = pts[(i + 1) % pts.length]
-      area += x1 * y2 - x2 * y1
+    const ringList = Array.isArray(path) && Array.isArray(path[0]) ? path : [path]
+    for (const [ri, ring] of ringList.entries()) {
+      const pts = parseRing(ring, 10)
+      if (pts.length === 0) continue
+      // 去重首尾重复点
+      while (pts.length > 1 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1]) pts.pop()
+      if (pts.length === 0) continue
+      let area = 0
+      for (let i = 0; i < pts.length; i++) {
+        const [x1, y1] = pts[i]
+        const [x2, y2] = pts[(i + 1) % pts.length]
+        area += x1 * y2 - x2 * y1
+      }
+      const areaMil2 = Math.abs(area) / 2
+      const xs = pts.map((p) => p[0])
+      const ys = pts.map((p) => p[1])
+      const w = Math.max(...xs) - Math.min(...xs)
+      const h = Math.max(...ys) - Math.min(...ys)
+      const aspect = Math.min(w, h) === 0 ? Infinity : Math.max(w, h) / Math.min(w, h)
+      out.push({
+        id: `${String(f?.id ?? '')}${ringList.length > 1 ? `#${ri}` : ''}`,
+        fill: f?.fill === true,
+        stroke: Number(f?.strokeWidth ?? 0),
+        pts,
+        rings: ringList.length,
+        areaMil2: Math.round(areaMil2),
+        areaMm2: Math.round(areaMil2 * MIL2_TO_MM2 * 10000) / 10000,
+        aspect: Number.isFinite(aspect) ? Math.round(aspect * 100) / 100 : Infinity,
+        degenerate: pts.length < 3 || aspect > DEFAULTS.maxAspect,
+      })
     }
-    const areaMil2 = Math.abs(area) / 2
-    const xs = pts.map((p) => p[0])
-    const ys = pts.map((p) => p[1])
-    const w = Math.max(...xs) - Math.min(...xs)
-    const h = Math.max(...ys) - Math.min(...ys)
-    const aspect = Math.min(w, h) === 0 ? Infinity : Math.max(w, h) / Math.min(w, h)
-    out.push({
-      id: String(f?.id ?? ''),
-      fill: f?.fill === true,
-      stroke: Number(f?.strokeWidth ?? 0),
-      pts,
-      rawPoints: raw.length,
-      areaMil2: Math.round(areaMil2),
-      areaMm2: Math.round(areaMil2 * MIL2_TO_MM2 * 10000) / 10000,
-      aspect: Number.isFinite(aspect) ? Math.round(aspect * 100) / 100 : Infinity,
-      degenerate: pts.length < 3 || aspect > DEFAULTS.maxAspect,
-    })
   }
   return out
 }
 
 /**
  * 把铜皮多边形按共享顶点合并成连通分量。
+ *
+ * ## 关于顶点匹配精度（实测）
+ *
+ * ARC 会被离散成多个中间点，不同 ring 的离散点位置**不保证相同**。
+ * 实测量化精度的影响（WORDO 4L，401 个 face）：
+ *   quant=1 → 112 个分量；quant=10 → 132；quant=100 → 147；quant=1000 → 176
+ * 精度越高分量反而越多 —— 说明高精度的量化键让本该连通的顶点匹配不上。
+ *
+ * 因此改用**网格哈希 + 邻域查找**：把顶点量化到网格后，
+ * 检查 3×3 邻域内的所有网格键，避免边界上的漏匹配。
+ *
  * @param {Array} fills parsePourFills 的结果（已过滤 fill:true 且非退化）
- * @param {number} quant 顶点量化精度
+ * @param {number} quant 网格大小（mil）
  * @returns {Array<{areaMm2:number, polys:number, vertices:number, ids:string[]}>} 按面积升序
  */
 export function copperComponents(fills, quant = DEFAULTS.vertexQuant) {
   const dsu = new DSU()
-  const keyOf = (p) => `${Math.round(p[0] * quant)}:${Math.round(p[1] * quant)}`
-  for (const f of fills) {
-    const keys = f.pts.map(keyOf)
-    for (let i = 1; i < keys.length; i++) dsu.union(keys[0], keys[i])
+  // 网格 → 该网格内的顶点列表
+  const grid = new Map()
+  const key = (x, y) => `${Math.round(x / quant)}:${Math.round(y / quant)}`
+  const addVertex = (p) => {
+    const k = key(p[0], p[1])
+    if (!grid.has(k)) grid.set(k, [])
+    grid.get(k).push(p)
   }
+  for (const f of fills) for (const p of f.pts) addVertex(p)
+
+  /** 找与点 p 距离 ≤ quant 的已有顶点键（3×3 邻域）。 */
+  const nearKeys = (p) => {
+    const gx = Math.round(p[0] / quant)
+    const gy = Math.round(p[1] / quant)
+    const out = []
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const k = `${gx + dx}:${gy + dy}`
+        const list = grid.get(k)
+        if (list === undefined) continue
+        for (const q of list) {
+          if (Math.hypot(q[0] - p[0], q[1] - p[1]) <= quant) out.push(key(q[0], q[1]))
+        }
+      }
+    }
+    return out
+  }
+
+  // 同一 ring 内的顶点全部 union
+  for (const f of fills) {
+    const ks = f.pts.map((p) => key(p[0], p[1]))
+    for (let i = 1; i < ks.length; i++) dsu.union(ks[0], ks[i])
+  }
+  // 跨 ring：距离 ≤ quant 的顶点 union
+  for (const f of fills) {
+    for (const p of f.pts) {
+      const near = nearKeys(p)
+      for (const k of near) dsu.union(key(p[0], p[1]), k)
+    }
+  }
+
   const comps = new Map()
   for (const f of fills) {
-    const root = dsu.find(keyOf(f.pts[0]))
+    const root = dsu.find(key(f.pts[0][0], f.pts[0][1]))
     if (!comps.has(root)) comps.set(root, { areaMm2: 0, polys: 0, vertices: new Set(), ids: [] })
     const c = comps.get(root)
     c.areaMm2 += f.areaMm2
     c.polys += 1
-    for (const p of f.pts) c.vertices.add(keyOf(p))
+    for (const p of f.pts) c.vertices.add(key(p[0], p[1]))
     c.ids.push(f.id)
   }
   return [...comps.values()]

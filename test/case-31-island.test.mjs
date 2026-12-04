@@ -61,11 +61,33 @@ test('case-31b: parsePourFills 单位转 mil（×10）', () => {
   assert.equal(fills[0].pts[0][1], 200)
 })
 
-test('case-31c: parsePourFills 去重首尾重复点', () => {
+test('case-31c: parseRing 去重首尾重复点', () => {
   // 4 个点但首尾相同 → 实际 3 个顶点
   const fills = parsePourFills({ pourFill: [{ id: 'x', fill: true, strokeWidth: 0, path: [[0, 0, 'L', 10, 0, 10, 10, 0, 0]] }] })
-  assert.equal(fills[0].rawPoints, 4)
-  assert.equal(fills[0].pts.length, 3)
+  assert.equal(fills[0].pts.length, 3, '首尾重复点应去重')
+  assert.equal(fills[0].rings, 1)
+})
+
+test('case-31c2: parseRing 正确处理 ARC（3 个参数：角度 + 终点）', () => {
+  // [x, y, "L", x2, y2, "ARC", 角度, x3, y3]
+  const ring = [0, 0, 'L', 10, 0, 'ARC', 90, 10, 10]
+  const fills = parsePourFills({ pourFill: [{ id: 'a', fill: true, strokeWidth: 0, path: [ring] }] })
+  assert.equal(fills.length, 1)
+  // ARC 应被离散成多个点（> 3）
+  assert.ok(fills[0].pts.length > 3, `ARC 应离散成多点，实际 ${fills[0].pts.length}`)
+  // 终点应是 (100, 100)（×10 转 mil）
+  const last = fills[0].pts[fills[0].pts.length - 1]
+  assert.ok(Math.abs(last[0] - 100) < 0.01 && Math.abs(last[1] - 100) < 0.01, `终点应为 (100,100)，实际 ${JSON.stringify(last)}`)
+  // 角度值不应被当成坐标
+  assert.ok(!fills[0].pts.some((p) => Math.abs(p[0] - 900) < 1), 'ARC 的角度 90 不应成为坐标（否则 ×10 = 900）')
+})
+
+test('case-31c3: parseRing 正确处理多 ring（外轮廓 + 孔洞）', () => {
+  const outer = [0, 0, 'L', 100, 0, 100, 100, 0, 100, 0, 0]
+  const hole = [40, 40, 'L', 60, 40, 60, 60, 40, 60, 40, 40]
+  const fills = parsePourFills({ pourFill: [{ id: 'm', fill: true, strokeWidth: 0, path: [outer, hole] }] })
+  assert.equal(fills.length, 2, '每个 ring 应是一个多边形')
+  assert.equal(fills[0].rings, 2)
 })
 
 test('case-31d: 细长碎片边界判为退化', () => {

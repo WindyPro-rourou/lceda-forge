@@ -8,5 +8,15 @@ Thumbs.db
 research/_scan-out/
 *.tmp
 
+# fix / pipeline 的产物目录（评审指出：手工跑会落到仓库内）
+.lceda-forge-fixed/
+recheck-view/
+*-report.json
+*-report.md
+*-report.html
+report.html
+report.md
+report.xml
+
 # 内部分析笔记（不公开）
 research/

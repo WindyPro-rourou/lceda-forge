@@ -1,0 +1,106 @@
+// 自动同步所有文档里的规模数字（避免手写漂移 —— 评审指出这是最普遍的问题）
+import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+
+const ROOT = 'F:/lceda-forge'
+const NODE = process.execPath
+
+/** 跑 node --test 取真实数字。 */
+function realTestNumbers() {
+  let out = ''
+  try {
+    out = execFileSync(NODE, ['--test'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] })
+  } catch (e) { out = (e.stdout ?? '') + (e.stderr ?? '') }
+  const tests = Number(/tests (\d+)/.exec(out)?.[1] ?? 0)
+  const pass = Number(/pass (\d+)/.exec(out)?.[1] ?? 0)
+  const fail = Number(/fail (\d+)/.exec(out)?.[1] ?? 0)
+  const skipped = Number(/skipped (\d+)/.exec(out)?.[1] ?? 0)
+  return { tests, pass, fail, skipped }
+}
+
+/** 数检查器与命令。 */
+function realCounts() {
+  let listOut = ''
+  let helpOut = ''
+  try { listOut = execFileSync(NODE, ['src/cli.js', 'list'], { cwd: ROOT, encoding: 'utf8' }) } catch { /* ignore */ }
+  try { helpOut = execFileSync(NODE, ['src/cli.js', 'help'], { cwd: ROOT, encoding: 'utf8' }) } catch { /* ignore */ }
+  const checkers = listOut.split('\n').filter((l) => /^\S+\s+.+\[(file|api)\]$/.test(l.trim())).length
+  const commands = helpOut.split('\n').filter((l) => /^  [a-z][\w-]*\s{2,}/.test(l)).length
+  const files = readdirSync(`${ROOT}/test`).filter((f) => f.endsWith('.test.mjs')).length
+  const docs = ['README.md', 'skill/SKILL.md', ...readdirSync(`${ROOT}/docs`).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`)]
+  return { checkers, commands, testFiles: files, docs }
+}
+
+const t = realTestNumbers()
+const c = realCounts()
+
+console.log('=== 真实数字 ===')
+console.log(`  测试: ${t.tests}（pass ${t.pass} / fail ${t.fail} / skipped ${t.skipped}）`)
+console.log(`  测试文件: ${c.testFiles}`)
+console.log(`  检查器: ${c.checkers}`)
+console.log(`  命令: ${c.commands}`)
+console.log(`  文档: ${c.docs.length} 份`)
+
+if (t.fail > 0) {
+  console.log('\n⚠ 有失败测试，先修测试再同步文档')
+  process.exitCode = 1
+}
+
+/** 文档里需要替换的旧数字模式 → 新数字。 */
+const CN = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
+const cn = (n) => {
+  if (n <= 10) return CN[n]
+  if (n < 20) return '十' + CN[n - 10]
+  if (n < 100) return CN[Math.floor(n / 10)] + '十' + (n % 10 === 0 ? '' : CN[n % 10])
+  return String(n)
+}
+
+const replacements = [
+  // 断言/测试数
+  [/\b\d{3} 个测试断言/g, `${t.tests} 个测试断言`],
+  [/\b\d{3} 个断言/g, `${t.tests} 个断言`],
+  [/tests-\d{3}%20assertions/g, `tests-${t.tests}%20assertions`],
+  [/# \d{3} 个断言/g, `# ${t.tests} 个断言`],
+  [/ℹ tests \d{3}\s+ℹ pass \d{3}\s+ℹ fail \d+/g, `ℹ tests ${t.tests}  ℹ pass ${t.pass}  ℹ fail ${t.fail}`],
+  [/\b\d{2} 个测试案例/g, `${c.testFiles} 个测试案例`],
+  [/\b\d{2} 个案例/g, `${c.testFiles} 个案例`],
+  // 检查器数
+  [/[一二三四五六七八九十]+项设计校验/g, `${cn(c.checkers)}项设计校验`],
+  [/[一二三四五六七八九十]+项校验/g, `${cn(c.checkers)}项校验`],
+  [/\b\d{2} 项校验/g, `${c.checkers} 项校验`],
+  [/\b\d{2} 项检查/g, `${c.checkers} 项检查`],
+  [/\b\d{2} 项自动校验/g, `${c.checkers} 项自动校验`],
+  [/`checks\/`\s*\d+ 个检查器/g, `\`checks/\` ${c.checkers} 个检查器`],
+  [/\b\d{2} 个检查器/g, `${c.checkers} 个检查器`],
+  // 命令数
+  [/\b\d{2} 个命令/g, `${c.commands} 个命令`],
+  [/CLI（\d+ 个命令）/g, `CLI（${c.commands} 个命令）`],
+]
+
+let changed = 0
+for (const f of c.docs) {
+  const p = `${ROOT}/${f}`
+  if (!existsSync(p)) continue
+  const before = readFileSync(p, 'utf8')
+  let s = before
+  for (const [re, rep] of replacements) s = s.replace(re, rep)
+  if (s !== before) {
+    writeFileSync(p, s, 'utf8')
+    changed += 1
+    console.log(`  ✔ ${f}`)
+  }
+}
+console.log(`\n更新了 ${changed} 份文档`)
+
+// 最终扫描：还有没有旧的规模数字
+console.log('\n=== 残留旧数字扫描 ===')
+const stale = [/\b(219|234|249|267|286|303|327|375|404) 个(测试)?断言/, /\b(28|29|33|34) 个测试案例/, /\b(20|21|22|23|24) 项校验/]
+let found = 0
+for (const f of c.docs) {
+  const s = readFileSync(`${ROOT}/${f}`, 'utf8')
+  for (const re of stale) {
+    const m = s.match(re)
+    if (m) { console.log(`  ✘ ${f}: ${m[0]}`); found += 1 }
+  }
+}
+if (found === 0) console.log('  ✔ 无残留')
