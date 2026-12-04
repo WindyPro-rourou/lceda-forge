@@ -22,10 +22,11 @@ import * as viaDfm from './via-dfm.js'
 import * as version from './version.js'
 import * as courtyard from './courtyard.js'
 import * as connectivity from './connectivity.js'
+import * as clearance from './clearance.js'
 import * as preflight from './preflight.js'
 import * as netPcb from './net-pcb.js'
 
-export const CHECKS = [preflight, drc, netlist, netPcb, bom, bomFile, stackup, drillDedup, drillCount, deliverable, version, gerberGeom, dfm, formatCheck, bomPnp, erc, designRule, viaDfm, courtyard, connectivity]
+export const CHECKS = [preflight, drc, netlist, netPcb, bom, bomFile, stackup, drillDedup, drillCount, deliverable, version, gerberGeom, dfm, formatCheck, bomPnp, erc, designRule, viaDfm, courtyard, connectivity, clearance]
 
 /** 需要同时拿到 connector 与 cwd 的 api 类检查（其余 api 类只吃 connector）。 */
 const NEEDS_CONTEXT = new Set(['net-pcb'])
