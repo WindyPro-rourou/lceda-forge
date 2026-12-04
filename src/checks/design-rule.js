@@ -16,6 +16,7 @@ import { readFileSync } from 'node:fs'
 import { extname } from 'node:path'
 import { parseNetlistAuto, trackRuleOf } from '../format/netlist.js'
 import { parseApertures } from '../format/gerber.js'
+import { parseFile, splitSections } from '../format/epcb2.js'
 import { scanFiles } from './deliverable.js'
 
 export const ID = 'design-rule'
@@ -26,24 +27,81 @@ const COPPER_RE = /\.(gtl|gbl|g\d+|gl\d+|gp\d+)$/i
 /** 嘉立创常规工艺下限（1oz 铜厚），与 4.1.97 默认规则一致 */
 const PROCESS_MIN_MM = 0.127
 
+/**
+ * 从 `.epcb2` 的 RULE 记录提取线宽规则。
+ *
+ * **评审 deepseek 4.1**：`.epcb2` 里有 17 条 RULE 记录，其中
+ * `["RULE","TRACK","copperThickness1oz"]` / `copperThickness2oz` 就是线宽规则：
+ *   `{"unit":"mm","track":{"isOpen":true,"content":[{"layerId":1,"stroMin":7.9921,"stroDef":10,"stroMax":100}]}}`
+ *
+ * ⚠️ **单位陷阱**：`unit` 字段写 `mm`，但数值实际是 **mil**（7.9921 = 8mil，
+ * 10 = 10mil，100 = 100mil）。实测 Gerber 最小光圈 0.203mm = 7.99mil，
+ * 正好等于 `stroMin` —— 印证数值是 mil。
+ *
+ * 旧实现只在 `.net`（JLCEDA JSON）里找 `designRule`，Protel2 网表不含设计规则
+ * → 整个检查 skip。真实交付包（WORDO 4L）正是 Protel2 网表 + `.epcb2` RULE。
+ *
+ * @param {Array} records 整个 .epcb2 的记录
+ * @returns {{min:number, default:number, max:number|null, source:string}|null} 单位 mm
+ */
+export function trackRuleFromEpcb2(records) {
+  const sections = splitSections(records)
+  const pcb = sections.find((s) => s.docType === 'PCB')
+  if (pcb === undefined) return null
+  let best = null
+  for (const r of pcb.records) {
+    if (r.tombstone || r.type !== 'RULE' || r.body === null) continue
+    const id = String(r.id ?? '')
+    if (!id.includes('"TRACK"')) continue
+    const content = r.body.ruleContext?.track?.content
+    if (!Array.isArray(content) || content.length === 0) continue
+    const first = content[0]
+    const minMil = Number(first.stroMin)
+    const defMil = Number(first.stroDef)
+    const maxMil = Number(first.stroMax)
+    if (!Number.isFinite(minMil) || minMil <= 0) continue
+    // unit 写 mm 但数值是 mil（实测 7.9921 = 8mil）→ 按 mil 换算成 mm
+    const c = {
+      min: minMil * MIL_TO_MM,
+      default: Number.isFinite(defMil) && defMil > 0 ? defMil * MIL_TO_MM : minMil * MIL_TO_MM,
+      max: Number.isFinite(maxMil) && maxMil > 0 ? maxMil * MIL_TO_MM : null,
+      source: `epcb2 RULE ${id}`,
+    }
+    // 取最严格的（min 最小的）作为判据
+    if (best === null || c.min < best.min) best = c
+  }
+  return best
+}
+
+const MIL_TO_MM = 0.0254
+
 export async function run(ctx = {}) {
   const cwd = ctx.cwd ?? process.cwd()
   const config = ctx.config ?? {}
   const files = scanFiles(cwd)
   const netFiles = files.filter((f) => extname(f.name).toLowerCase() === '.net')
-  if (netFiles.length === 0) {
-    return { id: ID, title: TITLE, status: 'skip', summary: '没有 .net 网表文件', findings: [], evidence: {} }
+  const epcbFiles = files.filter((f) => extname(f.name).toLowerCase() === '.epcb2')
+  if (netFiles.length === 0 && epcbFiles.length === 0) {
+    return { id: ID, title: TITLE, status: 'skip', summary: '没有 .net 网表或 .epcb2 文件', findings: [], evidence: {} }
   }
 
-  // 找带 designRule 的 JSON 网表
+  // 找线宽规则：优先 .epcb2 的 RULE（更权威），其次 .net 的 designRule
   let rule = null
   let ruleFile = ''
-  for (const f of netFiles) {
-    let parsed
-    try { parsed = parseNetlistAuto(readFileSync(f.path, 'utf8')) } catch { continue }
-    if (parsed.format !== 'jlceda-json') continue
-    const r = trackRuleOf(parsed.designRule)
-    if (r !== null && Number.isFinite(r.min)) { rule = r; ruleFile = f.name; break }
+  for (const f of epcbFiles) {
+    let recs
+    try { recs = parseFile(f.path) } catch { continue }
+    const r = trackRuleFromEpcb2(recs)
+    if (r !== null) { rule = r; ruleFile = f.name; break }
+  }
+  if (rule === null) {
+    for (const f of netFiles) {
+      let parsed
+      try { parsed = parseNetlistAuto(readFileSync(f.path, 'utf8')) } catch { continue }
+      if (parsed.format !== 'jlceda-json') continue
+      const r = trackRuleOf(parsed.designRule)
+      if (r !== null && Number.isFinite(r.min)) { rule = r; ruleFile = f.name; break }
+    }
   }
   if (rule === null) {
     return {

@@ -153,9 +153,9 @@
       "label": "A",
       "name": "WORDO_4L_LOWCOST_FINAL_20261122",
       "total": 20,
-      "pass": 17,
+      "pass": 18,
       "fail": 2,
-      "skip": 1,
+      "skip": 0,
       "error": 0,
       "failures": [
         {
@@ -203,6 +203,10 @@
         {
           "title": "ERC 电气规则（网表级）",
           "summary": "网表 72 网络 / 336 引脚 · 1 条提示"
+        },
+        {
+          "title": "设计规则 ↔ 实际线宽",
+          "summary": "声明线宽 min 0.127 / 默认 0.254mm · 实际最小 0.203mm"
         },
         {
           "title": "过孔/安装孔 DFM",
@@ -391,7 +395,7 @@
       {
         "mark": "✘",
         "stage": "设计校验",
-        "summary": "通过 17 · 失败 2 · 跳过 6 · 错误 0"
+        "summary": "通过 18 · 失败 2 · 跳过 5 · 错误 0"
       },
       {
         "mark": "✔",
@@ -495,11 +499,11 @@
   "size": {
     "src": {
       "files": 55,
-      "bytes": 400413
+      "bytes": 403019
     },
     "test": {
       "files": 43,
-      "bytes": 261367
+      "bytes": 261543
     }
   },
   "docs": [

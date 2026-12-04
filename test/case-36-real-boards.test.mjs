@@ -35,12 +35,13 @@ const PKGS = [
     failIds: ['drill-dedup', 'bom-pnp'],
     // 评审指出：MUST_PASS 里的 `skip → continue` 会让「检查器退化成永远 skip」测不出来。
     // 所以 skip 项也做精确快照断言。
-    skipIds: ['preflight', 'drc', 'netlist', 'net-pcb', 'bom', 'design-rule'],
+    // design-rule 已修（读 .epcb2 的 RULE 记录），不再是 skip —— 见 deepseek 4.1。
+    skipIds: ['bom', 'drc', 'net-pcb', 'netlist', 'preflight'],
   },
   {
     label: 'B', name: 'USB_LIGHT_SENSOR_DELIVERY',
     failIds: ['drill-dedup', 'gerber-geom', 'bom-pnp'],
-    skipIds: ['preflight', 'drc', 'netlist', 'net-pcb', 'bom'],
+    skipIds: ['bom', 'drc', 'net-pcb', 'netlist', 'preflight'],
   },
   {
     label: 'D', name: 'WORDO_最终交付_5套_20261204',
@@ -53,6 +54,7 @@ const PKGS = [
 const MUST_PASS = [
   'courtyard', 'connectivity', 'clearance', 'silkscreen', 'island', 'three-w', 'stackup-quality',
   'stackup', 'format', 'dfm', 'via-dfm', 'erc', 'drill-count', 'deliverable', 'bom-file',
+  'design-rule', // 已修：从 .epcb2 的 RULE 记录读线宽规则（deepseek 4.1）
 ]
 
 for (const pkg of PKGS) {
@@ -97,6 +99,6 @@ for (const pkg of PKGS) {
 test('case-36x: 真实板回归基线说明', () => {
   // 这个测试本身不跑检查，只记录基线意图，防止有人误删上面三个测试
   assert.equal(PKGS.length, 3)
-  assert.equal(MUST_PASS.length, 15)
+  assert.equal(MUST_PASS.length, 16)
   for (const p of PKGS) assert.ok(p.failIds.length > 0, '每套包都应有已知真实缺陷')
 })
