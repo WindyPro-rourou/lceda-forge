@@ -107,9 +107,12 @@ async function cmdCheck(flags) {
   const config = await loadConfig(flags.config, dir)
   const offline = flags.offline === true
   const fileChecks = listChecks().filter((c) => c.kind === 'file').map((c) => c.id)
+  const requested = typeof flags.only === 'string'
+    ? flags.only.split(',').map((s) => s.trim()).filter(Boolean)
+    : undefined
   const only = offline
-    ? fileChecks
-    : (typeof flags.only === 'string' ? flags.only.split(',').map((s) => s.trim()).filter(Boolean) : undefined)
+    ? (requested === undefined ? fileChecks : fileChecks.filter((id) => requested.includes(id)))
+    : requested
   const connector = makeConnector(flags)
   try {
     if (flags.demo !== true && offline !== true) {

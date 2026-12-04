@@ -10,8 +10,9 @@ import * as bom from './bom.js'
 import * as stackup from './stackup.js'
 import * as drillDedup from './drill-dedup.js'
 import * as deliverable from './deliverable.js'
+import * as gerberGeom from './gerber-geom.js'
 
-export const CHECKS = [drc, netlist, bom, stackup, drillDedup, deliverable]
+export const CHECKS = [drc, netlist, bom, stackup, drillDedup, deliverable, gerberGeom]
 
 export function listChecks() {
   return CHECKS.map((c) => ({ id: c.ID, title: c.TITLE, kind: c.kind ?? 'api' }))

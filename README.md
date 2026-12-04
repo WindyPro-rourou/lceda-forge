@@ -46,7 +46,7 @@
 | **drc** | DRC 违规数必须为 0，逐条列出规则/图元 | `sch_Drc.check(true,false,true)` / `pcb_Drc.check(true,false,true)` |
 | **netlist** | 原理图网络集合 ↔ PCB 网络集合完全一致 | `sch_ManufactureData.getNetlistFile()` + `pcb_Net.getAllNetsName()` |
 | **bom** | 每行有 Designator / Quantity>0 / 立创编号 `C\d+` | `sch_ManufactureData.getBomFile('BOM','csv')` |
-| **stackup** | 板框存在、尺寸符合期望、层数符合期望 | **静态解析 `.epcb2`**（不需要打开编辑器） |`n| **drill-dedup** | PTH 全孔文件与 Via 单独文件不得有相同坐标（防重复钻孔） | 解析 `.DRL` Excellon 坐标集合求交集 |`n| **deliverable** | Gerber / BOM / PnP / 板信息 四类齐全且非空 | 交付目录扫描 + 归类 |
+| **stackup** | 板框存在、尺寸符合期望、层数符合期望 | **静态解析 `.epcb2`**（不需要打开编辑器） |`n| **drill-dedup** | PTH 全孔文件与 Via 单独文件不得有相同坐标（防重复钻孔） | 解析 `.DRL` Excellon 坐标集合求交集 |`n| **deliverable** | Gerber / BOM / PnP / 板信息 四类齐全且非空 | 交付目录扫描 + 归类 |`n| **gerber-geom** | GKO 板框实际尺寸 vs PCBInfo 声明尺寸（容差 0.1mm） | 解析 RS-274X 坐标 + PCBInfo Size |
 
 ### 3.2 三档官方连接（自动择优 + 失败转移）
 
@@ -93,7 +93,7 @@ dist/
 | **A3** | DRC 违规可定位 | `node src/cli.js check --demo --scenario fail` | 列出 `Clearance`、`L1x` 图元，退出码 **1** | `case-01b` |
 | **A4** | 网表一致性 | `node src/cli.js check --demo --scenario fail` | 指出 `原理图有、PCB 没有：MID` | `case-02c` |
 | **A5** | BOM 立创编号 | `node src/cli.js check --demo --scenario fail` | 指出 `C1：缺立创编号` | `case-03b` |
-| **A6** | 叠层/板框静态校验（无需 EDA） | `node src/cli.js check --offline --dir test-fixtures/e2e-project` | 解析出 4 层 / 96.52×49.53mm，退出码 0 | `case-04a/04b` |`n| **A6.1** | 钻孔重复检测 | `node src/cli.js check --offline --dir test-fixtures/drill-duplicate` | 报出 `2 个相同坐标`，退出码 1 | `case-06b` |`n| **A6.2** | 交付包完整性 | `node src/cli.js check --offline --dir test-fixtures/delivery-complete` | 四类齐全，退出码 0 | `case-06d` |
+| **A6** | 叠层/板框静态校验（无需 EDA） | `node src/cli.js check --offline --dir test-fixtures/e2e-project` | 解析出 4 层 / 96.52×49.53mm，退出码 0 | `case-04a/04b` |`n| **A6.1** | 钻孔重复检测 | `node src/cli.js check --offline --dir test-fixtures/drill-duplicate` | 报出 `2 个相同坐标`，退出码 1 | `case-06b` |`n| **A6.2** | 交付包完整性 | `node src/cli.js check --offline --dir test-fixtures/delivery-complete` | 四类齐全，退出码 0 | `case-06d` |`n| **A6.3** | 板框尺寸交叉校验 | `node src/cli.js check --offline --only gerber-geom --dir test-fixtures/gerber-mismatch` | 报出 `59.995×40.005 vs 57.44×39.75`，退出码 1 | `case-07d` |
 | **A7** | 报告落盘 | `node src/cli.js check --demo --junit r.xml --md r.md` | 两个文件生成且格式合法 | `case-05c` |
 | **A8** | 机器可读 | `node src/cli.js check --demo --json` | 合法 JSON，含 `summary`/`results` | `case-05d` |
 | **A9** | 退出码语义 | 见 A2/A3 | 0=通过 / 1=不通过 / 2=环境错误 | `case-05a/05b/05f` |
@@ -112,7 +112,7 @@ git clone https://github.com/WindyPro-rourou/lceda-forge.git
 cd lceda-forge
 node src/cli.js check --demo                # 全绿
 node src/cli.js check --demo --scenario fail # 变红，看清每条问题
-node --test                                  # 32 个断言
+node --test                                  # 39 个断言
 ```
 
 ### 5.2 接入真实工程
@@ -158,13 +158,13 @@ node src/cli.js verify --dir ./MyBoard --out dist
 | **Case 02 · 网表** | `test/case-02-netlist.test.mjs` | 解析 / 一致 / 缺网络 / 多网络 / 无 PCB 跳过 | 5 |
 | **Case 03 · BOM** | `test/case-03-bom.test.mjs` | 齐全 / 缺编号 / 格式错 / 缺列 / 数量 0 / 逗号分隔 | 6 |
 | **Case 04 · 叠层** | `test/case-04-stackup.test.mjs` | 解析 / 尺寸匹配 / 尺寸不符 / 无 PCB 目录 / 缺板框 | 5 |
-| **Case 05 · CLI E2E** | `test/case-05-cli-e2e.test.mjs` | 退出码 / JUnit / Markdown / JSON / doctor / 未知命令 | 6 |`n| **Case 06 · 制造交付** | `test/case-06-delivery.test.mjs` | Excellon 解析 / 钻孔去重 / 交付包齐全 / 缺件 / 源工程跳过 | 7 |
+| **Case 05 · CLI E2E** | `test/case-05-cli-e2e.test.mjs` | 退出码 / JUnit / Markdown / JSON / doctor / 未知命令 | 6 |`n| **Case 06 · 制造交付** | `test/case-06-delivery.test.mjs` | Excellon 解析 / 钻孔去重 / 交付包齐全 / 缺件 / 源工程跳过 | 7 |`n| **Case 07 · Gerber 几何** | `test/case-07-gerber.test.mjs` | Gerber 解析 / PCBInfo mil&mm / 尺寸不符 / 一致 / 无 GKO 跳过 / 期望不符 | 7 |
 
 运行：
 
 ```bash
 node --test
-# ℹ tests 32  ℹ pass 32  ℹ fail 0
+# ℹ tests 39  ℹ pass 39  ℹ fail 0
 ```
 
 ---
@@ -228,10 +228,10 @@ src/
 ## 10. 路线图
 
 - [x] M1 连接层（三档 + 失败转移）
-- [x] M2 六项校验（drc / netlist / bom / stackup / drill-dedup / deliverable）
+- [x] M2 七项校验（drc / netlist / bom / stackup / drill-dedup / deliverable / gerber-geom）
 - [x] M3 制造交付导出
 - [x] M4 报告（text/md/json/junit）
-- [x] M5 CLI + 32 个测试断言
+- [x] M5 CLI + 39 个测试断言
 - [ ] M6 GitHub Action 上架 + 真实工程端到端录像
 - [ ] M7 DFM 规则集（线宽/间距/孔径/环宽）
 - [ ] M8 阻抗/叠层规划器
