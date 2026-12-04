@@ -431,6 +431,20 @@ export async function run(ctx = {}) {
   }
 
   stats.totalAreaMm2 = Math.round(stats.totalAreaMm2 * 100) / 100
+  // **评审建议**：多份 POURED 各自算一遍，同一面积同一 pourId 的消息会完全重复
+  // （实测样本 A 40 条里 5 条重复、包 B 8 条里 4 条重复）。
+  // 按 message 去重，保留第一次出现的。
+  const seenMsg = new Set()
+  const deduped = []
+  for (const f of findings) {
+    const key = `${f.level}|${f.message}`
+    if (seenMsg.has(key)) continue
+    seenMsg.add(key)
+    deduped.push(f)
+  }
+  findings.length = 0
+  findings.push(...deduped)
+
   const errors = findings.filter((x) => x.level === 'error').length
   const warns = findings.filter((x) => x.level === 'warn').length
   return {
@@ -441,6 +455,6 @@ export async function run(ctx = {}) {
       ? `铜皮 ${stats.faces} 个三角形 → ${stats.components} 个连通分量（共 ${stats.totalAreaMm2}mm²）· 孤铜 ${stats.suspects} 个${warns > 0 ? ` · ${warns} 条提示` : ''}`
       : `${stats.tiny} 个孤铜${warns > 0 ? ` · ${warns} 个疑似` : ''}`,
     findings,
-    evidence: { ...stats, limits, suspectList: suspects.slice(0, 20), files: files.map((f) => f.name), otherPcbFiles, otherPcbFiles },
+    evidence: { ...stats, limits, suspectList: suspects.slice(0, 20), files: files.map((f) => f.name), otherPcbFiles },
   }
 }

@@ -131,8 +131,29 @@ export async function run(ctx = {}) {
     if (!r.hasDocHead) {
       findings.push({ level: 'error', message: `${f.name}：缺少 DOCHEAD（不是合法工程文件）`, detail: f.name })
     }
-    for (const bad of r.invalid.slice(0, 20)) {
+    // **评审建议**：CRLF 文件每个 CRLF 行都推一条 invalid → 一个文件的 error 数 = 行数。
+    // 旧实现 `slice(0, 20)` 会让大文件**只报前 20 行**、掩盖后面的真问题。
+    // 改为：CRLF 按文件聚合成一条（带行数），其它问题保持逐条（前 20 条）。
+    const crlf = r.invalid.filter((b) => /CRLF/.test(b.reason))
+    const others = r.invalid.filter((b) => !/CRLF/.test(b.reason))
+    if (crlf.length > 0) {
+      const first = crlf[0].line
+      const last = crlf[crlf.length - 1].line
+      findings.push({
+        level: 'error',
+        message: `${f.name}：${crlf.length} 行行尾为 CRLF（官方要求 LF），首个在第 ${first} 行${crlf.length > 1 ? `、末个在第 ${last} 行` : ''}`,
+        detail: crlf[0].snippet,
+      })
+    }
+    for (const bad of others.slice(0, 20)) {
       findings.push({ level: 'error', message: `${f.name}:${bad.line} ${bad.reason}`, detail: bad.snippet })
+    }
+    if (others.length > 20) {
+      findings.push({
+        level: 'warn',
+        message: `${f.name}：另有 ${others.length - 20} 处格式问题未列出（只显示前 20 条）`,
+        detail: f.name,
+      })
     }
     // 墓碑占比过高：日志被反复增量保存，文件可以 compaction（不阻断）
     if (r.tombstoneRatio > 0.5) {

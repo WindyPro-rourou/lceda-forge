@@ -120,6 +120,9 @@ export async function run(ctx = {}) {
       pcbNets: pcbSet.size,
       missingInPcb: missingInPcb.slice(0, 20),
       extraInPcb: extraInPcb.slice(0, 20),
+      // **评审建议**：多个 .net 时若一个正常一个垃圾，垃圾文件只进 parseErrors
+      // 不影响结论（fileNets.length > 0）—— 放进 evidence 让坏文件可追溯。
+      parseErrors,
     },
   }
 }
