@@ -1,0 +1,115 @@
+/**
+ * 校验器：BOM ↔ PnP 器件名对账（BOM-PNP-NAME）
+ *
+ * 真实事故：成品 PnP 里有 35 条 Device ≠ BOM MPN，其中 3 条是真错：
+ *   L1 `SMS0650-680MT` vs `SMS0650-1R0M`
+ *   R1 `0805W8F3400T5E` vs `0805W8F4300T5E`
+ *   R3 `0805W8F5101T5E` vs `0805W8F1002T5E`
+ * SMT 厂按 PnP 的 Device 核对物料，对不上会拒收/贴错。
+ *
+ * 规则：
+ *   - 按位号逐一对账（BOM 的 Designator 是逗号分隔的多位号）
+ *   - PnP Device 与 BOM Manufacturer Part 必须一致
+ *   - 允许 `_C12345` 形式的立创后缀归一化（EasyEDA 有时把 C 号拼进 Device）
+ *   - 位号在 BOM 有、PnP 无（或反之）→ 报告（DNP 场景需人工确认）
+ */
+import { readFileSync } from 'node:fs'
+import { extname } from 'node:path'
+import { parseBom, pickColumns, splitLine } from './bom.js'
+import { scanFiles } from './deliverable.js'
+
+export const ID = 'bom-pnp'
+export const TITLE = 'BOM ↔ PnP 器件名对账'
+export const kind = 'file'
+
+/** 归一化器件名：去掉 `_C123` 后缀与空白。 */
+export function normalizePart(name) {
+  return String(name ?? '').trim().replace(/_C\d+$/i, '')
+}
+
+/** 解析 PnP CSV（EasyEDA 导出：Designator, Device, Footprint, Mid X, Mid Y ...）。 */
+export function parsePnpCsv(text) {
+  const clean = String(text ?? '').replace(/^\uFEFF/, '')
+  const lines = clean.split(/\r?\n/).filter((l) => l.trim() !== '')
+  if (lines.length === 0) return { headers: [], rows: [] }
+  const delim = lines[0].includes('\t') ? '\t' : ','
+  const headers = splitLine(lines[0], delim)
+  const find = (re) => headers.find((h) => re.test(h)) ?? null
+  const cols = { designator: find(/designator|位号/i), device: find(/^device$|器件名称|device name/i) }
+  const rows = lines.slice(1).map((line) => {
+    const cells = splitLine(line, delim)
+    const row = {}
+    headers.forEach((h, i) => { row[h] = cells[i] ?? '' })
+    return row
+  })
+  return { headers, rows, cols }
+}
+
+export async function run(ctx = {}) {
+  const cwd = ctx.cwd ?? process.cwd()
+  const files = scanFiles(cwd)
+  const sheets = files.filter((f) => ['.csv', '.txt'].includes(extname(f.name).toLowerCase()))
+  const bomFile = sheets.find((f) => /bom/i.test(f.name))
+  const pnpFile = files.find((f) => /pick.?place|pnp|cpl/i.test(f.name) && ['.csv', '.txt', '.xlsx'].includes(extname(f.name).toLowerCase()))
+
+  if (bomFile === undefined || pnpFile === undefined) {
+    return { id: ID, title: TITLE, status: 'skip', summary: '需要 BOM.csv 与 PnP.csv 同时存在（xlsx 请先导出为 CSV）', findings: [], evidence: {} }
+  }
+  if (extname(pnpFile.name).toLowerCase() === '.xlsx') {
+    return { id: ID, title: TITLE, status: 'skip', summary: 'PnP 是 xlsx，暂不支持（请导出 CSV）', findings: [], evidence: { pnp: pnpFile.name } }
+  }
+
+  const bom = parseBom(readFileSync(bomFile.path, 'utf8'))
+  const bomCols = pickColumns(bom.headers)
+  const pnp = parsePnpCsv(readFileSync(pnpFile.path, 'utf8'))
+  if (bomCols.designator === null || bomCols.supplierPart === null) {
+    return { id: ID, title: TITLE, status: 'skip', summary: 'BOM 缺少位号或立创编号列', findings: [], evidence: { headers: bom.headers } }
+  }
+  if (pnp.cols.designator === null || pnp.cols.device === null) {
+    return { id: ID, title: TITLE, status: 'skip', summary: 'PnP 缺少 Designator 或 Device 列', findings: [], evidence: { headers: pnp.headers } }
+  }
+
+  // BOM：位号 → MPN（设计ator 可能逗号分隔多个）
+  const bomMap = new Map()
+  for (const row of bom.rows) {
+    const refs = String(row[bomCols.designator] ?? '').split(/[,，;；\s]+/).filter(Boolean)
+    const mpn = normalizePart(row[bomCols.manufacturerPart ?? ''] ?? row[Object.keys(row).find((k) => /manufacturer\s*part|厂商料号/i.test(k)) ?? ''] ?? '')
+    for (const ref of refs) bomMap.set(ref.toUpperCase(), mpn)
+  }
+  const pnpMap = new Map()
+  for (const row of pnp.rows) {
+    const ref = String(row[pnp.cols.designator] ?? '').trim().toUpperCase()
+    if (ref === '') continue
+    pnpMap.set(ref, normalizePart(row[pnp.cols.device] ?? ''))
+  }
+
+  const findings = []
+  let compared = 0
+  for (const [ref, device] of pnpMap) {
+    if (!bomMap.has(ref)) {
+      findings.push({ level: 'warn', message: `PnP 有、BOM 无：${ref}` })
+      continue
+    }
+    const mpn = bomMap.get(ref)
+    if (mpn === '') continue
+    compared += 1
+    if (device !== '' && device !== mpn) {
+      findings.push({ level: 'error', message: `${ref}：PnP Device "${device}" ≠ BOM MPN "${mpn}"` })
+    }
+  }
+  for (const ref of bomMap.keys()) {
+    if (!pnpMap.has(ref)) findings.push({ level: 'warn', message: `BOM 有、PnP 无：${ref}（DNP 请确认）` })
+  }
+
+  const errors = findings.filter((f) => f.level === 'error').length
+  return {
+    id: ID,
+    title: TITLE,
+    status: errors === 0 ? 'pass' : 'fail',
+    summary: errors === 0
+      ? `BOM ↔ PnP 器件名一致（比对 ${compared} 个位号）`
+      : `${errors} 个位号器件名不一致`,
+    findings,
+    evidence: { compared, bom: bomFile.name, pnp: pnpFile.name },
+  }
+}

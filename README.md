@@ -1,4 +1,4 @@
-# lceda-forge · 嘉立创 EDA 工程锻造厂
+# lceda-forge · 嘉立创 EDA 工程锻造厂`n`n[![CI](https://github.com/WindyPro-rourou/lceda-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/WindyPro-rourou/lceda-forge/actions/workflows/ci.yml)
 
 > 把「AI 画板」升级成**可复现、可审计、可 CI** 的 PCB 工程流水线。
 
@@ -46,7 +46,7 @@
 | **drc** | DRC 违规数必须为 0，逐条列出规则/图元 | `sch_Drc.check(true,false,true)` / `pcb_Drc.check(true,false,true)` |
 | **netlist** | 原理图网络集合 ↔ PCB 网络集合完全一致 | `sch_ManufactureData.getNetlistFile()` + `pcb_Net.getAllNetsName()` |
 | **bom** | 每行有 Designator / Quantity>0 / 立创编号 `C\d+` | `sch_ManufactureData.getBomFile('BOM','csv')` |
-| **stackup** | 板框存在、尺寸符合期望、层数符合期望 | **静态解析 `.epcb2`**（不需要打开编辑器） |`n| **drill-dedup** | PTH 全孔文件与 Via 单独文件不得有相同坐标（防重复钻孔） | 解析 `.DRL` Excellon 坐标集合求交集 |`n| **deliverable** | Gerber / BOM / PnP / 板信息 四类齐全且非空 | 交付目录扫描 + 归类 |`n| **gerber-geom** | GKO 板框实际尺寸 vs PCBInfo 声明尺寸（容差 0.1mm） | 解析 RS-274X 坐标 + PCBInfo Size |`n| **dfm** | 最小线宽 / 最小钻孔是否低于嘉立创工艺能力 | Gerber 光圈 + Excellon 刀具 |`n| **format** | `.epcb2`/`.esch2` 记录格式是否合法（BOM/缺竖线/非 DOCHEAD/坏载荷） | 行式记录解析（官方 `format validate` 未内置时等价实现） |`n| **drill-count** | PTH 孔数 = 金属化孔 + 过孔；NPTH 数量核对 | Excellon 计数 + PCBInfo 对账 |
+| **stackup** | 板框存在、尺寸符合期望、层数符合期望 | **静态解析 `.epcb2`**（不需要打开编辑器） |`n| **drill-dedup** | PTH 全孔文件与 Via 单独文件不得有相同坐标（防重复钻孔） | 解析 `.DRL` Excellon 坐标集合求交集 |`n| **deliverable** | Gerber / BOM / PnP / 板信息 四类齐全且非空 | 交付目录扫描 + 归类 |`n| **gerber-geom** | GKO 板框实际尺寸 vs PCBInfo 声明尺寸（容差 0.1mm） | 解析 RS-274X 坐标 + PCBInfo Size |`n| **dfm** | 最小线宽 / 最小钻孔是否低于嘉立创工艺能力 | Gerber 光圈 + Excellon 刀具 |`n| **format** | `.epcb2`/`.esch2` 记录格式是否合法（BOM/缺竖线/非 DOCHEAD/坏载荷） | 行式记录解析（官方 `format validate` 未内置时等价实现） |`n| **drill-count** | PTH 孔数 = 金属化孔 + 过孔；NPTH 数量核对 | Excellon 计数 + PCBInfo 对账 |`n| **bom-pnp** | PnP Device 与 BOM MPN 逐位号一致（SMT 厂按此核对物料） | CSV 对账 + `_C123` 后缀归一化 |
 
 ### 3.2 三档官方连接（自动择优 + 失败转移）
 
@@ -113,7 +113,7 @@ git clone https://github.com/WindyPro-rourou/lceda-forge.git
 cd lceda-forge
 node src/cli.js check --demo                # 全绿
 node src/cli.js check --demo --scenario fail # 变红，看清每条问题
-node --test                                  # 62 个断言
+node --test                                  # 67 个断言
 ```
 
 ### 5.2 接入真实工程
@@ -159,13 +159,13 @@ node src/cli.js verify --dir ./MyBoard --out dist
 | **Case 02 · 网表** | `test/case-02-netlist.test.mjs` | 解析 / 一致 / 缺网络 / 多网络 / 无 PCB 跳过 | 5 |
 | **Case 03 · BOM** | `test/case-03-bom.test.mjs` | 齐全 / 缺编号 / 格式错 / 缺列 / 数量 0 / 逗号分隔 | 6 |
 | **Case 04 · 叠层** | `test/case-04-stackup.test.mjs` | 解析 / 尺寸匹配 / 尺寸不符 / 无 PCB 目录 / 缺板框 | 5 |
-| **Case 05 · CLI E2E** | `test/case-05-cli-e2e.test.mjs` | 退出码 / JUnit / Markdown / JSON / doctor / 未知命令 | 6 |`n| **Case 06 · 制造交付** | `test/case-06-delivery.test.mjs` | Excellon 解析 / 钻孔去重 / 交付包齐全 / 缺件 / 源工程跳过 | 7 |`n| **Case 07 · Gerber 几何** | `test/case-07-gerber.test.mjs` | Gerber 解析 / PCBInfo mil&mm / 尺寸不符 / 一致 / 无 GKO 跳过 / 期望不符 | 7 |`n| **Case 08 · DFM** | `test/case-08-dfm.test.mjs` | 光圈解析 / 线宽钻孔超限 / 合格 / 阈值可配 / 源工程跳过 | 5 |`n| **Case 09 · 文件格式** | `test/case-09-format.test.mjs` | 合法 / 缺 DOCHEAD / 缺竖线 / BOM / 坏载荷 / 目录级 / 跳过 | 7 |`n| **Case 10 · 购物车** | `test/case-10-cart.test.mjs` | 同 C 号合并 / ×套数 / DNP 跳过 / 两列 CSV / 缺列报错 / 落盘 | 5 |`n| **Case 11 · PCBInfo/孔数** | `test/case-11-pcbinfo.test.mjs` | 中文 PCBInfo 解析 / 英文兼容 / 孔数一致 / 不一致 / 无 PCBInfo / 无 DRL | 6 |
+| **Case 05 · CLI E2E** | `test/case-05-cli-e2e.test.mjs` | 退出码 / JUnit / Markdown / JSON / doctor / 未知命令 | 6 |`n| **Case 06 · 制造交付** | `test/case-06-delivery.test.mjs` | Excellon 解析 / 钻孔去重 / 交付包齐全 / 缺件 / 源工程跳过 | 7 |`n| **Case 07 · Gerber 几何** | `test/case-07-gerber.test.mjs` | Gerber 解析 / PCBInfo mil&mm / 尺寸不符 / 一致 / 无 GKO 跳过 / 期望不符 | 7 |`n| **Case 08 · DFM** | `test/case-08-dfm.test.mjs` | 光圈解析 / 线宽钻孔超限 / 合格 / 阈值可配 / 源工程跳过 | 5 |`n| **Case 09 · 文件格式** | `test/case-09-format.test.mjs` | 合法 / 缺 DOCHEAD / 缺竖线 / BOM / 坏载荷 / 目录级 / 跳过 | 7 |`n| **Case 10 · 购物车** | `test/case-10-cart.test.mjs` | 同 C 号合并 / ×套数 / DNP 跳过 / 两列 CSV / 缺列报错 / 落盘 | 5 |`n| **Case 11 · PCBInfo/孔数** | `test/case-11-pcbinfo.test.mjs` | 中文 PCBInfo 解析 / 英文兼容 / 孔数一致 / 不一致 / 无 PCBInfo / 无 DRL | 6 |`n| **Case 12 · BOM/PnP** | `test/case-12-bom-pnp.test.mjs` | 一致 / 器件名不一致 / 后缀归一化 / PnP 表头 / 缺 PnP 跳过 | 5 |
 
 运行：
 
 ```bash
 node --test
-# ℹ tests 62  ℹ pass 62  ℹ fail 0
+# ℹ tests 67  ℹ pass 67  ℹ fail 0
 ```
 
 ---
@@ -229,10 +229,10 @@ src/
 ## 10. 路线图
 
 - [x] M1 连接层（三档 + 失败转移）
-- [x] M2 十项校验（drc / netlist / bom / stackup / drill-dedup / drill-count / deliverable / gerber-geom / dfm / format）
+- [x] M2 十一项校验（drc / netlist / bom / stackup / drill-dedup / drill-count / deliverable / gerber-geom / dfm / format / bom-pnp）
 - [x] M3 制造交付导出
 - [x] M4 报告（text/md/json/junit）
-- [x] M5 CLI + 62 个测试断言
+- [x] M5 CLI + 67 个测试断言
 - [ ] M6 GitHub Action 上架 + 真实工程端到端录像
 - [ ] M7 DFM 规则集（线宽/间距/孔径/环宽）
 - [ ] M8 阻抗/叠层规划器
