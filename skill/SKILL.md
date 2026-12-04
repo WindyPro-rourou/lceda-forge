@@ -85,7 +85,20 @@ node src/cli.js doctor
 | `bom` 报缺立创编号 | 器件不是从系统库选的 | 换带 LCSC 编号的器件 |
 | `stackup` 报找不到板框 | `.epcb2` 里没有 layerId=11 的 POLY | 检查板框是否画在板框层 |
 
-## 6. 已知限制
+## 6. 已知限制（详版见 docs/KNOWN-LIMITS.md）
+
+### 不可能清单（别试，会浪费大量时间）
+- 经 API 重建铺铜、建**持久**原理图导线、给 PCB 焊盘赋网（返回 ok 但不落盘）
+- 自动布线在密集 4 层板出可用结果（900s 上限，可能 routability=0）
+- headless 下 JS 侧写文件；布局被 `importChanges` 毁掉后经 API 恢复
+
+### 返回值骗人（写后必须回读）
+`importChanges()` 返回 true 但导入 0 元件；`setState_Net` / `sch_PrimitiveWire.create` 返回成功但不落盘。
+
+### 导出必带参数 + 超时
+`getNetlistFile()` **无参会挂起**（实测 >60s）→ 用 `getNetlistFile('NET','Protel2')` + `Promise.race` 超时。
+
+## 6.1 已知限制
 
 - 不支持 SPICE 仿真、不支持 3D 光追导出（官方 CLI 也没有）。
 - `stackup` 只做几何/层数，不做阻抗计算。
