@@ -162,12 +162,13 @@ export class McpConnector {
 
   async doctor() {
     const s = await this.start()
-    if (!s.ok) return { ok: false, tier: 'mcp', error: s.error }
+    if (!s.ok) return { ok: false, tier: 'mcp', serverUp: false, error: s.error }
     const list = await this.listSessions({ force: true })
     const alive = list.filter((x) => x?.status === 'alive')
     return {
       ok: alive.length > 0,
       tier: 'mcp',
+      serverUp: true, // MCP 服务在跑 → 没窗口时可自动 open
       port: this.port,
       version: this.serverVersion,
       sessions: alive.length,

@@ -9,24 +9,41 @@
 
 | 能力 | 状态 | 影响 |
 |---|---|---|
-| **Source API**（`sch_SourcePrimitiveComponent.add` / `sch_SourcePrimitiveWire.add` / `sch_SourcePin.getGeometry`） | ✅ 新版官方推荐 | **修掉了第 2 节 P5「原理图导线不落盘」**：Source 写入是持久的，且不合并/不吸附端点 |
+| **Source API**（`sch_SourcePrimitiveComponent.add` / `sch_SourcePrimitiveWire.add` / `sch_SourcePin.getGeometry`） | ✅ **实测 4.1.97 已可用** | **修掉了第 2 节 P5「原理图导线不落盘」**：Source 写入是持久的，且不合并/不吸附端点 |
 | `lceda-pro format validate --file` | ✅ 新版（4.1.115+） | 官方静态校验 `.eprj3`；本机 4.1.97 尚未提供，`format` 检查器自带等价实现 |
-| **下单 URL API**（`getPcbOrderUrl` / `getComponentsOrderUrl` / `getSmtComponentsOrderUrl` / `getLayoutOrderUrl` / `get3DShellOrderUrl`） | ✅ v4.1.115+ | **修掉「没有下单 API」**：现在能拿到下单链接（本工具只返回 URL，不自动打开/付款） |
+| **下单 URL API**（`getPcbOrderUrl` / `getComponentsOrderUrl` / `getSmtComponentsOrderUrl` / `getLayoutOrderUrl` / `get3DShellOrderUrl`） | ⚠️ **v4.1.115+ 才有**；实测 4.1.97 **缺失** | `order` 命令在旧客户端会明确报「当前板不满足下单条件」 |
+| `pcb_SourcePrimitiveComponent`（PCB 侧 Source API） | ❌ 实测 4.1.97 **不存在** | PCB 仍只能走旧图元 API |
 | `invoke --code-file <path>` | ✅ 新版 | 绕开 Windows ~32KB 命令行限制 |
 | `invoke --timeout` 上限 | ✅ 86400000ms（24h） | 旧文档写 1800000 |
 | 四种等待屏障 | ✅ 新版 | `waitForPersistReady`（磁盘）/ `waitForAllDocsConsistent`（画布）/ `waitForReady`（工程树）/ `waitForDocumentReady`（标签页） |
 | `saveFileToFileSystem(uri, fileData, fileName?)` | ⚠️ **没有 force 参数** | 旧文档/旧代码里的第 4 参 `force` 不存在；重名文件会返回 false，需先 `deleteFileInFileSystem` |
 
-> 本仓库的 `format` / `drill-dedup` / `deliverable` / `gerber-geom` / `dfm` 都是**纯文件检查**，
-> 不依赖上述新 API，因此在旧客户端上同样可用。
+### 0.1 本机实测的能力快照（4.1.97.04b092ac）
+
+`preflight` 检查会实时探测并报告，下表是 2026-12-04 的实测结果：
+
+| 命名空间 | 可用方法 |
+|---|---|
+| `sch_Drc` / `pcb_Drc` | `check` ✓ |
+| `sch_ManufactureData` | `getNetlistFile` ✓ `getBomFile` ✓ |
+| `pcb_ManufactureData` | `getGerberFile` ✓ `getPickAndPlaceFile` ✓ `getPcbInfoFile` ✓ `getPcbOrderUrl` ✗ |
+| `pcb_Document` | `autoRouting` ✓ `startAutoRouting` ✓ `importChanges` ✓ |
+| `pcb_PrimitivePour` | `create` ✓ `rebuild` ✗（硬缺陷） |
+| `sch_SourcePrimitiveComponent` | `add` ✓ `update` ✓ `remove` ✓ `get` ✓ |
+| `sch_SourcePrimitiveWire` | `add` ✓ `remove` ✓ |
+| `sch_SourcePin` | `getGeometry` ✓ |
+| `pcb_SourcePrimitiveComponent` | 整个命名空间不存在 |
+
+> 本仓库的 `format` / `drill-dedup` / `drill-count` / `deliverable` / `gerber-geom` / `dfm` / `bom-pnp` / `erc`
+> 都是**纯文件检查**，不依赖上述任何 API，因此在旧客户端上同样可用。
 
 ## 1. 官方 CLI / API 层面做不到的事（截至 4.1.97 实测）
 
 | 能力 | 状态 | 说明 |
 |---|---|---|
-| 经 API 重建铺铜 | **不可能** | 只能删掉重画，或回编辑器手动重建 |
-| 经旧「图元 API」建**持久**原理图导线 | **不可能**（旧 API） | `sch_PrimitiveWire.create` 返回成功但不落盘；**改用 Source API** |
-| 经旧 API 给 PCB 焊盘赋网（持久） | **不可能**（旧 API） | `setState_Net` 返回 ok，实际不保存 |
+| 经 API 重建铺铜 | **不可能** | `pcb_PrimitivePour` 没有 `rebuild`（实测 4.1.97）；只能删掉重画，或回编辑器手动重建 |
+| 经旧「图元 API」建**持久**原理图导线 | **不可能**（旧 API） | `sch_PrimitiveWire.create` 返回成功但不落盘；**改用 Source API（实测 4.1.97 可用）** |
+| 经旧 API 给 PCB 焊盘赋网（持久） | **不可能**（旧 API） | `setState_Net` 返回 ok，实际不保存；PCB 侧 Source API 尚未提供 |
 | 自动布线在密集 4 层板出可用结果 | **不可靠** | 900s 硬上限；routability 可能为 0；超时不保留中间结果 |
 | headless 模式在 JS 侧写文件 | **不可能** | `saveFileToFileSystem` 抛 FileReader 错误；必须经 stdout 回传 |
 | 布局被 `importChanges` 毁掉后经 API 恢复 | **不可能** | 只能从磁盘备份回退 |

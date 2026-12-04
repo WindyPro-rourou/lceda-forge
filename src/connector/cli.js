@@ -28,11 +28,12 @@ export class CliConnector {
     if (!this.available()) return { ok: false, tier: 'cli', error: '未找到 lceda-pro / easyeda-pro' }
     const r = await this.#run(['doctor'], 30000)
     const env = parseJsonLoose(r.stdout)
-    if (env === null) return { ok: false, tier: 'cli', error: (r.stderr || 'doctor 无输出').slice(0, 200) }
+    if (env === null) return { ok: false, tier: 'cli', clientUp: false, error: (r.stderr || 'doctor 无输出').slice(0, 200) }
     const value = env.value ?? {}
     return {
       ok: value.connected === true,
       tier: 'cli',
+      clientUp: env.ok === true, // 客户端可执行文件能应答 → 没窗口时可 open
       exe: this.exe,
       version: value.bridgeVersion ?? '',
       error: value.connected === true ? '' : '客户端端点未连接（请打开编辑器窗口）',

@@ -123,7 +123,13 @@ async function cmdCheck(flags) {
   const connector = makeConnector(flags)
   try {
     if (flags.demo !== true && offline !== true) {
-      const d = await connector.doctor()
+      let d = await connector.doctor()
+      // 客户端在跑但没有编辑器窗口 → 自动开一个（除非 --no-open）
+      if (!d.ok && d.recoverable === true && flags['no-open'] !== true && typeof connector.openSession === 'function') {
+        if (flags.quiet !== true) console.error('· 没有打开的编辑器窗口，正在自动打开一个…')
+        const opened = await connector.openSession()
+        if (opened.ok === true) d = await connector.doctor()
+      }
       if (!d.ok) {
         console.error(`✘ EDA 未连接：${d.error ?? '未知错误'}`)
         const reports = (d.reports ?? []).map((r) => `  · ${r.tier}: ${r.error || 'ok'}`).join('\n')

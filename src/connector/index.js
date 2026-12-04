@@ -15,7 +15,7 @@ import { CliConnector } from './cli.js'
 import { BridgeConnector } from './bridge.js'
 import { findClientExe } from '../util/run.js'
 
-const CONNECTIVITY_RE = /未连接|没有可用|没有编辑器连接|未找到|MCP 服务未启动|session.*not found|not connected/i
+const CONNECTIVITY_RE = /未连接|没有可用|没有编辑器连接|没有打开的编辑器窗口|未找到|MCP 服务未启动|MCP 服务已启动，但没有|session.*not found|not connected/i
 
 export function isConnectivityError(message) {
   return CONNECTIVITY_RE.test(String(message ?? ''))
@@ -55,22 +55,51 @@ export class ForgeConnector {
     return this.bridge
   }
 
-  /** 探测并选定档位。返回 { ok, tier, ...facts }。 */
+  /**
+   * 探测并选定档位。返回 { ok, tier, ...facts }。
+   *
+   * `ok:false` 时会带 `recoverable`：
+   *   true  = 客户端在跑，只是没有编辑器窗口 → 可以用 openSession() 自动开一个
+   *   false = 客户端根本没运行 / 端口不可达 → 只能提示用户
+   */
   async doctor() {
     const order = this.prefer === 'auto' ? this.order() : [this.prefer]
     const reports = []
+    let recoverable = false
     for (const name of order) {
       let r
       try { r = await this.one(name).doctor() } catch (error) { r = { ok: false, tier: name, error: String(error?.message ?? error) } }
       reports.push(r)
       if (r.ok === true) {
         this.tier = name
-        return { ...r, reports }
+        return { ...r, reports, recoverable: false }
       }
+      // MCP 服务起来了但没窗口 / CLI 端点在但没窗口 → 可自动开会话
+      if (r.serverUp === true || r.clientUp === true) recoverable = true
     }
     this.tier = null
     this.lastError = reports.map((r) => `${r.tier}: ${r.error}`).join(' | ')
-    return { ok: false, tier: null, error: this.lastError, reports }
+    return { ok: false, tier: null, error: this.lastError, reports, recoverable }
+  }
+
+  /**
+   * 没有编辑器窗口时自动开一个（bare editor），返回新的 doctor 结果。
+   * 只在 doctor().recoverable === true 时有意义。
+   */
+  async openSession() {
+    const order = this.prefer === 'auto' ? this.order() : [this.prefer]
+    for (const name of order) {
+      const tier = this.one(name)
+      if (typeof tier.ensureSession !== 'function') continue
+      try {
+        const r = await tier.ensureSession({ open: true })
+        if (r?.ok === true) {
+          this.tier = name
+          return { ok: true, tier: name, sessionId: r.sessionId ?? '', opened: true, error: '' }
+        }
+      } catch (error) { /* 试下一档 */ }
+    }
+    return { ok: false, tier: null, error: '无法打开编辑器会话', opened: false }
   }
 
   /** 执行官方 eda.* 代码，带失败转移。 */
