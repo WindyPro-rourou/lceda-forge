@@ -39,6 +39,28 @@ const FAIL_DATA = {
   },
 }
 
+/** 预检演示数据：一个健康的工程上下文。 */
+const PREFLIGHT = {
+  doc: { documentType: 3, uuid: 'demo-pcb', tabId: 'demo-pcb@demo' },
+  project: {
+    name: 'demo/demo-board',
+    uuid: 'demo-project',
+    boards: [
+      { name: 'Board1', schematic: { uuid: 'demo-sch', pages: 1 }, pcb: { uuid: 'demo-pcb' } },
+    ],
+  },
+  caps: {
+    schDrc: { present: true, methods: { check: true } },
+    pcbDrc: { present: true, methods: { check: true } },
+    manufacture: { present: true, methods: { getNetlistFile: true, getBomFile: true } },
+    pcbManufacture: { present: true, methods: { getGerberFile: true, getPickAndPlaceFile: true, getPcbInfoFile: true, getPcbOrderUrl: true } },
+    autoRouting: { present: true, methods: { autoRouting: true, startAutoRouting: true } },
+    importChanges: { present: true, methods: { importChanges: true } },
+    pour: { present: true, methods: { create: true, rebuild: false } },
+  },
+  error: '',
+}
+
 export class DemoConnector {
   constructor({ scenario = 'pass' } = {}) {
     this.scenario = scenario === 'fail' ? 'fail' : 'pass'
@@ -52,6 +74,10 @@ export class DemoConnector {
   async invoke(code) {
     const data = this.scenario === 'fail' ? FAIL_DATA : PASS_DATA
     const text = String(code ?? '')
+    // 顺序要紧：preflight 的探测代码里也含 getNetlistFile/getBomFile，必须先匹配
+    if (/out\.caps\s*=|probe\('sch_Drc'/.test(text)) {
+      return { ok: true, result: JSON.stringify(PREFLIGHT), tier: 'demo' }
+    }
     if (/pcb_Drc|sch_Drc/.test(text)) return { ok: true, result: JSON.stringify(data.drc), tier: 'demo' }
     if (/getNetlistFile/.test(text)) return { ok: true, result: JSON.stringify(data.netlist), tier: 'demo' }
     if (/getBomFile/.test(text)) return { ok: true, result: JSON.stringify(data.bom), tier: 'demo' }

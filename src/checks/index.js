@@ -16,8 +16,9 @@ import * as formatCheck from './format.js'
 import * as drillCount from './drill-count.js'
 import * as bomPnp from './bom-pnp.js'
 import * as erc from './erc.js'
+import * as preflight from './preflight.js'
 
-export const CHECKS = [drc, netlist, bom, stackup, drillDedup, drillCount, deliverable, gerberGeom, dfm, formatCheck, bomPnp, erc]
+export const CHECKS = [preflight, drc, netlist, bom, stackup, drillDedup, drillCount, deliverable, gerberGeom, dfm, formatCheck, bomPnp, erc]
 
 export function listChecks() {
   return CHECKS.map((c) => ({ id: c.ID, title: c.TITLE, kind: c.kind ?? 'api' }))
