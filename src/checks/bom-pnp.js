@@ -78,6 +78,21 @@ export async function run(ctx = {}) {
   const mpnCol = bomCols.manufacturerPart
     ?? bom.headers.find((k) => /manufacturer\s*part|厂商料号/i.test(k))
     ?? null
+  // **评审 H12**：缺 MPN 列时 bomMap 全存空串，后续 `if (mpn === '') continue`
+  // 会让**所有**位号被跳过 → compared=0 / errors=0 → 假 PASS
+  // （summary 显示「器件名一致（比对 0 个位号）」，CI 全绿但实际没对账）。
+  // 改为明确 skip，让用户知道「无法对账」。
+  if (mpnCol === null) {
+    return {
+      id: ID, title: TITLE, status: 'skip',
+      summary: 'BOM 缺少 Manufacturer Part 列（无法对账器件名）',
+      findings: [{
+        level: 'info',
+        message: `BOM 表头里没有 Manufacturer Part / 厂商料号 列，无法与 PnP 的 Device 对账。现有表头：${bom.headers.join(' / ')}`,
+      }],
+      evidence: { headers: bom.headers, pnpHeaders: pnp.headers },
+    }
+  }
   const bomMap = new Map()
   for (const row of bom.rows) {
     const refs = String(row[bomCols.designator] ?? '').split(/[,，;；\s]+/).filter(Boolean)

@@ -47,6 +47,10 @@ export function validateRecordText(text) {
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
+    // **评审 H6**：CRLF 检测必须在去掉 \r **之前**判断。
+    // 旧实现先 `rawNoCr = line.replace(/\r$/, '')` 再查 `trimmed.endsWith('\r')`
+    // —— 永远不可能为真，等于死代码，一个 CRLF 文件都不会被报出来。
+    const hasCr = line.endsWith('\r')
     const rawNoCr = line.replace(/\r$/, '')
     if (i === 0 && rawNoCr.startsWith('\uFEFF')) {
       invalid.push({ line: i + 1, reason: '文件以 UTF-8 BOM 开头（应为纯 UTF-8）', snippet: rawNoCr.slice(0, 40) })
@@ -55,7 +59,7 @@ export function validateRecordText(text) {
     const trimmed = rawNoCr.replace(/^\uFEFF/, '').trim()
     if (trimmed === '') continue
     total += 1
-    if (trimmed.endsWith('\r')) {
+    if (hasCr) {
       invalid.push({ line: i + 1, reason: '行尾为 CRLF（官方要求 LF）', snippet: trimmed.slice(0, 40) })
     }
     // `|` 是**记录分隔符**而不是终止符：真实导出文件的最后一行没有它（实测 4.1.97）

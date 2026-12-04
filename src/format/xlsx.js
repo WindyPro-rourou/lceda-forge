@@ -94,13 +94,27 @@ export function parseSharedStrings(xml) {
   return out
 }
 
-/** 列字母 → 0 基索引（A=0, B=1, AA=26）。 */
+/** Excel 的最大列索引（XFD = 16383）。 */
+const MAX_COL_INDEX = 16383
+
+/**
+ * 列字母 → 0 基索引（A=0, B=1, AA=26）。
+ *
+ * **评审 M6**：旧实现无上限，`colToIndex("ZZZZZZZZZZ")` 返回 146813779479509，
+ * 调用方 `while (cells.length < idx) cells.push('')` 会为一个单元格分配
+ * 1.4 亿个空字符串 → **内存耗尽**（恶意/损坏 xlsx 的 `r="ZZZZZZZZZZ1"` 即可触发）。
+ * 改为超过 Excel 上限（XFD = 16383）时返回 -1，调用方跳过该单元格。
+ *
+ * @param {string} letters
+ * @returns {number} 0 基索引；非法或超限时返回 -1
+ */
 export function colToIndex(letters) {
   let n = 0
   for (const ch of String(letters).toUpperCase()) {
     const v = ch.charCodeAt(0) - 64
-    if (v < 1 || v > 26) break
+    if (v < 1 || v > 26) return -1
     n = n * 26 + v
+    if (n - 1 > MAX_COL_INDEX) return -1 // 超 Excel 上限
   }
   return n - 1
 }
@@ -114,12 +128,24 @@ export function parseSheet(xml, shared) {
   const rows = []
   for (const rowXml of textsOf(xml, 'row')) {
     const cells = []
-    for (const c of rowXml.matchAll(/<c\s([^>]*?)\/?>(?:([\s\S]*?)<\/c>)?/g)) {
+    // **评审 C3（严重）**：旧正则 `/<c\s([^>]*?)\/?>(?:([\s\S]*?)<\/c>)?/g` 的 inner 分组是**可选**的。
+    // 自闭合单元格 `<c r="B2"/>` 会让 `[\s\S]*?` 一直吃到**下一个** `</c>`，
+    // 把后一个单元格的内容据为己有：
+    //   - 丢列：`["C1", "", "C1525"]` → `["C1", ""]`（立创编号整列丢失）
+    //   - **值错位**（更危险）：`<c r="B2"/><c r="C2"><v>999</v></c>` → `["R1","999"]`
+    //     即 999 被当成「数量」列的值 → bom-file / bom-pnp / cost / cart 全部读错数据。
+    //
+    // 修复：用 `(?:\/>|>([\s\S]*?)<\/c>)` 明确区分自闭合与有内容两种形式，
+    // 自闭合时 inner 为 undefined（不会吞后一格）。
+    for (const c of rowXml.matchAll(/<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
       const attrs = c[1] ?? ''
       const inner = c[2] ?? ''
       const ref = /r="([A-Z]+)\d+"/.exec(attrs)?.[1] ?? ''
       const type = /t="([^"]+)"/.exec(attrs)?.[1] ?? ''
       const idx = ref === '' ? cells.length : colToIndex(ref)
+      // **评审 M6**：colToIndex 对超限/非法列返回 -1 —— 必须跳过，
+      // 否则 `while (cells.length < -1)` 虽不循环，但 `cells[-1] = value` 会污染数组原型。
+      if (idx < 0) continue
       let value = ''
       if (type === 'inlineStr') {
         value = textsOf(inner, 't').map(unescapeXml).join('')

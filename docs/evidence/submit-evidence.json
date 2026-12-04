@@ -1,9 +1,9 @@
 {
   "tests": {
-    "total": 433,
-    "pass": 432,
+    "total": 447,
+    "pass": 446,
     "fail": 0,
-    "files": 40
+    "files": 41
   },
   "checks": [
     {
@@ -495,11 +495,11 @@
   "size": {
     "src": {
       "files": 54,
-      "bytes": 382931
+      "bytes": 385576
     },
     "test": {
-      "files": 40,
-      "bytes": 237510
+      "files": 41,
+      "bytes": 245600
     }
   },
   "docs": [
