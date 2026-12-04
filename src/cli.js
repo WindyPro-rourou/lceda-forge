@@ -38,6 +38,7 @@ const HELP = `lceda-forge v${VERSION} — 嘉立创 EDA 工程锻造厂
   generate              电路描述 JSON → 布局 + 官方 API 代码（不接触 EDA）
   apply                 把 generate 的代码写入画板（需连接编辑器）
   diff                  对比两个交付包：文件/钻孔/板信息/网表/BOM + 风险评估
+  cost                  成本估算：物料 + 板费 + 贴片费区间（按 MPN 细化）
   list                  列出所有检查项
   help                  显示本帮助
 
@@ -53,6 +54,7 @@ const HELP = `lceda-forge v${VERSION} — 嘉立创 EDA 工程锻造厂
   --json                输出 JSON
   --md <path>           写 Markdown 报告
   --junit <path>        写 JUnit XML 报告（GitHub Actions 可直读）
+  --html <path>         写单文件 HTML 可视化报告（可直接打开/发送）
   --out <path>          导出目录（export/verify 用，默认 dist）
   --kind <k>            下单类型：pcb|components|smt|layout|shell（默认 pcb）
   --bom <path>          BOM CSV 路径（cart 用）
@@ -160,6 +162,11 @@ async function cmdCheck(flags) {
     if (typeof flags.md === 'string') {
       const { writeFile } = await import('node:fs/promises')
       await writeFile(resolve(flags.md), renderMarkdown(results, summary, meta), 'utf8')
+    }
+    if (typeof flags.html === 'string') {
+      const { renderHtml } = await import('./report/html.js')
+      const { writeFile } = await import('node:fs/promises')
+      await writeFile(resolve(flags.html), renderHtml(results, summary, { ...meta, generatedAt: new Date().toISOString() }), 'utf8')
     }
     if (typeof flags.junit === 'string') {
       const { writeFile } = await import('node:fs/promises')
@@ -431,6 +438,23 @@ async function cmdDiff(flags) {
   }
 }
 
+async function cmdCost(flags) {
+  const dir = typeof flags.dir === 'string' ? resolve(flags.dir) : process.cwd()
+  try {
+    const { estimateCost, renderCostText } = await import('./cost/index.js')
+    const r = estimateCost(dir, {
+      sets: Number(flags.sets ?? 1) || 1,
+      finish: typeof flags.finish === 'string' ? flags.finish : 'hasl',
+    })
+    if (flags.json === true) process.stdout.write(JSON.stringify(r, null, 2) + '\n')
+    else process.stdout.write(renderCostText(r))
+    return r.available ? 0 : 1
+  } catch (error) {
+    console.error(`✘ ${error?.message ?? error}`)
+    return 1
+  }
+}
+
 async function cmdDoctor(flags) {
   if (flags.demo === true) {
     console.log('✔ demo 档位可用（内置演示数据）')
@@ -474,6 +498,7 @@ async function main() {
     case 'generate': return cmdGenerate(flags)
     case 'apply': return cmdApply(flags)
     case 'diff': return cmdDiff(flags)
+    case 'cost': return cmdCost(flags)
     case 'verify': {
       const c = await cmdCheck(flags)
       if (c !== 0) return c

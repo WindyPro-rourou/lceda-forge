@@ -54,6 +54,30 @@
 > 真实数据验证：11-22 包 → 12-04 五套包，Gerber/网表/板信息**完全相同**，
 > BOM 换料 0 / 仅换立创编号 42 —— 正是「换供应商不换料」。`n| **preflight** | 后端档位 / 当前文档类型 / 工程树 / 能力探测（typeof 扫描） | 一次性前置核对，可消掉约 1/4 的失败 |`n| **net-pcb** | 导出网表文件（.net）↔ PCB 实际网络集合（防产物与源不一致） | Protel2 解析 + `pcb_Net.getAllNetsName()` |
 
+
+### 3.10 成本估算（`cost`）
+
+下单前心里有数的**量级估算**（非官方报价）：
+
+```bash
+lceda-forge cost --dir ./delivery --sets 5
+```
+
+三块：**物料 + 板费 + 贴片费**。关键做法：
+- 物料按 **MPN 细化区间**（ESP32 识别为 MCU、TPS 识别为电源 IC），比按位号粗分类准得多
+- 板费按面积 + 层数 + 工艺（沉金更贵）
+- 贴片费按**焊点数**（不是元件数），扩展库元件另加钱
+- 明确声明「非立创官方报价」，受 MOQ/整盘包装/批量折扣影响
+
+### 3.11 HTML 可视化报告
+
+```bash
+lceda-forge check --dir ./delivery --html report.html
+```
+
+**单文件**（无外链、无 JS、内联 CSS）、响应式、打印友好、XSS 安全 ——
+可直接打开、邮件发送或作为 CI artifact 存档。
+
 ### 3.2 三档官方连接（自动择优 + 失败转移）
 
 | 档位 | 条件 | 实测每次调用 |
@@ -130,7 +154,7 @@ git clone https://github.com/WindyPro-rourou/lceda-forge.git
 cd lceda-forge
 node src/cli.js check --demo                # 全绿
 node src/cli.js check --demo --scenario fail # 变红，看清每条问题
-node --test                                  # 195 个断言
+node --test                                  # 219 个断言
 ```
 
 ### 5.2 接入真实工程
@@ -177,12 +201,14 @@ node src/cli.js verify --dir ./MyBoard --out dist
 | **Case 03 · BOM** | `test/case-03-bom.test.mjs` | 齐全 / 缺编号 / 格式错 / 缺列 / 数量 0 / 逗号分隔 | 6 |
 | **Case 04 · 叠层** | `test/case-04-stackup.test.mjs` | 解析 / 尺寸匹配 / 尺寸不符 / 无 PCB 目录 / 缺板框 | 5 |
 | **Case 05 · CLI E2E** | `test/case-05-cli-e2e.test.mjs` | 退出码 / JUnit / Markdown / JSON / doctor / 未知命令 | 6 |`n| **Case 06 · 制造交付** | `test/case-06-delivery.test.mjs` | Excellon 解析 / 钻孔去重 / 交付包齐全 / 缺件 / 源工程跳过 | 7 |`n| **Case 07 · Gerber 几何** | `test/case-07-gerber.test.mjs` | Gerber 解析 / PCBInfo mil&mm / 尺寸不符 / 一致 / 无 GKO 跳过 / 期望不符 | 7 |`n| **Case 08 · DFM** | `test/case-08-dfm.test.mjs` | 光圈解析 / 线宽钻孔超限 / 合格 / 阈值可配 / 源工程跳过 | 5 |`n| **Case 09 · 文件格式** | `test/case-09-format.test.mjs` | 合法 / 缺 DOCHEAD / 缺竖线 / BOM / 坏载荷 / 目录级 / 跳过 | 7 |`n| **Case 10 · 购物车** | `test/case-10-cart.test.mjs` | 同 C 号合并 / ×套数 / DNP 跳过 / 两列 CSV / 缺列报错 / 落盘 | 5 |`n| **Case 11 · PCBInfo/孔数** | `test/case-11-pcbinfo.test.mjs` | 中文 PCBInfo 解析 / 英文兼容 / 孔数一致 / 不一致 / 无 PCBInfo / 无 DRL | 6 |`n| **Case 12 · BOM/PnP** | `test/case-12-bom-pnp.test.mjs` | 一致 / 器件名不一致 / 后缀归一化 / PnP 表头 / 缺 PnP 跳过 | 5 |`n| **Case 13 · ERC** | `test/case-13-erc.test.mjs` | 网表解析 / 单脚 / 重复网络 / LED 无限流 / 干净网表 / 跳过 | 5 |`n| **Case 14 · 预检** | `test/case-14-preflight.test.mjs` | 健康 / 无文档 / 未知类型 / 能力缺失 / importChanges 警告 / 无 PCB / 调用失败 / 不可枚举方法 / demo | 9 |`n| **Case 15 · 网表↔PCB** | `test/case-15-net-pcb.test.mjs` | 子集通过 / 缺失 fail / 大小写归一 / 无 PCB 网络 / 无 .net / 离线跳过 | 6 |`n| **Case 16 · 会话/降级** | `test/case-16-session.test.mjs` | recoverable 判定 / 自动开会话 / 预检超时降级 / 探测形状 / Source API 探测 / 超时保护 / 连接性错误识别 | 8 |`n| **Case 17 · xlsx** | `test/case-17-xlsx.test.mjs` | 列换算 / 共享字符串 / sheet 解析 / 非 ZIP 报错 / CSV 转义 / 真实 xlsx / 统一表格 / ZIP entry | 8 |`n| **Case 18 · JLCEDA 网表** | `test/case-18-jlceda-net.test.mjs` | pinInfoMap 重建网络 / 空网络引脚 / 组件属性 / 线宽规则 / 格式自动识别 / ERC / design-rule / 低于工艺 / Protel2 skip | 9 |`n| **Case 19 · BOM 列名** | `test/case-19-bom-columns.test.mjs` | 官方/采购版/极简表头 / 厂商料号不误认 / 组合编号解析 / 有效性 / 合计行跳过 | 7 |`n| **Case 20 · 过孔/版本** | `test/case-20-via-version.test.mjs` | 过孔合格 / 孔太小 / 环宽太小 / 安装孔 / 无文件 / 版本冲突 / 单文件 / 空目录 | 8 |`n| **Case 21 · 元件重叠** | `test/case-21-courtyard.test.mjs` | 相距很远 / 重叠报面积 / 不同层 / 焊盘包围盒退化 / 无文件 / 旋转 / 底层镜像 / overlapOf / 解析链路 | 9 |`n| **Case 22 · 物理连通** | `test/case-22-connectivity.test.mjs` | 走线连通 / 缺失 fail / 铺铜连通 / 空网络焊盘 / ATTR 位号 / padNet 字段 / 点在多边形 / 嵌套 path / 无文件 / 分组数 | 10 |`n| **Case 23 · 自动修复** | `test/case-23-fix.test.mjs` | 合并去重 / dry-run / 无重复不动 / 渲染可读回 / PnP 改写 / 修好能过检（闭环）/ 一致不动 / 版本归档 / only 过滤 / ADVISORY | 10 |`n| **Case 24 · 流水线** | `test/case-24-pipeline.test.mjs` | 修复→复检→可提交 / 干净工程 / 离线 skip / 跳阶段 / cart / 报告 / 阶段定义 | 7 |`n| **Case 25 · 电路生成** | `test/case-25-generate.test.mjs` | IR 归一 / 位号重复 / 缺库名 / 空电路 / 引脚校验 / flag 提示 / 单脚网络 / 布局不重叠 / 40 器件自适应 / 重叠检测 / 越界检测 / Source API / 旧 API 退回 / getGeometry / 单脚跳过 / 电源地标志 / 无 flag 跳过 / 完整方案 / 校验失败 / 确定性 | 20 |`n| **Case 26 · 交付对比** | `test/case-26-diff.test.mjs` | 文件差异 / 钻孔增删 / 板信息变化 / 网表新增 / 换料vs换编号 / 风险评估 / 相同无风险 / 文本渲染 / 优雅降级 | 9 |
+| **Case 27 · 成本估算** | `test/case-27-cost.test.mjs` | 位号分类 / MPN 细化 / 区间收窄 / DNP 跳过 / 单价覆盖 / 面积层数 / 沉金 / 缺尺寸 / 焊点计费 / 扩展库 / 元件数估算 / 完整估算 / 无 BOM / 渲染 / 价格表 | 14 |
+| **Case 28 · HTML 报告** | `test/case-28-html.test.mjs` | 转义 / 完整文档 / 单文件无外链 / 统计卡 / 结论着色 / findings 着色 / XSS 防护 / 截断 / 流水线 / 不可提交 | 10 |
 
 运行：
 
 ```bash
 node --test
-# ℹ tests 195  ℹ pass 195  ℹ fail 0
+# ℹ tests 219  ℹ pass 219  ℹ fail 0
 ```
 
 ---
@@ -249,7 +275,7 @@ src/
 - [x] M2 二十项校验（preflight / drc / netlist / net-pcb / bom / bom-file / stackup / drill-dedup / drill-count / deliverable / version / gerber-geom / dfm / format / bom-pnp / erc / design-rule / via-dfm / courtyard / connectivity）
 - [x] M3 制造交付导出
 - [x] M4 报告（text/md/json/junit）
-- [x] M5 CLI + 195 个测试断言
+- [x] M5 CLI + 219 个测试断言
 - [ ] M6 GitHub Action 上架 + 真实工程端到端录像
 - [ ] M7 DFM 规则集（线宽/间距/孔径/环宽）
 - [ ] M8 阻抗/叠层规划器
