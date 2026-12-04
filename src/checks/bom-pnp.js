@@ -13,9 +13,9 @@
  *   - 允许 `_C12345` 形式的立创后缀归一化（EasyEDA 有时把 C 号拼进 Device）
  *   - 位号在 BOM 有、PnP 无（或反之）→ 报告（DNP 场景需人工确认）
  */
-import { readFileSync } from 'node:fs'
 import { extname } from 'node:path'
-import { parseBom, pickColumns, splitLine } from './bom.js'
+import { pickColumns, splitLine } from './bom.js'
+import { readTable, SHEET_EXT } from '../format/table.js'
 import { scanFiles } from './deliverable.js'
 
 export const ID = 'bom-pnp'
@@ -48,39 +48,47 @@ export function parsePnpCsv(text) {
 export async function run(ctx = {}) {
   const cwd = ctx.cwd ?? process.cwd()
   const files = scanFiles(cwd)
-  const sheets = files.filter((f) => ['.csv', '.txt'].includes(extname(f.name).toLowerCase()))
+  const sheets = files.filter((f) => SHEET_EXT.has(extname(f.name).toLowerCase()))
   const bomFile = sheets.find((f) => /bom/i.test(f.name))
-  const pnpFile = files.find((f) => /pick.?place|pnp|cpl/i.test(f.name) && ['.csv', '.txt', '.xlsx'].includes(extname(f.name).toLowerCase()))
+  const pnpFile = sheets.find((f) => /pick.?place|pnp|cpl/i.test(f.name))
 
   if (bomFile === undefined || pnpFile === undefined) {
-    return { id: ID, title: TITLE, status: 'skip', summary: '需要 BOM.csv 与 PnP.csv 同时存在（xlsx 请先导出为 CSV）', findings: [], evidence: {} }
-  }
-  if (extname(pnpFile.name).toLowerCase() === '.xlsx') {
-    return { id: ID, title: TITLE, status: 'skip', summary: 'PnP 是 xlsx，暂不支持（请导出 CSV）', findings: [], evidence: { pnp: pnpFile.name } }
+    return { id: ID, title: TITLE, status: 'skip', summary: '需要 BOM 与 PnP 文件同时存在（xlsx/csv 均可）', findings: [], evidence: {} }
   }
 
-  const bom = parseBom(readFileSync(bomFile.path, 'utf8'))
+  let bom
+  let pnp
+  try {
+    bom = readTable(bomFile.path)
+    pnp = readTable(pnpFile.path)
+  } catch (error) {
+    return { id: ID, title: TITLE, status: 'error', summary: `表格读取失败：${error?.message ?? error}`, findings: [], evidence: { bom: bomFile.name, pnp: pnpFile.name } }
+  }
   const bomCols = pickColumns(bom.headers)
-  const pnp = parsePnpCsv(readFileSync(pnpFile.path, 'utf8'))
+  const findPnp = (re) => pnp.headers.find((h) => re.test(h)) ?? null
+  const pnpCols = { designator: findPnp(/designator|位号/i), device: findPnp(/^device$|器件名称|device name/i) }
   if (bomCols.designator === null || bomCols.supplierPart === null) {
     return { id: ID, title: TITLE, status: 'skip', summary: 'BOM 缺少位号或立创编号列', findings: [], evidence: { headers: bom.headers } }
   }
-  if (pnp.cols.designator === null || pnp.cols.device === null) {
+  if (pnpCols.designator === null || pnpCols.device === null) {
     return { id: ID, title: TITLE, status: 'skip', summary: 'PnP 缺少 Designator 或 Device 列', findings: [], evidence: { headers: pnp.headers } }
   }
 
-  // BOM：位号 → MPN（设计ator 可能逗号分隔多个）
+  // BOM：位号 → MPN（designator 可能逗号分隔多个）
+  const mpnCol = bomCols.manufacturerPart
+    ?? bom.headers.find((k) => /manufacturer\s*part|厂商料号/i.test(k))
+    ?? null
   const bomMap = new Map()
   for (const row of bom.rows) {
     const refs = String(row[bomCols.designator] ?? '').split(/[,，;；\s]+/).filter(Boolean)
-    const mpn = normalizePart(row[bomCols.manufacturerPart ?? ''] ?? row[Object.keys(row).find((k) => /manufacturer\s*part|厂商料号/i.test(k)) ?? ''] ?? '')
+    const mpn = normalizePart(mpnCol === null ? '' : row[mpnCol] ?? '')
     for (const ref of refs) bomMap.set(ref.toUpperCase(), mpn)
   }
   const pnpMap = new Map()
   for (const row of pnp.rows) {
-    const ref = String(row[pnp.cols.designator] ?? '').trim().toUpperCase()
+    const ref = String(row[pnpCols.designator] ?? '').trim().toUpperCase()
     if (ref === '') continue
-    pnpMap.set(ref, normalizePart(row[pnp.cols.device] ?? ''))
+    pnpMap.set(ref, normalizePart(row[pnpCols.device] ?? ''))
   }
 
   const findings = []

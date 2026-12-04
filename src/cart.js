@@ -13,24 +13,24 @@
  *  - DNP（单板数量 0 / 位号为空）必须跳过；
  *  - 立创有 MOQ/整盘包装，本工具只按需求数量生成，实际下单请再核对包装倍数。
  */
-import { readFileSync, writeFileSync } from 'node:fs'
-import { parseBom, pickColumns, LCSC_RE } from './checks/bom.js'
+import { writeFileSync } from 'node:fs'
+import { pickColumns, LCSC_RE } from './checks/bom.js'
+import { readTable } from './format/table.js'
 
 /**
- * BOM 文本 → 购物车行。
- * @param {string} bomText
+ * BOM 表格 → 购物车行。
+ * @param {{headers:string[], rows:object[]}} table
  * @param {number} sets 套数
  * @returns {{rows:Array<{lcsc:string, qty:number, designators:string}>, skipped:Array<{reason:string,row:any}>}}
  */
-export function bomToCart(bomText, sets = 1) {
+export function tableToCart(table, sets = 1) {
   const n = Number.isFinite(Number(sets)) && Number(sets) > 0 ? Math.floor(Number(sets)) : 1
-  const { headers, rows } = parseBom(bomText)
-  const cols = pickColumns(headers)
+  const cols = pickColumns(table.headers)
   if (cols.supplierPart === null) throw new Error('BOM 缺少「立创编号 / Supplier Part」列，无法生成购物车')
 
   const merged = new Map()
   const skipped = []
-  for (const row of rows) {
+  for (const row of table.rows) {
     const lcsc = String(row[cols.supplierPart] ?? '').trim()
     const qtyRaw = cols.quantity === null ? '' : String(row[cols.quantity] ?? '').trim()
     const designators = cols.designator === null ? '' : String(row[cols.designator] ?? '').trim()
@@ -56,14 +56,14 @@ export function toCartCsv(rows) {
 }
 
 /**
- * 文件级：读 BOM → 写购物车 CSV。
+ * 文件级：读 BOM（xlsx/csv）→ 写购物车 CSV。
  * @param {object} opts { bomPath, outPath, sets }
  */
 export async function cartFromBom({ bomPath, outPath, sets = 1 }) {
-  const text = readFileSync(bomPath, 'utf8')
-  const { rows, skipped } = bomToCart(text, sets)
+  const table = readTable(bomPath)
+  const { rows, skipped } = tableToCart(table, sets)
   const csv = toCartCsv(rows)
   writeFileSync(outPath, csv, 'utf8')
   const total = rows.reduce((n, r) => n + r.qty, 0)
-  return { ok: true, outPath, lines: rows.length, totalQty: total, skipped }
+  return { ok: true, outPath, lines: rows.length, totalQty: total, skipped, sheet: table.sheetName ?? null }
 }
