@@ -8,7 +8,7 @@
 [![CI](https://github.com/WindyPro-rourou/lceda-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/WindyPro-rourou/lceda-forge/actions/workflows/ci.yml)
 ![Node](https://img.shields.io/badge/node-%E2%89%A520-informational)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Tests](https://img.shields.io/badge/tests-219%20assertions-brightgreen)
+![Tests](https://img.shields.io/badge/tests-234%20assertions-brightgreen)
 
 `#嘉立创EDA AI生态热身赛`
 
@@ -55,7 +55,7 @@ lceda-forge verify --dir ./project --out ./dist
 
 ## 3. 功能全景
 
-### 3.1 二十项设计校验（`check`）
+### 3.1 二十一项设计校验（`check`）
 
 | 检查项 | 查什么 | 手段 |
 |---|---|---|
@@ -79,6 +79,7 @@ lceda-forge verify --dir ./project --out ./dist
 | **via-dfm** | 过孔钻孔直径 / 环宽 / 非金属化安装孔 | `.epcb2` 的 VIA / PAD 记录 |
 | **courtyard** | 元件封装本体重叠（COMPONENT→DEVICE→FOOTPRINT 链路） | 坐标变换 + 两两求交 |
 | **connectivity** | **焊盘级物理连通性**（补 DRC 盲区：DRC 只比对网表，不查焊盘是否真连上铜） | 并查集 + 铺铜多边形 + 线段求交 |
+| **clearance** | **安全间距**（官方 wiki 阈值：线宽 4mil 极限 / 免费打样过孔 >11.8mil / 非标钻头 / 铺铜到板框 / 20H 内缩） | Gerber 光圈 + VIA/POUR 记录 |
 
 ### 3.2 三档官方连接（自动择优 + 失败转移）
 
@@ -238,6 +239,22 @@ lceda-forge check --dir ./delivery --html report.html
 
 ---
 
+### 3.12 官方工艺阈值（`clearance` 的依据）
+
+来源：[嘉立创 wiki「PCB设计中的安全间距」](https://wiki.lceda.cn/zh-hans/design-production/pcb-design/knowledge-point/safety-spacing.html)（2026-12 核对）
+
+| 项 | 官方原文 | 代码常量 | 真实板实测 |
+|---|---|---|---|
+| 最小线宽线距 | 「最小线宽线距为 4mil 或 3.5mil」 | `WIKI.minTraceMil = 4` | 7.99mil ✔ |
+| 设计建议 | 「不应挑战工艺极限，通常 ≤6mil」 | `WIKI.adviseTraceMil = 6` | 7.99mil ✔ |
+| 免费打样过孔 | 「免费打样过孔应大于 11.8/17.7mil」 | `WIKI.freeSampleViaHoleMil = 11.8` | 12mil ✔ |
+| 标准钻头 | 「8/16、10/20、12/24、11.8/19.7、13.8/27.6、23.6/39.4mil」 | `WIKI.standardViaHolesMil` | 12mil（标准） |
+| 20H 规则 | 「内缩 1mm，或必须 ≥20mil，优先 40mil」 | `WIKI.pullback20HMmil = 20` | 12mil（info） |
+
+**两处实测纠正**：
+- **误报已修**：铺铜多边形是**设计区域**，实际铜皮会按安全间距规则再内缩；真实量产板（DRC 全绿）的 POUR 本身就画在 12mil 内缩处 → 改为 `<3mil` 才 FAIL，3~20mil 只给 info
+- **漏报已修**：`via-dfm` 原用 0.2mm（7.87mil）作孔径下限，比官方免费打样下限 11.8mil 更宽松 → 收紧到 0.2997mm；真实板 12mil，收紧后零误报
+
 ## 4. 目标验收表
 
 | # | 目标 | 状态 |
@@ -247,14 +264,14 @@ lceda-forge check --dir ./delivery --html report.html
 | A3 | 零运行时依赖（Node 内置模块；含自研 xlsx 读取与 ZIP 展开） | ✅ |
 | A4 | 纯文件检查可进 CI（不需要装 EDA） | ✅ |
 | A5 | 每条结论可追溯到文件/坐标/位号 | ✅ |
-| A6 | 二十项校验覆盖设计→制造全链路 | ✅ |
+| A6 | 二十一项校验覆盖设计→制造全链路 | ✅ |
 | A7 | 自动修复 + 修复后复检（闭环验证） | ✅ |
 | A8 | 一条龙流水线给出可提交性判定 | ✅ |
 | A9 | 电路生成（IR → 布局 → 官方 API 代码） | ✅ |
 | A10 | 交付包五层对比 + 风险分级 | ✅ |
 | A11 | 成本估算（物料/板费/贴片，按 MPN 细化） | ✅ |
 | A12 | 四种报告格式（JSON/Markdown/JUnit/HTML） | ✅ |
-| A13 | 219 个测试断言（28 个测试案例），CI 三版本矩阵全绿 | ✅ |
+| A13 | 234 个测试断言（29 个测试案例），CI 三版本矩阵全绿 | ✅ |
 | A14 | 真实交付包验证（3 个样本，命中 8 类真实缺陷） | ✅ |
 
 ---
@@ -262,7 +279,7 @@ lceda-forge check --dir ./delivery --html report.html
 ## 5. 测试
 
 ```bash
-node --test        # 219 个断言，28 个测试案例
+node --test        # 234 个断言，29 个测试案例
 npm run check      # 语法 + 链接检查
 npm run demo       # 演示模式（不需要装 EDA）
 ```
@@ -297,6 +314,7 @@ npm run demo       # 演示模式（不需要装 EDA）
 | **Case 26 · 交付对比** | `test/case-26-diff.test.mjs` | 文件差异 / 钻孔增删 / 板信息变化 / 网表新增 / 换料vs换编号 / 风险评估 / 相同无风险 / 文本渲染 / 优雅降级 | 9 |
 | **Case 27 · 成本估算** | `test/case-27-cost.test.mjs` | 位号分类 / MPN 细化 / 区间收窄 / DNP 跳过 / 单价覆盖 / 面积层数 / 沉金 / 缺尺寸 / 焊点计费 / 扩展库 / 元件数估算 / 完整估算 / 无 BOM / 渲染 / 价格表 | 14 |
 | **Case 28 · HTML 报告** | `test/case-28-html.test.mjs` | 转义 / 完整文档 / 单文件无外链 / 统计卡 / 结论着色 / findings 着色 / XSS 防护 / 截断 / 流水线 / 不可提交 | 10 |
+| **Case 29 · 安全间距** | `test/case-29-clearance.test.mjs` | wiki 阈值表 / 线宽低于极限 / 极限区 warn / 达标 / 过孔低于免费打样下限 / 标准 12mil / 非标钻头 / 达标非标 / 铺铜贴边 / **12mil 不误报（回归）** / 20H info / 20H 达标 / 空目录 / 阈值覆盖 / 证据完整 | 15 |
 
 > **真实项目验证报告**（3 个真实样本，命中 8 类真实缺陷）：
 > [docs/VALIDATION.md](docs/VALIDATION.md)
