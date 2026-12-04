@@ -373,7 +373,7 @@ lceda-forge/
 │   ├── cart.js             立创购物车 CSV
 │   ├── order.js            下单链接
 │   └── demo.js             演示模式连接器
-├── test/                   45 个测试案例（495 断言）
+├── test/                   45 个测试案例（515 断言）
 ├── test-fixtures/          夹具（含真实 xlsx）
 ├── examples/               电路描述示例
 ├── docs/                   SUBMISSION（赛事提交报告）/ VALIDATION / KNOWN-LIMITS / COMPATIBILITY / WIKI-INDEX / VIDEO-SCRIPT

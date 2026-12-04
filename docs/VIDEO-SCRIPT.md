@@ -10,7 +10,7 @@
 ```bash
 git clone https://github.com/WindyPro-rourou/lceda-forge.git
 cd lceda-forge
-node --test                                   # 确认 495 断言全绿
+node --test                                   # 确认 515 断言全绿
 node src/cli.js check --demo                  # 预跑一遍
 ```
 

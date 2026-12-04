@@ -52,7 +52,13 @@ const PKGS = [
   },
 ]
 
-/** 检查器在真实板上的结论快照：必须 PASS 的（零误报证据）。 */
+/**
+ * 检查器在真实板上的结论快照：必须 PASS 的（几何/规则类零误报证据）。
+ *
+ * 注：connectivity 不在此列 —— 第 5 轮评审修掉「结构性漏报」后，
+ * 样本 A 暴露了真实的 GND 断网（9 个焊盘不在实际铜皮内）。
+ * 旧实现用 POUR 设计区域判定 → 假 PASS。所以它是**真阳性**不是误报。
+ */
 const MUST_PASS = [
   'courtyard', 'clearance', 'silkscreen', 'island', 'three-w', 'stackup-quality',
   'stackup', 'format', 'dfm', 'via-dfm', 'erc', 'drill-count', 'deliverable', 'bom-file',
@@ -88,7 +94,7 @@ for (const pkg of PKGS) {
     assert.deepEqual(skipped, [...pkg.skipIds].sort(),
       `${pkg.label}: 跳过项漂移（检查器可能退化成永远 skip）\n  实际: ${skipped.join(', ')}\n  期望: ${pkg.skipIds.join(', ')}`)
 
-    // 4) 关键检查器必须 PASS（零误报）
+    // 4) 关键检查器必须 PASS（几何/规则类零误报）
     for (const id of MUST_PASS) {
       const r = byId.get(id)
       if (r === undefined) continue // 该包没有这个检查器
