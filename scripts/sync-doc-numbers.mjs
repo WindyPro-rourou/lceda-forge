@@ -1,5 +1,5 @@
 // 自动同步所有文档里的规模数字（避免手写漂移 —— 评审指出这是最普遍的问题）
-import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 
 const ROOT = 'F:/lceda-forge'
@@ -137,10 +137,14 @@ console.log(`\n更新了 ${changed} 份文档`)
       const block = [
         '  lceda-forge · 流水线',
         '  ────────────────────────────────────────────────────────',
-        ...pl.stages.map((s) => `  ${ok(s.mark)} ${String(s.stage).padEnd(16)} ${s.summary}`),
+        ...pl.stages.map((s) => `  ${ok(s.mark)} ${String(s.stage).padEnd(14)} ${s.summary}`),
         '  ────────────────────────────────────────────────────────',
         `  结论：${pl.verdict} ${String(pl.verdict).includes('暂不可提交') ? '✘' : '✔'}`,
-        ...(pl.reason ? [`  原因：${pl.reason}`] : []),
+        // **评审（第 11 轮）**：真实 CLI 输出有「原因」行（阻断项未清零时），
+        // 而 evidence 的 pipeline 缺 reason 字段 → 这里从 blocking 列表重建。
+        ...(Array.isArray(pl.blocking) && pl.blocking.length > 0
+          ? [`  原因：还有 ${pl.blocking.length} 个阻断项未清零：${pl.blocking.join(', ')}`]
+          : []),
       ].join('\n')
       let s = readFileSync(subPath, 'utf8')
       const before = s
@@ -150,6 +154,33 @@ console.log(`\n更新了 ${changed} 份文档`)
         writeFileSync(subPath, s, 'utf8')
         console.log('  ✔ docs/SUBMISSION.md（§6 流水线终端输出）')
       }
+    }
+  }
+}
+
+// ── SUBMISSION.md §11 文档清单大小的自愈 ──
+//
+// **评审（第 11 轮）**：`gen-submission.mjs` 从 evidence 读文档大小写进 §11，
+// 但 evidence 的采集时机与文件实际大小不同步（写文档 → 采集 → 又写文档），
+// 会写出比实际偏大的值（实测 README 32.9KB vs gen 写 34.4KB）。
+// → 这里每次 sync 都用**当前磁盘上的真实大小**覆盖。
+{
+  const subPath = `${ROOT}/docs/SUBMISSION.md`
+  if (existsSync(subPath)) {
+    const docs = ['README.md', 'skill/SKILL.md', 'docs/VALIDATION.md', 'docs/KNOWN-LIMITS.md', 'docs/WIKI-INDEX.md', 'docs/VIDEO-SCRIPT.md', 'docs/COMPATIBILITY.md']
+    let s = readFileSync(subPath, 'utf8')
+    const before = s
+    for (const d of docs) {
+      const fp = `${ROOT}/${d}`
+      if (!existsSync(fp)) continue
+      const kb = (statSync(fp).size / 1024).toFixed(1)
+      // 匹配 `| \`docs/X.md\` | N.NKB |`
+      const re = new RegExp(`(\\|\\s*\`${d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\`\\s*\\|\\s*)[\\d.]+KB(\\s*\\|)`)
+      s = s.replace(re, `$1${kb}KB$2`)
+    }
+    if (s !== before) {
+      writeFileSync(subPath, s, 'utf8')
+      console.log('  ✔ docs/SUBMISSION.md（§11 文档清单大小）')
     }
   }
 }

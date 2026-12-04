@@ -405,7 +405,7 @@
       {
         "mark": "✘",
         "stage": "修复后复检",
-        "summary": "复检 8 项：通过 7 · 失败 1（version 需人工确认保留哪份）"
+        "summary": "复检 8 项：通过 7 · 失败 1（connectivity 未清零）"
       },
       {
         "mark": "–",
@@ -422,6 +422,10 @@
         "stage": "生成下单链接",
         "summary": "离线/无连接，跳过"
       }
+    ],
+    "reason": "还有 1 个阻断项未清零：connectivity",
+    "blocking": [
+      "connectivity"
     ]
   },
   "fix": {
@@ -498,7 +502,7 @@
   "size": {
     "src": {
       "files": 55,
-      "bytes": 424538
+      "bytes": 425021
     },
     "test": {
       "files": 45,

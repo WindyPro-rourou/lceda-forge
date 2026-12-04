@@ -181,7 +181,7 @@ delivery/
 
 ## 9. 参考
 
-- 真实项目验证报告（8 类真实缺陷）：`docs/VALIDATION.md`
+- 真实项目验证报告（7 类真实缺陷）：`docs/VALIDATION.md`
 - 已知限制详表：`docs/KNOWN-LIMITS.md`
 - 官方 wiki 索引：`docs/WIKI-INDEX.md`
 - 兼容性：`docs/COMPATIBILITY.md`
@@ -190,5 +190,5 @@ delivery/
 
 - **25 项校验**（其中 20 项纯文件、不需要连接 EDA）
 - **517 个测试断言 / 45 个测试案例**
-- **3 个真实交付包验证**，命中 **8 类真实缺陷**
+- **3 个真实交付包验证**，命中 **7 类真实缺陷**
 - 14 个 CLI 命令

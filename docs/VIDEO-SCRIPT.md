@@ -3,14 +3,14 @@
 > 目标：让评委在 4 分钟内看懂「这是什么 / 解决什么真问题 / 怎么用 / 怎么复现」。
 > 录制方式：OBS / Windows 录屏，1080p，命令窗口字号 ≥18pt。
 > **视频简介必须包含**：`#嘉立创EDA AI生态热身赛`
-> 建议简介文案：`lceda-forge —— 嘉立创 EDA 工程锻造厂：检查→修复→生成→导出→成本→下单 一条龙。25 项校验 / 517 个断言 / 8 类真实缺陷命中。 #嘉立创EDA AI生态热身赛`
+> 建议简介文案：`lceda-forge —— 嘉立创 EDA 工程锻造厂：检查→修复→生成→导出→成本→下单 一条龙。25 项校验 / 517 个断言 / 7 类真实缺陷命中。 #嘉立创EDA AI生态热身赛`
 
 ## 拍摄前准备（5 分钟）
 
 ```bash
 git clone https://github.com/WindyPro-rourou/lceda-forge.git
 cd lceda-forge
-node --test                                   # 确认 515 断言全绿
+node --test                                   # 确认 516 断言全绿
 node src/cli.js check --demo                  # 预跑一遍
 ```
 
@@ -155,7 +155,7 @@ node --test
 > 提交前用 `npm run sync:docs` 同步文档数字，或直接念屏幕上的实际数字。
 
 **旁白**：
-> 「517 个断言、45 个测试案例、3 个真实交付包验证、8 类真实缺陷命中。
+> 「517 个断言、45 个测试案例、3 个真实交付包验证、7 类真实缺陷命中。
 > 全部代码开源，MIT 许可，欢迎复现。」
 
 **字幕**：`#嘉立创EDA AI生态热身赛`
@@ -177,4 +177,4 @@ node --test
 ode src/cli.js list` —— 展示 25 项检查清单
 - 
 ode src/cli.js doctor` —— 展示三档自动连接
-- 打开 `docs/VALIDATION.md` —— 8 类真实缺陷对照表
+- 打开 `docs/VALIDATION.md` —— 7 类真实缺陷对照表

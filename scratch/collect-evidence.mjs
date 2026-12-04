@@ -64,11 +64,15 @@ for (const [label, name] of PKGS) {
   const dir = 'F:/GPT-goal/WORDO_4L_LOWCOST_FINAL_20261122'
   const txt = run(['src/cli.js', 'pipeline', '--offline', '--dir', dir, '--out', join(ROOT, 'research/submit-pipeline'), '--sets', '5'])
   const verdict = /结论：(可以提交制造|暂不可提交)/.exec(txt)?.[1] ?? '?'
+  // **评审（第 11 轮）**：sync-doc-numbers 需要 blocking 来生成 §6 的「原因」行，
+  // 而 evidence 原先只有 verdict + stages → 原因行永远生成不出来。
+  const reason = /原因：(.+)/.exec(txt)?.[1]?.trim() ?? ''
+  const blocking = /原因：还有 \d+ 个阻断项未清零：(.+)/.exec(txt)?.[1]?.split(/,\s*/).map((x) => x.trim()) ?? []
   const stages = txt.split('\n').filter((l) => /^\s+[✔✘–]\s/.test(l)).map((l) => {
     const m = /^\s+([✔✘–])\s+(.+?)\s{2,}(.*)$/.exec(l)
     return m ? { mark: m[1], stage: m[2].trim(), summary: m[3].trim() } : null
   }).filter(Boolean)
-  out.pipeline = { verdict, stages }
+  out.pipeline = { verdict, stages, reason, blocking }
 }
 
 // 6) fix 闭环

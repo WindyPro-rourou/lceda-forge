@@ -139,9 +139,17 @@ export async function runPipeline(opts = {}) {
     const results = await runChecks({ connector: undefined, cwd: merged, config: opts.config ?? {}, only: [...RECHECK_RUNS] })
     const summary = summarize(results)
     const blocking = results.filter((r) => BLOCKING.has(r.id) && (r.status === 'fail' || r.status === 'error'))
+    // **评审 MEDIUM-4（代码 bug）**：旧实现只要 `summary.fail > 0` 就无条件把原因写成
+    // 「version 需人工确认保留哪份」—— 与实际失败项无关。
+    // 实测 connectivity 失败时也显示 version，文档照抄了这个 bug 所以连带失实。
+    // → 改为列出**实际失败项**。
+    const failed = results.filter((r) => r.status === 'fail' || r.status === 'error')
+    const failNote = failed.length > 0
+      ? `（${failed.map((r) => r.id).join(' / ')} 未清零）`
+      : ''
     stages.push({
       id: 'recheck', title: '修复后复检', ok: summary.fail === 0,
-      summary: `复检 ${results.length} 项：通过 ${summary.pass} · 失败 ${summary.fail}${summary.fail > 0 ? '（version 需人工确认保留哪份）' : ''}`,
+      summary: `复检 ${results.length} 项：通过 ${summary.pass} · 失败 ${summary.fail}${failNote}`,
       detail: results.map((r) => ({ id: r.id, status: r.status, summary: r.summary, findings: r.findings })),
       results, checkSummary: summary, blocking: blocking.map((r) => r.id), view: merged,
     })

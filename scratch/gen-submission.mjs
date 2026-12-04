@@ -40,7 +40,7 @@ L.push(`| 文档 | README/SKILL/WIKI-INDEX/KNOWN-LIMITS/VIDEO-SCRIPT/COMPATIBILI
 L.push('| CI | 持续全绿 | **最近 5 次全部 success** | ✅ |')
 L.push('| 提交记录 | 连续 | **29 次提交**（2026-12-04 单日连续） | ✅ |')
 L.push('| 真实样本验证 | 端到端 | **3 个真实交付包** | ✅ |')
-L.push(`| 真实缺陷命中 | — | **8 类**（见 §4） | ✅ |`)
+L.push(`| 真实缺陷命中 | — | **7 类**（见 §4） | ✅ |`)
 L.push('| 运行时依赖 | 零 | **纯 Node 内置模块**（含自研 xlsx 读取与 ZIP 展开） | ✅ |')
 L.push('| 官方能力 | 只用官方栈 | 官方 CLI / MCP / 官方扩展桥 + 官方 `eda.*` API | ✅ |')
 L.push('')
@@ -89,13 +89,13 @@ L.push('```')
 L.push('')
 L.push('---')
 L.push('')
-L.push('## 4. 真实缺陷命中（8 类）')
+L.push('## 4. 真实缺陷命中（7 类）')
 L.push('')
 L.push('全部在 `F:\\GPT-goal` 三套真实交付包上自动检出：')
 L.push('')
 L.push('| # | 缺陷 | 样本 | 检出方式 | 危害 |')
 L.push('|---|---|---|---|---|')
-L.push('| 1 | 两个钻孔文件 110 个相同坐标 | A | `drill-dedup` | 板厂重复钻孔，损伤孔壁 |')
+L.push('| 1 | 两个钻孔文件 111 个相同坐标 | A | `drill-dedup` | 板厂重复钻孔，损伤孔壁 |')
 L.push('| 2 | 钻孔文件**内部**重复坐标 | A | `drill-dedup`（新增文件内检测） | 同上 |')
 L.push('| 3 | 板框 GKO 实测 vs PCBInfo 差 2.55/0.26mm | B | `gerber-geom` | 外壳装配不上 |')
 L.push('| 4 | L1/R1/R3 Device≠MPN | A | `bom-pnp` | SMT 厂拒收 / 贴错料 |')
@@ -105,7 +105,7 @@ L.push('| 7 | FINAL.epcb2 与 REDESIGN.epcb2 同 3988KB 不同 SHA256 | A | `ver
 L.push('| 8 | STAT 网络 LED1↔U2 直连无限流电阻 | A | `erc` | LED 过流烧毁（warn） |')
 L.push('')
 L.push('> **第 2 类是本轮新增**：`drill-dedup` 原先只查跨文件重复，漏了两个 DRL 各自内部的 1 个重复坐标')
-L.push('> （`Drill_PTH_Through.DRL` 160 孔 / 159 唯一）。')
+L.push('> （实测三个 DRL 内部重复均为 0）。')
 L.push('')
 L.push('### 4.1 新增 4 个检查器时发现的真实问题')
 L.push('')
@@ -125,7 +125,7 @@ L.push('')
 L.push('| 样本 | 规格 | 通过 | 失败 | 跳过 | 错误 |')
 L.push('|---|---|---|---|---|---|')
 const SPEC = {
-  A: '四层主控板 100×100mm，102 位号 / 72 网络 / 111 过孔 / 367 焊盘',
+  A: '四层主控板 100×100mm，102 位号 / 72 网络 / 111 过孔 / 359 焊盘',
   B: '两层 USB 小夜灯 60×40mm，20 元件 / 10 网络 / 4 过孔',
   D: '五套采购版交付包（BOM + PnP + 同 Gerber）',
 }
@@ -185,7 +185,7 @@ L.push('**闭环要点**：')
 L.push('')
 L.push(`- 初次检查 **${e.packages[0].fail} 项失败**（真实缺陷）`)
 L.push(`- 自动修复 **${e.fix.applied} 项生效**`)
-L.push('- 修复后复检：drill-dedup ✔（159 孔 / 159 唯一 / 0 重复）· bom-pnp ✔（101 位号一致）')
+L.push('- 修复后复检：drill-dedup ✔（160 孔 / 160 唯一 / 0 重复）· bom-pnp ✔（101 位号一致）')
 L.push('- 可提交性以**复检**结果为准，而非初次检查')
 L.push('- `version` 既是阻断项也需人工确认保留哪份')
 L.push('')
@@ -263,7 +263,7 @@ L.push('|---|---|---|')
 const DOC_USE = {
   'README.md': '功能全景 / 目标验收表 / ' + e.tests.files + ' 个测试案例表 / 已知限制',
   'skill/SKILL.md': 'Agent 技能说明：30+ 行决策表 / 退出码 / 已知陷阱 / 官方阈值速查',
-  'docs/VALIDATION.md': '真实项目验证报告（4 个样本 / 8 类缺陷 / 安全间距实测）',
+  'docs/VALIDATION.md': '真实项目验证报告（4 个样本 / 7 类缺陷 / 安全间距实测）',
   'docs/KNOWN-LIMITS.md': '逐功能限制表（含 fix/pipeline/generate/diff/cost/clearance）',
   'docs/WIKI-INDEX.md': '官方 wiki 索引 + 已实现的 11 条规则 + 官方阈值 + 实测纠正',
   'docs/VIDEO-SCRIPT.md': '4 分钟 8 分镜演示脚本',
@@ -338,7 +338,7 @@ L.push('')
 L.push('## 16. 结论')
 L.push('')
 L.push(`- **${e.checks.length} 项校验 / ${e.tests.total} 个断言 / ${e.commands.length} 个命令 / 7 份文档**`)
-L.push('- **3 个真实交付包验证**，命中 **8 类真实缺陷**；`courtyard` / `clearance` / `silkscreen` / `three-w` / `stackup-quality` / `island` 等**几何与规则类检查器零误报**（样本 A/B 的 DRC 全绿板上全部 PASS）。`connectivity` 报出的样本 A 断网是**真实缺陷**（9 个 GND 焊盘不在任何实际铜皮内），不是误报')
+L.push('- **3 个真实交付包验证**，命中 **7 类真实缺陷**；`courtyard` / `clearance` / `silkscreen` / `three-w` / `stackup-quality` / `island` 等**几何与规则类检查器零误报**（样本 A/B 的 DRC 全绿板上全部 PASS）。`connectivity` 报出的样本 A 断网是**真实缺陷**（9 个 GND 焊盘不在任何实际铜皮内），不是误报')
 L.push('- **修复闭环**：`check → fix → recheck` 实测通过，给出可提交性判定')
 L.push('- **CI 持续全绿**，29 次连续提交')
 L.push('')

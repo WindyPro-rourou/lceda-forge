@@ -345,7 +345,7 @@ npm run demo       # 演示模式（不需要装 EDA）
 | **Case 40 · 评审驱动的高危修复回归** | `test/case-40-review-high.test.mjs` | 大数组不爆栈 / NaN 光圈过滤 / trackRuleOf null 契约 / 三线宽 null 拒绝 / 铜层正则一致 / GND 正则无 \b / 高速后缀 / isTestNet / 电阻正则 | 18 |
 | **Case 41 · xlsx 解析健壮性 + CRLF + 假 PASS** | `test/case-41-xlsx-format.test.mjs` | 自闭合 <c/> 不吞后格 / 立创编号不丢列 / colToIndex 上限 / 超限列不耗内存 / CRLF 检出 / LF 不误报 / BOM 缺 MPN 列 skip | 14 |
 | **Case 42 · 网表格式双支持** | `test/case-42-netlist-formats.test.mjs` | parseNetlistAuto 识别 JSON 与 Protel2 / 垃圾输入 unknown / 两种格式网络名一致 / JSON 网表能对账 / 0 网络 → skip 不假 PASS / 空引脚记录 | 12 |
-| **Case 43 · epcb2 分隔符 + 矩形铺铜** | `test/case-43-epcb2-separator.test.mjs` | id 含 }|| 不丢记录 / body 含 }|| / 转义引号 / findSeparator 跳字符串内 / R 矩形语义（y 是底边）/ C 圆离散 / L 不回归 | 16 |
+| **Case 43 · epcb2 分隔符 + 矩形铺铜** | `test/case-43-epcb2-separator.test.mjs` | id 含 }‖ 不丢记录 / body 含 }‖ / 转义引号 / findSeparator 跳字符串内 / R 矩形语义（y 是底边）/ C 圆离散 / L 不回归 | 16 |
 | **Case 44 · 第 5 轮评审的 CRITICAL 回归** | `test/case-44-review-round5.test.mjs` | 大焊盘 ≥164mil 不漏判 / POUR 设计区域不参与 union / T 型连接 / 顺序无关 / 长斜线压焊盘 / island quant / version 恢复 error / fixVersion 精确字节 / bom-pnp 全空 skip | 16 |
 | **Case 45 · 第 6 轮评审的 5 项必修** | `test/case-45-review-round6.test.mjs` | C6 bom 规则 12 用例 api/file 一致 / judgeBomRow 共享 / polyBBox R-aware / R 语义（y 底边）/ C 圆 / normalizeSheetPath 三种 Target / unescapeXml | 20 |
 
@@ -389,7 +389,7 @@ lceda-forge/
 │   ├── cart.js             立创购物车 CSV
 │   ├── order.js            下单链接
 │   └── demo.js             演示模式连接器
-├── test/                   45 个测试案例（517 断言）
+├── test/                   45 个测试案例（516 断言）
 ├── test-fixtures/          夹具（含真实 xlsx）
 ├── examples/               电路描述示例
 ├── docs/                   SUBMISSION（赛事提交报告）/ VALIDATION / KNOWN-LIMITS / COMPATIBILITY / WIKI-INDEX / VIDEO-SCRIPT
