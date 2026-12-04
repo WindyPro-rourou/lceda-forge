@@ -289,7 +289,7 @@ lceda-forge check --dir ./delivery --html report.html
 | A11 | 成本估算（物料/板费/贴片，按 MPN 细化） | ✅ |
 | A12 | 四种报告格式（JSON/Markdown/JUnit/HTML） | ✅ |
 | A13 | 517 个测试断言（45 个测试案例），CI 三版本矩阵全绿 | ✅ |
-| A14 | 真实交付包验证（3 个样本，命中 8 类真实缺陷） | ✅ |
+| A14 | 真实交付包验证（3 个样本，命中 7 类真实缺陷） | ✅ |
 
 ---
 
@@ -305,13 +305,13 @@ npm run demo       # 演示模式（不需要装 EDA）
 |---|---|---|---|
 | **Case 01 · DRC 0 门禁** | `test/case-01-drc.test.mjs` | DRC 0 违规 → pass / DRC 有违规 → fail 并给出明细 / DRC 调用失败 → error | 3 |
 | **Case 02 · 原理图 ↔ PCB 网表一致性** | `test/case-02-netlist.test.mjs` | 解析 JLCEDA 网表 → 网络名集合 / 两边一致 → pass / 原理图有、PCB 没有 → fail 并点名缺失网络 / PCB 多出网络 → fail / 没有 PCB → skip | 5 |
-| **Case 03 · BOM 可采购性（立创编号）** | `test/case-03-bom.test.mjs` | 全部有立创编号 → pass / 某行缺立创编号 → fail 并点名位号 / 立创编号格式不对 → fail / 缺「立创编号」列 → fail 且提示表头 / 数量为 0 / 空 → fail / 逗号分隔也能解析 | 6 |
+| **Case 03 · BOM 可采购性（立创编号）** | `test/case-03-bom.test.mjs` | 全部有立创编号 → pass / 某行缺立创编号 → fail 并点名位号 / 立创编号格式不对 → fail / 缺「立创编号」列 → fail 且提示表头 / 数量为 0 / 空 → fail / 逗号分隔也能解析 | 9 |
 | **Case 04 · 叠层与板框尺寸（纯文件解析，不需要打开 EDA）** | `test/case-04-stackup.test.mjs` | 解析 .epcb2 → 层数/板框尺寸正确 / 期望尺寸 96.5×49.5mm / 期望尺寸不符 → fail / 没有 pcb/ 目录 → skip / 缺板框 → fail 并明确说「没有 layerId=11 的 POLY」 | 5 |
 | **Case 05 · CLI 端到端（真实子进程，验证退出码 / 报告产物）** | `test/case-05-cli-e2e.test.mjs` | check --demo → 退出码 0，输出全绿 / check --demo --scenario fail → 退出码 1 / --junit 与 --md 会真实落盘且内容可解析 / --json 输出可被机器解析 / doctor --demo → 0；list → 列出**全部**检查项 / 未知命令 → 退出码 2 | 6 |
 | **Case 06 · 制造交付检查（钻孔去重 + 交付包完整性）** | `test/case-06-delivery.test.mjs` | 解析 Excellon → 坐标与单位正确 / PTH 与 Via 坐标重叠 → fail 并给出重复数 / 文件内重复坐标 → fail / 两个钻孔文件互不重叠 → pass / 交付包四类齐全 → pass / 交付包缺 BOM/PnP/信息 → fail 且逐类点名 / 源工程目录 / coordSet/intersect 工具函数 | 8 |
 | **Case 07 · Gerber 板框尺寸 vs PCBInfo** | `test/case-07-gerber.test.mjs` | 解析 Gerber / 解析 PCBInfo Size / PCBInfo 用 mm 也能解析 / 板框与 PCBInfo 不一致 → fail / 一致 → pass / 没有 GKO → skip / 期望尺寸配置不符 → fail | 7 |
 | **Case 08 · DFM 可制造性（线宽 / 钻孔）** | `test/case-08-dfm.test.mjs` | 解析 Gerber 光圈 / 线宽 0.08mm + 钻孔 0.15mm → 双项 fail / 线宽 0.25mm + 钻孔 0.3mm → pass / 阈值可通过配置放宽/收紧 / 源工程目录 | 5 |
-| **Case 09 · 工程文件格式合法性** | `test/case-09-format.test.mjs` | 合法记录文件 → ok / 缺 DOCHEAD → 不合法并点名 / 行尾缺 | → 报行号 / 末行缺 `|` → 合法 / UTF-8 BOM → 报错 / 载荷不是 JSON → 报错 / 目录级检查 —— 好工程 pass / 坏工程 fail / 非文件夹工程 → skip | 8 |
+| **Case 09 · 工程文件格式合法性** | `test/case-09-format.test.mjs` | 合法记录文件 → ok / 缺 DOCHEAD → 不合法并点名 / 行尾缺 \| → 报行号 / 末行缺 `|` → 合法 / UTF-8 BOM → 报错 / 载荷不是 JSON → 报错 / 目录级检查 —— 好工程 pass / 坏工程 fail / 非文件夹工程 → skip | 8 |
 | **Case 10 · BOM → 立创购物车导入 CSV** | `test/case-10-cart.test.mjs` | 同 C 号合并 + ×套数 + DNP 跳过 / 生成的 CSV 只有两列且表头固定 / 缺立创编号列 → 明确报错 / 套数非法时回落为 1 / 文件级 cartFromBom 真实落盘 / 支持 xlsx 输入 | 6 |
 | **Case 11 · PCBInfo 解析 + 钻孔数量对账** | `test/case-11-pcbinfo.test.mjs` | 解析真实中文 PCBInfo / 兼容英文旧格式 Space : 3937 x 3937 mil / 孔数一致 → pass / 孔数不一致 → fail 并给出期望值 / 没有 PCBInfo → skip / 没有 DRL → skip | 6 |
 | **Case 12 · BOM ↔ PnP 器件名对账** | `test/case-12-bom-pnp.test.mjs` | 一致 → pass / 器件名不一致 → fail 并点名位号 / _C12345 后缀归一化 / 解析 PnP CSV 表头 / 缺 PnP → skip | 5 |
@@ -322,11 +322,11 @@ npm run demo       # 演示模式（不需要装 EDA）
 | **Case 17 · 零依赖 xlsx 读取** | `test/case-17-xlsx.test.mjs` | colToIndex 列字母换算 / parseSharedStrings 取 <si><t> 文本 / parseSheet 处理共享字符串 / 内联 / 数值 / 空格补齐 / 非 ZIP 输入 → 明确报错 / rowsToCsv 转义逗号与引号 / 读取真实形态 xlsx / readTable 统一 CSV 与 xlsx 输出形状 / ZIP… | 8 |
 | **Case 18 · JLCEDA JSON 网表 + 设计规则** | `test/case-18-jlceda-net.test.mjs` | parseJlcedaJson 从 pinInfoMap 重建网络 / 空网络引脚被收集 / 组件属性含立创编号与 JLCPCB Part Class / trackRuleOf 取 isDefault 的那组 / parseNetlistAuto 自动识别两种格式 / ERC 报告空网络引脚与单脚网络 / design-rule 读出声明规则 / 声… | 9 |
 | **Case 19 · 采购版 BOM 的列名兼容 + 组合立创编号 + 合计行** | `test/case-19-bom-columns.test.mjs` | 官方导出的 10 列表头 / 采购版表头 / 极简两列表头 / 厂商料号不会被误认成立创编号 / 组合立创编号解析 / isValidLcsc 接受单个与组合 / 合计行被跳过 | 7 |
-| **Case 20 · 过孔 DFM + 交付版本唯一性** | `test/case-20-via-version.test.mjs` | 12/24mil 过孔 → pass / 孔太小 / 环宽太小 / 非金属化安装孔 → info 提示核对间距 / 没有 .epcb2 → skip / 两个 .epcb2 同大小不同内容 → fail / 单个源文件 → pass / 空目录 → skip | 8 |
+| **Case 20 · 过孔 DFM + 交付版本唯一性** | `test/case-20-via-version.test.mjs` | 12/24mil 过孔 → pass / 孔太小 / 环宽太小 / 非金属化安装孔 → info 提示核对间距 / 没有 .epcb2 → skip / 两个 .epcb2 同大小不同内容 → fail / 单个源文件 → pass / 空目录 → skip | 10 |
 | **Case 21 · 元件本体重叠（courtyard）** | `test/case-21-courtyard.test.mjs` | 两个元件相距很远 → pass / 两个元件本体重叠 → fail 并给出面积 / 不同层不算重叠 / 没有本体轮廓时退化为焊盘包围盒 → warn 不 fail / 没有 .epcb2 → skip / toBoard 旋转 90° / 底层先 y=-y 再旋转 / overlapOf 只在真正相交时返回重叠量 / footprintBodies /… | 9 |
-| **Case 22 · 物理连通性（焊盘级并查集）** | `test/case-22-connectivity.test.mjs` | 走线把两个焊盘连起来 → pass / 走线缺失 → 同一网络两个焊盘不连通 → fail / 铺铜把焊盘连起来 → pass / 空网络焊盘 → warn / 位号从 ATTR 记录解析 / 网络名取自 body.padNet / pointInPolygon 射线法 / polygonOf 处理 POUR 的嵌套 path / 没有 .epcb2 … | 10 |
+| **Case 22 · 物理连通性（焊盘级并查集）** | `test/case-22-connectivity.test.mjs` | 走线把两个焊盘连起来 → pass / 走线缺失 → 同一网络两个焊盘不连通 → fail / 铺铜把焊盘连起来 → pass / 空网络焊盘 → warn / 位号从 ATTR 记录解析 / 网络名取自 body.padNet / pointInPolygon 射线法 / polygonOf 处理 POUR 的嵌套 path / 没有 .epcb2 … | 11 |
 | **Case 23 · 自动修复（fix）** | `test/case-23-fix.test.mjs` | 跨文件 + 文件内重复 → 合并后零重复 / dry-run 不落盘 / 无重复时不动手 / renderExcellon 产出的文件能被自己的解析器读回 / PnP Device 与 BOM 不一致 → 以 BOM 为准改写 / 修好的 PnP 能过检查 / 一致时不动手 / 同大小源文件 → 归档重复的那份 / runFixes 汇总 + only… | 10 |
-| **Case 24 · 流水线编排（check → fix → recheck → cart）** | `test/case-24-pipeline.test.mjs` | 有问题 → 修复 → 复检通过 → 判定可提交 / 干净工程 → 无需修复、判定可提交 / 离线时 api 类检查自动 skip / skip 跳过阶段 / cart 阶段生成购物车 CSV / 报告 Markdown 含结论与阶段表 / STAGES / BLOCKING / MANUAL_REVIEW 定义完整 | 7 |
+| **Case 24 · 流水线编排（check → fix → recheck → cart）** | `test/case-24-pipeline.test.mjs` | 有问题 → 修复 → 复检通过 → 判定可提交 / 干净工程 → 无需修复、判定可提交 / 离线时 api 类检查自动 skip / skip 跳过阶段 / cart 阶段生成购物车 CSV / 报告 Markdown 含结论与阶段表 / STAGES / BLOCKING / MANUAL_REVIEW 定义完整 | 9 |
 | **Case 25 · 电路生成（IR → 布局 → 官方 API 代码）** | `test/case-25-generate.test.mjs` | normalizeCircuit 由 pins 反推 nets / 位号重复 → 报错 / 缺库名 → 报错 / 空电路 → 报错 / validateCircuit 抓出引用不存在的引脚 / validateCircuit 提示电源/地未标 flag / validateCircuit 提示单引脚网络 / placeCircuit 不重叠且在图框内 … | 20 |
 | **Case 26 · 交付包对比（diff）** | `test/case-26-diff.test.mjs` | diffFiles 分出相同/变化/独有 / diffDrill 报出新增孔 / diffPcbInfo 报出尺寸与层数变化 / diffNetlist 报出新增网络 / diffBom 区分「换料」与「仅换立创编号」 / diffPackages 给出风险评估 / 完全相同的两个目录 → 无风险 / renderDiffText 输出可读 / 缺 P… | 9 |
 | **Case 27 · 成本估算** | `test/case-27-cost.test.mjs` | categoryOf 按位号分类 / refineByMpn 识别 MCU / 电源 IC / Type-C / MPN 细化后区间比类别粗估更准 / estimateBom 跳过 DNP 并按套数放大 / priceOverrides 覆盖单价 / estimateBoard 按面积与层数 / estimateBoard 沉金更贵 / estimat… | 14 |
@@ -334,16 +334,22 @@ npm run demo       # 演示模式（不需要装 EDA）
 | **Case 29 · 安全间距（clearance）** | `test/case-29-clearance.test.mjs` | 官方 wiki 阈值表完整 / 线宽低于 4mil 极限 → fail / 线宽在 4~6mil 极限区 → warn 不阻断 / 线宽 ≥6mil → pass 无提示 / 过孔孔径低于免费打样下限 11.8mil → fail / 标准 12/24mil 过孔 → pass / 非标钻头尺寸 → warn / 达标但非标的孔径 / 铺铜贴板框 / … | 15 |
 | **Case 30 · 丝印可读性（silkscreen）** | `test/case-30-silkscreen.test.mjs` | 层 ID 常量与实测一致 / textBox 按 origin + fontSize 估算包围盒 / textBox 处理旋转 180° / textBox 处理多行文本 / 位号齐全、字号正常 → pass / 位号缺失 → fail / 字号过小 → warn；极小 → fail / 位号层与元件层不匹配 → fail / 底层元件 + 底层丝印 … | 15 |
 | **Case 31 · 孤铜检测（铺铜连通分量）** | `test/case-31-island.test.mjs` | 阈值与常量 / parsePourFills 单位转 mil / parseRing 去重首尾重复点 / parseRing 正确处理 ARC / parseRing 正确处理多 ring / 细长碎片边界判为退化 / copperComponents 按共享顶点合并 / 不共享顶点的三角形是独立分量 / 大铜皮 → pass / 极小孤铜 → war… | 20 |
-| **Case 32 · 3W 规则（高速信号串扰）** | `test/case-32-three-w.test.mjs` | 阈值与官方一致 / isHighSpeed 识别官方列举的高速信号 / isHighSpeed 排除电源与普通信号 / isDifferentialPair 识别差分对 / isDifferentialPair 排除非差分对 / 中心距 ≥3W → pass / 中心距 <3W → warn / 官方示例验证 —— 5mil 线宽对应 15mil 中心… | 19 |
+| **Case 32 · 3W 规则（高速信号串扰）** | `test/case-32-three-w.test.mjs` | 阈值与官方一致 / isHighSpeed 识别官方列举的高速信号 / isHighSpeed 排除电源与普通信号 / isDifferentialPair 识别差分对 / isDifferentialPair 排除非差分对 / 中心距 ≥3W → pass / 中心距 <3W → warn / 官方示例验证 —— 5mil 线宽对应 15mil 中心… | 21 |
 | **Case 33 · 叠层质量（参考平面 / 信号层相邻）** | `test/case-33-stackup-quality.test.mjs` | 官方方案表完整 / classifyLayer 识别纯信号层 / classifyLayer 识别带参考铺铜的信号层 / classifyLayer 识别纯地平面 / classifyLayer 识别纯电源平面 / classifyLayer 识别空层 / matchPlan 匹配官方方案 / matchPlan 部分匹配给相似度 / matchPla… | 17 |
-| **Case 34 · 鲁棒性（fuzz / 边界输入）** | `test/case-34-robustness.test.mjs` | 空目录不崩溃 / 空 .epcb2 文件不崩溃 / 只有空行 / 空白字符 / 截断的 JSON 行 / 非法 JSON body / 缺少分隔符 / 坐标为 NaN / Infinity / 坐标为 null / undefined / 数组为空 / 类型错误 / 负数 / 零 / 超大坐标 / 畸形 Gerber / Excellon / PCBInfo | 24 |
+| **Case 34 · 鲁棒性（fuzz / 边界输入）** | `test/case-34-robustness.test.mjs` | 空目录不崩溃 / 空 .epcb2 文件不崩溃 / 只有空行 / 空白字符 / 截断的 JSON 行 / 非法 JSON body / 缺少分隔符 / 坐标为 NaN / Infinity / 坐标为 null / undefined / 数组为空 / 类型错误 / 负数 / 零 / 超大坐标 / 畸形 Gerber / Excellon / PCBInfo | 26 |
 | **Case 35 · bom-file 全分支覆盖** | `test/case-35-bom-file.test.mjs` | 完整官方 BOM → pass / 缺立创编号列 → fail / 空表 / 有立创编号但缺位号 → fail / 坏 C 号格式 → fail / 多个问题同时报 / 没有 BOM 文件 → skip / 损坏的 xlsx → 不崩溃 / 采购版表头 / 组合 C 号 C17414 / 合计行被跳过 / DNP 行 | 14 |
-| **Case 36 · 真实交付包回归** | `test/case-36-real-boards.test.mjs` | 真实板回归基线说明 | 1 |
-| **Case 37 · 修复闭环与 supersededMap** | `test/case-37-fix-closedloop.test.mjs` | supersededMap 识别 drill-dedup 合并产物 / supersededNames 剥离 _MERGED / _FIXED 后缀并展开扩展名变体 / supersededNames 处理 drill-dedup 的 supersededAll / supersededNames 对空 fixes 返回空 Set / supersed… | 17 |
-| **Case 38 · CLI 选项白名单自校验** | `test/case-38-cli-flags.test.mjs` | 白名单覆盖所有命令 / 白名单包含所有实际读取的 flag / 白名单不含未使用的 flag / 允许的 flag 都在白名单里 / 未知选项 → 退出码 2 / 未知命令 → 退出码 2 / 位置参数被拒绝 / --only 未知检查器 → 退出码 2 / 目录不存在 → 退出码 2 / order --kind 非法值 → 退出码 2 / cost… | 13 |
+| **Case 36 · 真实交付包回归** | `test/case-36-real-boards.test.mjs` | 真实板回归基线说明 | 4 |
+| **Case 37 · 修复闭环与 supersededMap** | `test/case-37-fix-closedloop.test.mjs` | supersededMap 识别 drill-dedup 合并产物 / supersededNames 剥离 _MERGED / _FIXED 后缀并展开扩展名变体 / supersededNames 处理 drill-dedup 的 supersededAll / supersededNames 对空 fixes 返回空 Set / supersed… | 19 |
+| **Case 38 · CLI 选项白名单自校验** | `test/case-38-cli-flags.test.mjs` | 白名单覆盖所有命令 / 白名单包含所有实际读取的 flag / 白名单不含未使用的 flag / 允许的 flag 都在白名单里 / 未知选项 → 退出码 2 / 未知命令 → 退出码 2 / 位置参数被拒绝 / --only 未知检查器 → 退出码 2 / 目录不存在 → 退出码 2 / order --kind 非法值 → 退出码 2 / cost… | 14 |
 | **Case 39 · runChecks 编排层与 export/order/apply/verify 的 CLI 覆盖** | `test/case-39-orchestration.test.mjs` | listChecks 返回全部检查器且字段规范 / listChecks 的 id 唯一 / listChecks 至少 25 项 / only 只跑指定检查器 / only 单个检查器 / only 为空数组 → 跑全部 / only 含未知 id → 该项被忽略 / only 全是未知 id → 空结果 / 检查器抛异常 → status:erro… | 28 |
+| **Case 40 · 评审驱动的高危修复回归** | `test/case-40-review-high.test.mjs` | 大数组不爆栈 / NaN 光圈过滤 / trackRuleOf null 契约 / 三线宽 null 拒绝 / 铜层正则一致 / GND 正则无 \b / 高速后缀 / isTestNet / 电阻正则 | 18 |
+| **Case 41 · xlsx 解析健壮性 + CRLF + 假 PASS** | `test/case-41-xlsx-format.test.mjs` | 自闭合 <c/> 不吞后格 / 立创编号不丢列 / colToIndex 上限 / 超限列不耗内存 / CRLF 检出 / LF 不误报 / BOM 缺 MPN 列 skip | 14 |
+| **Case 42 · 网表格式双支持** | `test/case-42-netlist-formats.test.mjs` | parseNetlistAuto 识别 JSON 与 Protel2 / 垃圾输入 unknown / 两种格式网络名一致 / JSON 网表能对账 / 0 网络 → skip 不假 PASS / 空引脚记录 | 12 |
+| **Case 43 · epcb2 分隔符 + 矩形铺铜** | `test/case-43-epcb2-separator.test.mjs` | id 含 }|| 不丢记录 / body 含 }|| / 转义引号 / findSeparator 跳字符串内 / R 矩形语义（y 是底边）/ C 圆离散 / L 不回归 | 16 |
+| **Case 44 · 第 5 轮评审的 CRITICAL 回归** | `test/case-44-review-round5.test.mjs` | 大焊盘 ≥164mil 不漏判 / POUR 设计区域不参与 union / T 型连接 / 顺序无关 / 长斜线压焊盘 / island quant / version 恢复 error / fixVersion 精确字节 / bom-pnp 全空 skip | 16 |
+| **Case 45 · 第 6 轮评审的 5 项必修** | `test/case-45-review-round6.test.mjs` | C6 bom 规则 12 用例 api/file 一致 / judgeBomRow 共享 / polyBBox R-aware / R 语义（y 底边）/ C 圆 / normalizeSheetPath 三种 Target / unescapeXml | 20 |
 
-> **真实项目验证报告**（3 个真实样本，命中 8 类真实缺陷）：
+> **真实项目验证报告**（3 个真实样本，命中 7 类真实缺陷）：
 > [docs/VALIDATION.md](docs/VALIDATION.md)
 >
 > **赛事提交报告**（硬指标 / 功能矩阵 / 缺陷清单 / 修复闭环 / 复现命令）：
@@ -383,7 +389,7 @@ lceda-forge/
 │   ├── cart.js             立创购物车 CSV
 │   ├── order.js            下单链接
 │   └── demo.js             演示模式连接器
-├── test/                   45 个测试案例（515 断言）
+├── test/                   45 个测试案例（517 断言）
 ├── test-fixtures/          夹具（含真实 xlsx）
 ├── examples/               电路描述示例
 ├── docs/                   SUBMISSION（赛事提交报告）/ VALIDATION / KNOWN-LIMITS / COMPATIBILITY / WIKI-INDEX / VIDEO-SCRIPT

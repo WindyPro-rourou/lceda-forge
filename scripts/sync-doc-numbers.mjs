@@ -120,6 +120,40 @@ console.log(`\n更新了 ${changed} 份文档`)
   }
 }
 
+// ── SUBMISSION.md §6 流水线终端输出的自愈 ──
+//
+// **评审（第 10 轮 HIGH-2）**：`gen-submission.mjs` 每次重跑都会重新生成 §6 代码块，
+// 而它曾硬编码 `✔`、读过期证据 → 任何一次重新生成都会**再次伪造** §6
+// （显示「可以提交制造 ✔」而实测是「暂不可提交 ✘」）。
+// 这里每次 sync 都从证据文件重写 §6 的整个代码块。
+{
+  const evPath = `${ROOT}/docs/evidence/submit-evidence.json`
+  const subPath = `${ROOT}/docs/SUBMISSION.md`
+  if (existsSync(evPath) && existsSync(subPath)) {
+    const e = JSON.parse(readFileSync(evPath, 'utf8'))
+    const pl = e.pipeline
+    if (pl !== undefined && Array.isArray(pl.stages)) {
+      const ok = (m) => (m === '✔' ? '✔' : m === '✘' ? '✘' : '–')
+      const block = [
+        '  lceda-forge · 流水线',
+        '  ────────────────────────────────────────────────────────',
+        ...pl.stages.map((s) => `  ${ok(s.mark)} ${String(s.stage).padEnd(16)} ${s.summary}`),
+        '  ────────────────────────────────────────────────────────',
+        `  结论：${pl.verdict} ${String(pl.verdict).includes('暂不可提交') ? '✘' : '✔'}`,
+        ...(pl.reason ? [`  原因：${pl.reason}`] : []),
+      ].join('\n')
+      let s = readFileSync(subPath, 'utf8')
+      const before = s
+      // §6 的代码块：替换 ``` 包裹的流水线输出
+      s = s.replace(/(对样本 A 执行[^\n]*\n\n)```\n[\s\S]*?\n```/, `$1\`\`\`\n${block}\n\`\`\``)
+      if (s !== before) {
+        writeFileSync(subPath, s, 'utf8')
+        console.log('  ✔ docs/SUBMISSION.md（§6 流水线终端输出）')
+      }
+    }
+  }
+}
+
 // 最终扫描：还有没有旧的规模数字
 // **评审指出**：旧正则要求「个」字，扫不到 `# 303 断言全绿` / `# 确认 234 断言全绿`
 // 这种写法（SUBMISSION.md:231 与 VIDEO-SCRIPT.md:13 因此漏检）。

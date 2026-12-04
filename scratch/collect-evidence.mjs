@@ -4,7 +4,9 @@ import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 
 const ROOT = 'F:/lceda-forge'
-const NODE = 'F:/dsh-admited/resources/runtime/primary-runtime/dependencies/node/bin/node.exe'
+// **评审 LOW-5**：旧实现硬编码本机绝对路径（且该路径已不存在），他人无法复现证据采集。
+// 用 process.execPath —— 谁跑就用谁的 node。
+const NODE = process.execPath
 const out = {}
 
 function run(args, cwd = ROOT) {

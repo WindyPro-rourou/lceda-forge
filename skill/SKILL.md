@@ -92,7 +92,7 @@ gerber-geom / dfm / format / bom-file / bom-pnp / erc / design-rule / via-dfm / 
 ```bash
 # 一步到位：检查 → 修复 → 复检 → 购物车，给可提交性判定
 lceda-forge pipeline --dir ./delivery --out ./out --sets 5
-# 结论：可以提交制造 ✔
+# 结论：取决于阻断项是否清零（样本 A 实测「暂不可提交 ✘ · connectivity 未清零」）
 ```
 
 ### 3.2 CI 门禁（不装 EDA）

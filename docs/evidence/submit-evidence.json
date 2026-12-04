@@ -509,12 +509,12 @@
     {
       "file": "README.md",
       "exists": true,
-      "kb": 32.9
+      "kb": 34.4
     },
     {
       "file": "skill/SKILL.md",
       "exists": true,
-      "kb": 9.7
+      "kb": 9.8
     },
     {
       "file": "docs/VALIDATION.md",
@@ -524,7 +524,7 @@
     {
       "file": "docs/KNOWN-LIMITS.md",
       "exists": true,
-      "kb": 11.1
+      "kb": 11.2
     },
     {
       "file": "docs/WIKI-INDEX.md",

@@ -1,7 +1,7 @@
-// 生成赛事提交报告（docs/SUBMISSION.md），全部数字来自 research/submit-evidence.json 真实运行结果
+// 生成赛事提交报告（docs/SUBMISSION.md），全部数字来自 docs/evidence/submit-evidence.json 真实运行结果
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const e = JSON.parse(readFileSync('F:/lceda-forge/research/submit-evidence.json', 'utf8'))
+const e = JSON.parse(readFileSync('F:/lceda-forge/docs/evidence/submit-evidence.json', 'utf8'))
 const TAG = '#嘉立创EDA AI生态热身赛'
 const f = (n) => String(n ?? '—')
 const money = (a) => (a.length === 2 ? `¥${a[0]} ~ ¥${a[1]}` : '—')
@@ -16,7 +16,7 @@ L.push('**仓库**：https://github.com/WindyPro-rourou/lceda-forge')
 L.push('**定位**：从「画完」到「能提交制造」的完整闭环 —— 检查 → 修复 → 生成 → 导出 → 成本 → 下单')
 L.push('')
 L.push('> 本报告所有数字均由 `scratch/collect-evidence.mjs` **真实运行采集**，')
-L.push('> 原始数据见 `research/submit-evidence.json`。无任何手工填写或估算。')
+L.push('> 原始数据见 `docs/evidence/submit-evidence.json`。无任何手工填写或估算。')
 L.push('')
 L.push('---')
 L.push('')
@@ -178,7 +178,7 @@ L.push('  lceda-forge · 流水线')
 L.push('  ────────────────────────────────────────────────────────')
 for (const s of e.pipeline.stages) L.push(`  ${s.mark} ${s.stage.padEnd(14)} ${s.summary}`)
 L.push('  ────────────────────────────────────────────────────────')
-L.push(`  结论：${e.pipeline.verdict} ✔`)
+L.push(`  结论：${e.pipeline.verdict} ${e.pipeline.verdict.includes('暂不可提交') ? '✘' : '✔'}`)
 L.push('```')
 L.push('')
 L.push('**闭环要点**：')

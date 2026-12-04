@@ -123,7 +123,7 @@ etlist` |
 | 限制 | 说明 |
 |---|---|
 | 可提交性以**复检 + 初次并集**为准 | 复检跑 8 项可离线跑的阻断项（drill-dedup / drill-count / deliverable / bom-pnp / format / connectivity / erc / version）；api 类（drc / netlist / net-pcb）离线跑不了，由 `finish()` 从**初次检查**并入 verdict —— 取并集，避免在线模式下 DRC 失败被静默丢弃 |
-| `version` 不算阻断 | 需要人工判断，工具无法决定 |
+| `version` 既是阻断项也需人工确认 | 两份内容不同的源工程是真实交付事故 → 阻断；同时工具无法决定保留哪份 → 提示人工确认（`manual` 列表） |
 | 离线时跳过 export / order | 需要连接编辑器 |
 | 复检视图是副本 | 产物在 `<out>/recheck-view/`，原目录不动 |
 
