@@ -9,7 +9,7 @@
  */
 import process from 'node:process'
 import { readFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { join, resolve, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createConnector } from './connector/index.js'
 import { DemoConnector } from './demo.js'
@@ -37,6 +37,7 @@ const HELP = `lceda-forge v${VERSION} — 嘉立创 EDA 工程锻造厂
   pipeline              一条龙：check → fix → 复检 → export → cart → order，给可提交性判定
   generate              电路描述 JSON → 布局 + 官方 API 代码（不接触 EDA）
   apply                 把 generate 的代码写入画板（需连接编辑器）
+  diff                  对比两个交付包：文件/钻孔/板信息/网表/BOM + 风险评估
   list                  列出所有检查项
   help                  显示本帮助
 
@@ -407,6 +408,29 @@ async function cmdApply(flags) {
   }
 }
 
+async function cmdDiff(flags) {
+  const a = typeof flags.a === 'string' ? resolve(flags.a) : null
+  const b = typeof flags.b === 'string' ? resolve(flags.b) : null
+  if (a === null || b === null) {
+    console.error('✘ 需要 --a <旧版目录> 与 --b <新版目录>')
+    return 2
+  }
+  try {
+    const { diffPackages, renderDiffText } = await import('./diff/index.js')
+    const d = diffPackages(a, b)
+    if (flags.json === true) {
+      process.stdout.write(JSON.stringify(d, null, 2) + '\n')
+    } else {
+      process.stdout.write(renderDiffText(d, basename(a), basename(b)))
+    }
+    const high = d.risks.filter((r) => r.level === 'high').length
+    return high > 0 ? 1 : 0
+  } catch (error) {
+    console.error(`✘ ${error?.message ?? error}`)
+    return 1
+  }
+}
+
 async function cmdDoctor(flags) {
   if (flags.demo === true) {
     console.log('✔ demo 档位可用（内置演示数据）')
@@ -449,6 +473,7 @@ async function main() {
     case 'pipeline': return cmdPipeline(flags)
     case 'generate': return cmdGenerate(flags)
     case 'apply': return cmdApply(flags)
+    case 'diff': return cmdDiff(flags)
     case 'verify': {
       const c = await cmdCheck(flags)
       if (c !== 0) return c
