@@ -31,6 +31,15 @@ const ZIP_EXPAND_HINT = /gerber|ger|gb|cam/i
 const zipCache = new Map()
 
 /**
+ * 清空 zip 展开缓存。
+ * 场景：复检视图里已经没有原始 zip，但缓存里还留着旧展开目录，
+ * 会让「修复后」的检查仍然看到被取代的文件。
+ */
+export function clearZipCache() {
+  zipCache.clear()
+}
+
+/**
  * 把 zip 展开到临时目录，返回 { dir, files }；失败返回 null。
  * @param {string} zipPath
  */

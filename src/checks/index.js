@@ -49,6 +49,19 @@ export async function runChecks({ connector, cwd = process.cwd(), config = {}, o
     : CHECKS
   const results = []
   for (const check of selected) {
+    // api 类检查需要连接器；没有连接器（离线）时直接 skip，不报 error
+    const needsConnector = check.kind !== 'file'
+    if (needsConnector && (connector === undefined || connector === null || typeof connector.invoke !== 'function')) {
+      results.push({
+        id: check.ID,
+        title: check.TITLE,
+        status: 'skip',
+        summary: '需要连接编辑器（离线模式跳过）',
+        findings: [],
+        evidence: {},
+      })
+      continue
+    }
     try {
       const needsCtx = check.kind === 'file' || NEEDS_CONTEXT.has(check.ID)
       const result = needsCtx

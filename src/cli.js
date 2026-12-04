@@ -34,6 +34,7 @@ const HELP = `lceda-forge v${VERSION} — 嘉立创 EDA 工程锻造厂
   order                 生成下单链接（pcb/components/smt/layout/shell），只返回不打开
   cart                  BOM CSV → 立创购物车导入 CSV（两列：商品编号,购买数量）
   fix                   自动修复能确定修对的问题（重复钻孔 / 器件名 / 版本冲突）
+  pipeline              一条龙：check → fix → 复检 → export → cart → order，给可提交性判定
   list                  列出所有检查项
   help                  显示本帮助
 
@@ -274,6 +275,45 @@ async function cmdFix(flags) {
     return 1
   }
 }
+async function cmdPipeline(flags) {
+  const dir = typeof flags.dir === 'string' ? resolve(flags.dir) : process.cwd()
+  const out = typeof flags.out === 'string' ? resolve(flags.out) : join(dir, 'lceda-forge-out')
+  const offline = flags.offline === true || flags.demo === true
+  const skip = typeof flags.skip === 'string' ? flags.skip.split(',').map((s) => s.trim()).filter(Boolean) : []
+  let connector = null
+  try {
+    if (!offline) {
+      const { createConnector } = await import('./connector/index.js')
+      connector = createConnector({
+        prefer: typeof flags.backend === 'string' ? flags.backend : 'auto',
+        exe: typeof flags.exe === 'string' ? flags.exe : undefined,
+      })
+      const d = await connector.doctor()
+      if (!d.ok && d.recoverable === true && flags['no-open'] !== true) {
+        await connector.openSession()
+      }
+      if (!d.ok && flags['allow-offline'] !== true) {
+        console.error(`✘ EDA 未连接：${d.error ?? ''}（加 --offline 只跑纯文件阶段，或 --allow-offline 自动降级）`)
+        return 2
+      }
+      if (!d.ok) connector = null
+    }
+    const { runPipeline, renderPipelineText } = await import('./fix/pipeline.js')
+    const report = await runPipeline({
+      dir, out, connector, offline: connector === null,
+      skip, strict: flags.strict === true,
+      sets: Number(flags.sets ?? 1) || 1,
+      kind: typeof flags.kind === 'string' ? flags.kind : 'pcb',
+    })
+    process.stdout.write(renderPipelineText(report))
+    return report.verdict.ready ? 0 : 1
+  } catch (error) {
+    console.error(`✘ ${error?.message ?? error}`)
+    return 1
+  } finally {
+    connector?.close?.()
+  }
+}
 async function cmdDoctor(flags) {
   if (flags.demo === true) {
     console.log('✔ demo 档位可用（内置演示数据）')
@@ -313,6 +353,7 @@ async function main() {
     case 'order': return cmdOrder(flags)
     case 'cart': return cmdCart(flags)
     case 'fix': return cmdFix(flags)
+    case 'pipeline': return cmdPipeline(flags)
     case 'verify': {
       const c = await cmdCheck(flags)
       if (c !== 0) return c

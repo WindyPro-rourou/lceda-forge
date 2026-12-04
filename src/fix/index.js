@@ -29,6 +29,43 @@ function outPath(outDir, name) {
   return join(outDir, name)
 }
 
+/**
+ * 修复产物与原文件的对应关系：`{ 修复产物名: [被取代的原文件名…] }`
+ *
+ * 规则：产物名去掉 `_MERGED`/`_FIXED` 后缀得到主体；同主体的所有扩展名变体都算被取代。
+ * 另外，drill-dedup 会把**所有** .DRL 合并进一个产物，所以其它 .DRL 也被取代。
+ *
+ * @param {Array} fixes runFixes 的结果
+ * @returns {Map<string, string[]>}
+ */
+export function supersededMap(fixes) {
+  const map = new Map()
+  for (const f of fixes) {
+    if (!f.applied) continue
+    const names = []
+    for (const o of f.output ?? []) {
+      const stem = basename(o, extname(o))
+      const base = stem.replace(/_(MERGED|FIXED)$/i, '')
+      const ext = extname(o)
+      for (const e of new Set([ext, '.xlsx', '.csv', '.txt', '.tsv'])) names.push(`${base}${e}`.toLowerCase())
+    }
+    // drill-dedup 的产物取代**所有** .DRL（它把所有 PTH 文件合并了）
+    if (f.id === 'drill-dedup') {
+      for (const n of f.supersededAll ?? []) names.push(String(n).toLowerCase())
+    }
+    const first = f.output?.[0]
+    if (first !== undefined) map.set(basename(first), names)
+  }
+  return map
+}
+
+/** 所有被取代的原文件名（小写）。 */
+export function supersededNames(fixes) {
+  const out = new Set()
+  for (const list of supersededMap(fixes).values()) for (const n of list) out.add(n)
+  return out
+}
+
 /* ───────────────────────── drill-dedup ───────────────────────── */
 
 /**
@@ -40,15 +77,18 @@ function outPath(outDir, name) {
  * @param {object} opts { dir, outDir, dryRun }
  */
 export function fixDrillDedup({ dir, outDir, dryRun = false }) {
-  const files = scanFiles(dir).filter((f) => extname(f.name).toLowerCase() === '.drl')
+  const all = scanFiles(dir).filter((f) => extname(f.name).toLowerCase() === '.drl')
+  // 已经在 ZIP 里的 DRL：合并产物要与它们在同一个 ZIP 里，否则复检会同时看到两份
+  const inZip = all.filter((f) => f.fromZip !== null)
+  const files = all.filter((f) => f.fromZip === null)
   const changes = []
   const skipped = []
-  if (files.length < 2) {
+  if (all.length < 2) {
     return { id: 'drill-dedup', title: '重复钻孔合并去重', applied: false, changes, skipped: ['没有两个以上 .DRL 文件'], output: [] }
   }
 
   const parsed = []
-  for (const f of files) {
+  for (const f of all) {
     try { parsed.push({ file: f, ex: parseExcellon(readFileSync(f.path, 'utf8')) }) } catch (error) {
       skipped.push(`${f.name} 解析失败：${error?.message ?? error}`)
     }
@@ -96,15 +136,31 @@ export function fixDrillDedup({ dir, outDir, dryRun = false }) {
   changes.push(`合并 ${base.file.name} + ${other.file.name} → ${outName}`)
   changes.push(`去掉跨文件重复坐标 ${dupCount} 个；去掉 ${base.file.name} 内部重复 ${intraRemoved} 个；补入不重复孔 ${extra.length} 个`)
   changes.push(`合并后共 ${merged.holes.length} 孔（唯一坐标 ${seen.size} 个）`)
-  changes.push(`⚠ 下单时请**只上传 ${outName}**，不要同时上传原两个文件`)
 
   const output = []
   if (!dryRun) {
     ensureDir(outDir)
     writeFileSync(target, text, 'utf8')
     output.push(target)
+
+    // DRL 来自 ZIP 时：把 ZIP 里**除这两个 DRL 之外**的其它 Gerber 一起拷出来，
+    // 让修复产物目录本身就是一个可直接上传的完整 Gerber 目录
+    if (inZip.length > 0) {
+      const gerberDir = join(outDir, 'gerber')
+      ensureDir(gerberDir)
+      let copied = 0
+      for (const f of inZip) {
+        if (f.name === base.file.name || f.name === other.file.name) continue
+        try { copyFileSync(f.path, join(gerberDir, f.name)); copied += 1 } catch { /* ignore */ }
+      }
+      try { copyFileSync(target, join(gerberDir, outName)) } catch { /* ignore */ }
+      changes.push(`原始 Gerber 在 ZIP 里：已把其余 ${copied} 个 Gerber 文件解到 gerber/（含合并后的 DRL）`)
+    }
+    changes.push(`⚠ 下单时请**只上传 ${inZip.length > 0 ? 'gerber/ 目录' : outName}**，不要同时上传原两个 DRL`)
   }
-  return { id: 'drill-dedup', title: '重复钻孔合并去重', applied: true, changes, skipped, output, dupCount }
+  // 记录被取代的所有 DRL（复检视图要剔除它们）
+  const supersededAll = all.map((f) => f.name)
+  return { id: 'drill-dedup', title: '重复钻孔合并去重', applied: true, changes, skipped, output, dupCount, supersededAll }
 }
 
 /**
