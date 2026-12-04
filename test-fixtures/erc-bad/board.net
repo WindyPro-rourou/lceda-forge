@@ -1,0 +1,23 @@
+(
+GND
+LED1-2 LED-2 Passive
+R1-1 0603-1 Passive
+)
+(
+VCC
+LED1-1 LED-1 Passive
+U1-1 MCU-1 Passive
+)
+(
+FLOAT_NET
+R9-1 0603-1 Passive
+)
+(
+SIG
+R1-2 0603-2 Passive
+U1-2 MCU-2 Passive
+)
+(
+GND
+R2-1 0603-1 Passive
+)
