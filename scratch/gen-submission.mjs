@@ -146,7 +146,14 @@ L.push('### 5.2 关键检查器在真实板上的实测输出')
 L.push('')
 L.push('以下数字由 `scratch/collect-evidence.mjs` 实跑采集（不是手填）：')
 L.push('')
-const find = (label, kw) => e.packages.find((p) => p.label === label)?.passes.find((x) => x.title.includes(kw))?.summary ?? '—'
+// **注意**：检查器可能 pass 也可能 fail（样本 A 的 connectivity 现为 fail），
+// 所以要在 passes 与 failures 里都找，否则回退成 '—' 让旧内容残留。
+const find = (label, kw) => {
+  const p = e.packages.find((x) => x.label === label)
+  if (p === undefined) return '—'
+  const all = [...(p.passes ?? []), ...(p.failures ?? [])]
+  return all.find((x) => x.title.includes(kw))?.summary ?? '—'
+}
 L.push(`- **courtyard（样本 A）**：${find('A', '元件本体重叠')}`)
 L.push(`- **connectivity（样本 A）**：${find('A', '物理连通性')}`)
 L.push(`- **clearance（样本 A）**：${find('A', '安全间距')}`)

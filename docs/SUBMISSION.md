@@ -151,9 +151,9 @@ help
 
 以下数字由 `scratch/collect-evidence.mjs` 实跑采集（不是手填）：
 
-- **courtyard（样本 A）**：元件 204 个（204 个有本体轮廓）· 7692 对同层 · 重叠 0
-- **connectivity（样本 A）**：144 个网络 / 718 焊盘 / 2386 线段 / 222 过孔 —— 全部物理连通
-- **clearance（样本 A）**：线宽 7.99mil · 过孔 222 个（最小孔 12mil） · 铜皮到板框 12mil · 电源内缩 12mil
+- **courtyard（样本 A）**：元件 102 个（102 个有本体轮廓）· 3846 对同层 · 重叠 0
+- **connectivity（样本 A）**：1 个网络物理未连通
+- **clearance（样本 A）**：线宽 7.99mil · 过孔 111 个（最小孔 12mil） · 铜皮到板框 12mil · 电源内缩 12mil
 
 > ⚠️ **关于 connectivity 的诚实说明**：样本 A 的 connectivity 现为 **FAIL** ——
 > 这是第 5 轮评审修掉「结构性漏报」后**暴露的真实断网**：GND 网络里
@@ -235,7 +235,7 @@ help
 ```bash
 git clone https://github.com/WindyPro-rourou/lceda-forge.git
 cd lceda-forge
-node --test                              # 303 断言全绿
+node --test                              # 515 断言全绿
 node src/cli.js check --demo             # 25 项检查：15 通过 / 10 跳过
 node src/cli.js check --demo --scenario fail   # 注入缺陷
 ```
