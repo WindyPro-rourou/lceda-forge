@@ -12,6 +12,8 @@
 
 `#嘉立创EDA AI生态热身赛`
 
+> 📄 **赛事提交报告**：[docs/SUBMISSION.md](docs/SUBMISSION.md) —— 全部数字由脚本真实运行采集，原始数据见 `research/submit-evidence.json`
+
 ---
 
 ## 1. 它解决什么问题
@@ -318,6 +320,9 @@ npm run demo       # 演示模式（不需要装 EDA）
 
 > **真实项目验证报告**（3 个真实样本，命中 8 类真实缺陷）：
 > [docs/VALIDATION.md](docs/VALIDATION.md)
+>
+> **赛事提交报告**（硬指标 / 功能矩阵 / 缺陷清单 / 修复闭环 / 复现命令）：
+> [docs/SUBMISSION.md](docs/SUBMISSION.md)
 
 ---
 
@@ -356,7 +361,7 @@ lceda-forge/
 ├── test/                   28 个测试案例（219 断言）
 ├── test-fixtures/          夹具（含真实 xlsx）
 ├── examples/               电路描述示例
-├── docs/                   VALIDATION / KNOWN-LIMITS / COMPATIBILITY / WIKI-INDEX / VIDEO-SCRIPT
+├── docs/                   SUBMISSION（赛事提交报告）/ VALIDATION / KNOWN-LIMITS / COMPATIBILITY / WIKI-INDEX / VIDEO-SCRIPT
 ├── skill/SKILL.md          Agent 技能说明
 └── .github/workflows/      CI（Node 20/22/24 矩阵）
 ```
