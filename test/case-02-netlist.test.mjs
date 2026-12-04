@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as netlist from '../src/checks/netlist.js'
-import { makeMock } from './fixtures/mock-connector.mjs'
+import { makeMock } from '../test-fixtures/mock-connector.mjs'
 
 const NETLIST = '(\nGND\nR1-1 C1-2\n)\n(\nVCC\nR1-2 U1-1\n)\n(\nSIG\nU1-2\n)\n'
 

@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as drc from '../src/checks/drc.js'
-import { makeMock } from './fixtures/mock-connector.mjs'
+import { makeMock } from '../test-fixtures/mock-connector.mjs'
 
 test('case-01a: DRC 0 违规 → pass', async () => {
   const r = await drc.run(makeMock({ drc: [] }))

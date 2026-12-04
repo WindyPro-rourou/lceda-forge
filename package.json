@@ -17,7 +17,7 @@
     "node": ">=20.11"
   },
   "scripts": {
-    "test": "node --test --experimental-test-isolation=none \"test/*.test.mjs\"",
+    "test": "node --test",
     "check": "node --check src/cli.js && node --check src/sdk.js && node --check src/connector/index.js && node --check src/checks/index.js",
     "demo": "node src/cli.js check --demo"
   },

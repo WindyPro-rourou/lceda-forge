@@ -93,7 +93,7 @@ dist/
 | **A3** | DRC 违规可定位 | `node src/cli.js check --demo --scenario fail` | 列出 `Clearance`、`L1x` 图元，退出码 **1** | `case-01b` |
 | **A4** | 网表一致性 | `node src/cli.js check --demo --scenario fail` | 指出 `原理图有、PCB 没有：MID` | `case-02c` |
 | **A5** | BOM 立创编号 | `node src/cli.js check --demo --scenario fail` | 指出 `C1：缺立创编号` | `case-03b` |
-| **A6** | 叠层/板框静态校验（无需 EDA） | `node src/cli.js check --offline --dir test/fixtures/e2e-project` | 解析出 4 层 / 96.52×49.53mm，退出码 0 | `case-04a/04b` |
+| **A6** | 叠层/板框静态校验（无需 EDA） | `node src/cli.js check --offline --dir test-fixtures/e2e-project` | 解析出 4 层 / 96.52×49.53mm，退出码 0 | `case-04a/04b` |
 | **A7** | 报告落盘 | `node src/cli.js check --demo --junit r.xml --md r.md` | 两个文件生成且格式合法 | `case-05c` |
 | **A8** | 机器可读 | `node src/cli.js check --demo --json` | 合法 JSON，含 `summary`/`results` | `case-05d` |
 | **A9** | 退出码语义 | 见 A2/A3 | 0=通过 / 1=不通过 / 2=环境错误 | `case-05a/05b/05f` |
@@ -112,7 +112,7 @@ git clone https://github.com/WindyPro-rourou/lceda-forge.git
 cd lceda-forge
 node src/cli.js check --demo                # 全绿
 node src/cli.js check --demo --scenario fail # 变红，看清每条问题
-node --test --experimental-test-isolation=none "test/*.test.mjs"   # 25 个断言
+node --test                                  # 25 个断言
 ```
 
 ### 5.2 接入真实工程
@@ -163,7 +163,7 @@ node src/cli.js verify --dir ./MyBoard --out dist
 运行：
 
 ```bash
-node --test --experimental-test-isolation=none "test/*.test.mjs"
+node --test
 # ℹ tests 25  ℹ pass 25  ℹ fail 0
 ```
 

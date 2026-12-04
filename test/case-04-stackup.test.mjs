@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import * as stackup from '../src/checks/stackup.js'
 import { parseFile, summarizePcb } from '../src/format/epcb2.js'
 
-const FIXTURE = fileURLToPath(new URL('./fixtures/sample.epcb2', import.meta.url))
+const FIXTURE = fileURLToPath(new URL('../test-fixtures/sample.epcb2', import.meta.url))
 
 /** 造一个 <tmp>/pcb/<name>.epcb2 的工程目录。 */
 function makeProject(withPcb = true) {
