@@ -14,7 +14,10 @@ function run(args, cwd = ROOT) {
 }
 
 // 1) 测试
-const testOut = run(['--test'])
+// **评审（第 12 轮）**：裸 `--test` 会自动发现 `scratch/test-quant.mjs`（零断言的实验脚本），
+// 让断言数虚高 1（517 vs 真值 516）→ 文档每次自愈都写回 517，与 `npm test` 的 516 永久矛盾。
+// 限定到 test/*.test.mjs，与 package.json 的 test 脚本一致。
+const testOut = run(['--test', 'test/*.test.mjs'])
 out.tests = {
   total: Number(/tests (\d+)/.exec(testOut)?.[1] ?? 0),
   pass: Number(/pass (\d+)/.exec(testOut)?.[1] ?? 0),

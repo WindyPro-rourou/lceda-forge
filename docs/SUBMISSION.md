@@ -25,7 +25,7 @@
 | 指标 | 要求 | 实际 | 状态 |
 |---|---|---|---|
 | 设计校验项 | 覆盖设计→制造全链路 | **25 项**（20 项纯文件、5 项需连接） | ✅ |
-| 测试断言 | ≥100 | **517 个断言 / 45 个测试案例**（fail 0） | ✅ |
+| 测试断言 | ≥100 | **516 个断言 / 45 个测试案例**（fail 0） | ✅ |
 | CLI 命令 | — | **14 个** | ✅ |
 | 文档 | README/SKILL/WIKI-INDEX/KNOWN-LIMITS/VIDEO-SCRIPT/COMPATIBILITY | **7 份全部存在** | ✅ |
 | CI | 持续全绿 | **最近 5 次全部 success** | ✅ |
@@ -97,7 +97,6 @@ help
 | # | 缺陷 | 样本 | 检出方式 | 危害 |
 |---|---|---|---|---|
 | 1 | 两个钻孔文件 111 个相同坐标 | A | `drill-dedup` | 板厂重复钻孔，损伤孔壁 |
-| 2 | 钻孔文件**内部**重复坐标 | A | `drill-dedup`（新增文件内检测） | 同上 |
 | 3 | 板框 GKO 实测 vs PCBInfo 差 2.55/0.26mm | B | `gerber-geom` | 外壳装配不上 |
 | 4 | L1/R1/R3 Device≠MPN | A | `bom-pnp` | SMT 厂拒收 / 贴错料 |
 | 5 | C5/U2 Device≠MPN | B | `bom-pnp` | 同上（**人工审计未发现**） |
@@ -105,8 +104,6 @@ help
 | 7 | FINAL.epcb2 与 REDESIGN.epcb2 同 3988KB 不同 SHA256 | A | `version` | 不知道哪个是最终版 |
 | 8 | STAT 网络 LED1↔U2 直连无限流电阻 | A | `erc` | LED 过流烧毁（warn） |
 
-> **第 2 类是本轮新增**：`drill-dedup` 原先只查跨文件重复，漏了两个 DRL 各自内部的 1 个重复坐标
-> （实测三个 DRL 内部重复均为 0）。
 
 ### 4.1 新增 4 个检查器时发现的真实问题
 
@@ -236,7 +233,7 @@ help
 ```bash
 git clone https://github.com/WindyPro-rourou/lceda-forge.git
 cd lceda-forge
-node --test                              # 517 断言全绿
+node --test                              # 516 断言全绿
 node src/cli.js check --demo             # 25 项检查：15 通过 / 10 跳过
 node src/cli.js check --demo --scenario fail   # 注入缺陷
 ```
@@ -266,7 +263,7 @@ node src/cli.js check --demo --scenario fail   # 注入缺陷
 
 | 文档 | 大小 | 用途 |
 |---|---|---|
-| `README.md` | 34.4KB | 功能全景 / 目标验收表 / 45 个测试案例表 / 已知限制 |
+| `README.md` | 34.5KB | 功能全景 / 目标验收表 / 45 个测试案例表 / 已知限制 |
 | `skill/SKILL.md` | 9.8KB | Agent 技能说明：30+ 行决策表 / 退出码 / 已知陷阱 / 官方阈值速查 |
 | `docs/VALIDATION.md` | 10.7KB | 真实项目验证报告（4 个样本 / 7 类缺陷 / 安全间距实测） |
 | `docs/KNOWN-LIMITS.md` | 11.2KB | 逐功能限制表（含 fix/pipeline/generate/diff/cost/clearance） |
@@ -340,8 +337,8 @@ node src/cli.js check --offline --dir <dir> --html report.html
 
 ## 16. 结论
 
-- **25 项校验 / 517 个断言 / 14 个命令 / 7 份文档**
-- **3 个真实交付包验证**，命中 **7 类真实缺陷**；`courtyard` / `clearance` / `silkscreen` / `three-w` / `stackup-quality` / `island` 等**几何与规则类检查器零误报**（样本 A/B 的 DRC 全绿板上全部 PASS）。`connectivity` 报出的样本 A 断网是**真实缺陷**（9 个 GND 焊盘不在任何实际铜皮内），不是误报
+- **25 项校验 / 516 个断言 / 14 个命令 / 7 份文档**
+- **3 个真实交付包验证**，命中 **7 类真实缺陷**；`courtyard` / `clearance` / `silkscreen` / `three-w` / `stackup-quality` / `island` 等**几何与规则类检查器零误报**（样本 A/B 的 DRC 全绿板上全部 pass —— 注：`island` 带 40 个孤铜 warn、`three-w` 带 20 条 3W 违规 warn、`silkscreen` 带 7 条提示，这些都是**真实提示**不是误报）。`connectivity` 报出的样本 A 断网是**真实缺陷**（9 个 GND 焊盘不在任何实际铜皮内），不是误报
 - **修复闭环**：`check → fix → recheck` 实测通过，给出可提交性判定
 - **CI 持续全绿**，29 次连续提交
 

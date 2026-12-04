@@ -25,7 +25,7 @@
 - 宿主（DSH / Claude Code / Codex / Qoder / WorkBuddy …）
 - T1–T3 的实际回答摘要
 - 运行命令（统一为仓库根目录的 
-ode src/cli.js …`）
+node src/cli.js …`）
 - 日期
 
 ## 2. 已验证
@@ -40,7 +40,7 @@ ode src/cli.js …`）
 - T3：`drill-dedup` → 报出 `Drill_PTH_Through.DRL 与 Drill_PTH_Through_Via.DRL 有 2 个相同坐标（会重复钻孔）`，坐标 `0.1,0.2 0.3,0.4`
 - T4/T5：`fix --dry-run` 与 `pipeline` 的判定逻辑由 20+ 个单元测试覆盖（`case-23-fix` / `case-24-pipeline`）
 
-> 说明：本仓库的开发与全部 **517 个断言（45 个测试案例）** 由 DeepSeek 模型驱动完成。
+> 说明：本仓库的开发与全部 **516 个断言（45 个测试案例）** 由 DeepSeek 模型驱动完成。
 > 另有 **group/minimax-m4** 参与同一仓库的连续开发（clearance 检查器、SKILL.md 重写等）。
 
 ## 3. 待验证（模板）

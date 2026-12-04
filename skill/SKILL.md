@@ -105,7 +105,7 @@ lceda-forge check --offline --dir ./delivery --junit report.xml
 ### 3.3 修问题（先看后做）
 
 ```bash
-lceda-forge check --offline --dir ./delivery        # ✘ 110 重复钻孔 + 3 个器件名不一致
+lceda-forge check --offline --dir ./delivery        # ✘ 111 个相同坐标 + 3 个器件名不一致
 lceda-forge fix --dir ./delivery --dry-run          # 看将要改什么
 lceda-forge fix --dir ./delivery --out ./fixed      # 真正落盘（默认不覆盖原文件）
 lceda-forge check --offline --only drill-dedup,bom-pnp --dir ./fixed   # ✔ 通过
@@ -189,6 +189,6 @@ delivery/
 ## 10. 规模
 
 - **25 项校验**（其中 20 项纯文件、不需要连接 EDA）
-- **517 个测试断言 / 45 个测试案例**
+- **516 个测试断言 / 45 个测试案例**
 - **3 个真实交付包验证**，命中 **7 类真实缺陷**
 - 14 个 CLI 命令

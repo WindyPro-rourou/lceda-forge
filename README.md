@@ -8,7 +8,7 @@
 [![CI](https://github.com/WindyPro-rourou/lceda-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/WindyPro-rourou/lceda-forge/actions/workflows/ci.yml)
 ![Node](https://img.shields.io/badge/node-%E2%89%A520-informational)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Tests](https://img.shields.io/badge/tests-517%20assertions-brightgreen)
+![Tests](https://img.shields.io/badge/tests-516%20assertions-brightgreen)
 
 `#嘉立创EDA AI生态热身赛`
 
@@ -288,7 +288,7 @@ lceda-forge check --dir ./delivery --html report.html
 | A10 | 交付包五层对比 + 风险分级 | ✅ |
 | A11 | 成本估算（物料/板费/贴片，按 MPN 细化） | ✅ |
 | A12 | 四种报告格式（JSON/Markdown/JUnit/HTML） | ✅ |
-| A13 | 517 个测试断言（45 个测试案例），CI 三版本矩阵全绿 | ✅ |
+| A13 | 516 个测试断言（45 个测试案例），CI 三版本矩阵全绿 | ✅ |
 | A14 | 真实交付包验证（3 个样本，命中 7 类真实缺陷） | ✅ |
 
 ---
@@ -296,7 +296,7 @@ lceda-forge check --dir ./delivery --html report.html
 ## 5. 测试
 
 ```bash
-node --test        # 517 个断言，45 个测试案例
+node --test        # 516 个断言，45 个测试案例
 npm run check      # 语法 + 链接检查
 npm run demo       # 演示模式（不需要装 EDA）
 ```
@@ -345,7 +345,7 @@ npm run demo       # 演示模式（不需要装 EDA）
 | **Case 40 · 评审驱动的高危修复回归** | `test/case-40-review-high.test.mjs` | 大数组不爆栈 / NaN 光圈过滤 / trackRuleOf null 契约 / 三线宽 null 拒绝 / 铜层正则一致 / GND 正则无 \b / 高速后缀 / isTestNet / 电阻正则 | 18 |
 | **Case 41 · xlsx 解析健壮性 + CRLF + 假 PASS** | `test/case-41-xlsx-format.test.mjs` | 自闭合 <c/> 不吞后格 / 立创编号不丢列 / colToIndex 上限 / 超限列不耗内存 / CRLF 检出 / LF 不误报 / BOM 缺 MPN 列 skip | 14 |
 | **Case 42 · 网表格式双支持** | `test/case-42-netlist-formats.test.mjs` | parseNetlistAuto 识别 JSON 与 Protel2 / 垃圾输入 unknown / 两种格式网络名一致 / JSON 网表能对账 / 0 网络 → skip 不假 PASS / 空引脚记录 | 12 |
-| **Case 43 · epcb2 分隔符 + 矩形铺铜** | `test/case-43-epcb2-separator.test.mjs` | id 含 }‖ 不丢记录 / body 含 }‖ / 转义引号 / findSeparator 跳字符串内 / R 矩形语义（y 是底边）/ C 圆离散 / L 不回归 | 16 |
+| **Case 43 · epcb2 分隔符 + 矩形铺铜** | `test/case-43-epcb2-separator.test.mjs` | id 含 }&#124;&#124; 不丢记录 / body 含 }&#124;&#124; / 转义引号 / findSeparator 跳字符串内 / R 矩形语义（y 是底边）/ C 圆离散 / L 不回归 | 16 |
 | **Case 44 · 第 5 轮评审的 CRITICAL 回归** | `test/case-44-review-round5.test.mjs` | 大焊盘 ≥164mil 不漏判 / POUR 设计区域不参与 union / T 型连接 / 顺序无关 / 长斜线压焊盘 / island quant / version 恢复 error / fixVersion 精确字节 / bom-pnp 全空 skip | 16 |
 | **Case 45 · 第 6 轮评审的 5 项必修** | `test/case-45-review-round6.test.mjs` | C6 bom 规则 12 用例 api/file 一致 / judgeBomRow 共享 / polyBBox R-aware / R 语义（y 底边）/ C 圆 / normalizeSheetPath 三种 Target / unescapeXml | 20 |
 
