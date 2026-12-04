@@ -59,11 +59,18 @@ export async function run(ctx = {}) {
     for (const [, group] of bySize) {
       if (group.length < 2) continue
       const shas = new Set(group.map((g) => g.sha).filter(Boolean))
-      const msg = shas.size > 1
+      // **评审 HIGH-3**：旧实现三元两边都是 'warn' → status 恒为 pass，
+      // 连「必须只留一份」的阻断力都丢了。真实事故（WORDO 两份
+      // 4083561/4083592B 的 .epcb2）正是靠这个检查发现的 —— 交付目录里
+      // 两份**内容不同**的源工程是真实事故，必须阻断。
+      //   - 同大小不同 SHA → error（无法判断哪份是最终版）
+      //   - 内容完全相同   → warn（只是冗余）
+      const isConflict = shas.size > 1
+      const msg = isConflict
         ? `${group.map((g) => g.name).join(' / ')}：大小完全相同（${group[0].size} 字节）但 SHA256 不同 —— 无法判断哪个是最终版`
         : `${group.map((g) => g.name).join(' / ')}：内容完全相同的重复文件，建议只保留一份`
       findings.push({
-        level: shas.size > 1 ? 'warn' : 'warn',
+        level: isConflict ? 'error' : 'warn',
         message: msg,
         detail: group.map((g) => `${g.name}=${String(g.sha).slice(0, 12)}`).join(' '),
       })

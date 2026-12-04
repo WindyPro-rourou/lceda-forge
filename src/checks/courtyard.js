@@ -42,8 +42,15 @@ export async function run(ctx = {}) {
     if (main === null) return []
     return [main]
   })()
+  // **评审 HIGH-4**：locatePcb 的 others（未被分析的其它 .epcb2）此前是死代码，
+  // 用户看不到「还有另一份没分析」。这里真正写进 evidence。
+  const otherPcbFiles = (() => {
+    const all = scanFiles(cwd)
+    const main = locatePcb(cwd, config?.pcbFile, all)
+    return main?.others ?? []
+  })()
   if (files.length === 0) {
-    return { id: ID, title: TITLE, status: 'skip', summary: '没有 .epcb2（无法离线量元件本体）', findings: [], evidence: {} }
+    return { id: ID, title: TITLE, status: 'skip', summary: '没有 .epcb2（无法离线量元件本体）', findings: [], evidence: { otherPcbFiles,} }
   }
 
   const findings = []
@@ -108,6 +115,6 @@ export async function run(ctx = {}) {
       ? `元件 ${stats.components} 个（${stats.withBody} 个有本体轮廓）· ${stats.pairs} 对同层 · 重叠 ${stats.overlaps}`
       : `${errors} 对元件本体重叠`,
     findings,
-    evidence: { ...stats, thresholdMm2: threshold, files: files.map((f) => f.name) },
+    evidence: { ...stats, thresholdMm2: threshold, files: files.map((f) => f.name), otherPcbFiles, otherPcbFiles },
   }
 }

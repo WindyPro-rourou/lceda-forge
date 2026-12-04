@@ -80,7 +80,28 @@ test('case-22b: 走线缺失 → 同一网络两个焊盘不连通 → fail', as
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
-test('case-22c: 铺铜把焊盘连起来 → pass', async () => {
+test('case-22c: 铺铜把焊盘连起来 → pass（必须用实际铜皮 POURED）', async () => {
+  // **评审 CRITICAL-2**：`analyzeConnectivity` 现在只认 `actual === true` 的铜皮
+  // （POURED.pourFill 的实际填充）。POUR 设计区域（actual:false）不再参与 union ——
+  // 旧实现不区分 actual → 设计区域覆盖整板 → 「GND 永远连通」（结构性漏报）。
+  const pour = rec('POUR', 'pour1', {
+    netName: 'SIG', layerId: 1, name: 'SIG_POUR',
+    path: [[-100, -100, 'L', 400, -100, 400, 100, -100, 100, -100, -100]],
+  })
+  // 实际铜皮：同一 pourId 的 POURED
+  const poured = rec('POURED', JSON.stringify(['POURED', 'pour1']), {
+    pourFill: [{ id: 'f1', fill: true, strokeWidth: 0, path: [[-100, -100, 'L', 400, -100, 400, 100, -100, 100, -100, -100]] }],
+  })
+  const dir = project(board({ connect: false, extra: pour + poured }))
+  try {
+    const r = await connectivity.run({ cwd: dir })
+    assert.equal(r.status, 'pass', `${r.summary} ${JSON.stringify(r.findings)}`)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('case-22c2: 只有设计区域（无实际铜皮）→ 判未连通（评审 CRITICAL-2）', async () => {
+  // 两个焊盘相距很远，只有 POUR 设计区域覆盖、无 POURED 实际铜皮
+  // → 旧实现会假 PASS（设计区域参与 union），现在应正确报未连通
   const pour = rec('POUR', 'pour1', {
     netName: 'SIG', layerId: 1, name: 'SIG_POUR',
     path: [[-100, -100, 'L', 400, -100, 400, 100, -100, 100, -100, -100]],
@@ -88,7 +109,8 @@ test('case-22c: 铺铜把焊盘连起来 → pass', async () => {
   const dir = project(board({ connect: false, extra: pour }))
   try {
     const r = await connectivity.run({ cwd: dir })
-    assert.equal(r.status, 'pass', JSON.stringify(r.findings))
+    assert.equal(r.status, 'fail', `只有设计区域不应判连通：${r.summary}`)
+    assert.ok(r.findings.some((f) => /物理未连通/.test(f.message)), JSON.stringify(r.findings))
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 

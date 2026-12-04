@@ -172,8 +172,15 @@ export async function run(ctx = {}) {
     if (main === null) return []
     return [main]
   })()
+  // **评审 HIGH-4**：locatePcb 的 others（未被分析的其它 .epcb2）此前是死代码，
+  // 用户看不到「还有另一份没分析」。这里真正写进 evidence。
+  const otherPcbFiles = (() => {
+    const all = scanFiles(cwd)
+    const main = locatePcb(cwd, config?.pcbFile, all)
+    return main?.others ?? []
+  })()
   if (files.length === 0) {
-    return { id: ID, title: TITLE, status: 'skip', summary: '没有 .epcb2（无法离线检查 3W）', findings: [], evidence: {} }
+    return { id: ID, title: TITLE, status: 'skip', summary: '没有 .epcb2（无法离线检查 3W）', findings: [], evidence: { otherPcbFiles,} }
   }
 
   const findings = []
@@ -290,6 +297,6 @@ export async function run(ctx = {}) {
     status: 'pass', // 3W 是设计建议，不阻断（官方：普通信号 2W 即可）
     summary: `走线 ${stats.lines} 条 / ${stats.layers} 层 · 高速网络 ${stats.highSpeedNets} 个 · 高速平行对 ${stats.highSpeedPairs} · 3W 违规 ${stats.violations}${warns > 0 ? '（见明细）' : ''}`,
     findings,
-    evidence: { ...stats, limits, violations, files: files.map((f) => f.name) },
+    evidence: { ...stats, limits, violations, files: files.map((f) => f.name), otherPcbFiles, otherPcbFiles },
   }
 }

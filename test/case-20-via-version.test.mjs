@@ -72,7 +72,7 @@ test('case-20e: 没有 .epcb2 → skip', async () => {
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
-test('case-20f: 两个 .epcb2 同大小不同内容 → warn（版本冲突，不阻断）', async () => {
+test('case-20f: 两个 .epcb2 同大小不同内容 → fail（版本冲突，阻断）', async () => {
   const a = HEAD + via(12, 24) + '{"type":"META","ticket":9,"id":"META"}||{"title":"A"}|\n'
   const b = HEAD + via(12, 24) + '{"type":"META","ticket":9,"id":"META"}||{"title":"B"}|\n'
   // 让两者字节数相同但内容不同
@@ -80,10 +80,11 @@ test('case-20f: 两个 .epcb2 同大小不同内容 → warn（版本冲突，�
   const dir = project({ 'A.epcb2': a, 'B.epcb2': b + pad2 })
   try {
     const r = await version.run({ cwd: dir })
-    // 评审（deepseek）：「同一交付目录有多份源工程」是 WARN 级 —— 无法判断哪份是最终版，
-    // 但不该阻断（板厂按文件名也能识别）。旧实现判 error 过度。
-    assert.equal(r.status, 'pass', `warn 不阻断，实际 ${r.status}`)
-    assert.ok(r.findings.some((f) => f.level === 'warn' && /SHA256 不同/.test(f.message)))
+    // **评审 HIGH-3**：降为 warn 后 status 恒为 pass，连「必须只留一份」的阻断力都丢了。
+    // 真实事故（WORDO 两份 4083561/4083592B 的 .epcb2）正是靠这个检查发现的 ——
+    // 交付目录里两份**内容不同**的源工程是真实事故，必须阻断。
+    assert.equal(r.status, 'fail', `同大小不同内容应阻断：${r.status} ${JSON.stringify(r.findings)}`)
+    assert.ok(r.findings.some((f) => f.level === 'error' && /SHA256 不同/.test(f.message)))
     // 精确字节比较：消息里应是字节数而非 KB
     assert.ok(r.findings.some((f) => /字节/.test(f.message)), `应报精确字节数：${JSON.stringify(r.findings)}`)
   } finally { rmSync(dir, { recursive: true, force: true }) }

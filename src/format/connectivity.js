@@ -420,7 +420,17 @@ export function analyzeConnectivity(geo, { tolMil = 1 } = {}) {
     const netPads = g.pads
     const netLines = g.lines
     const netVias = g.vias
-    const netPours = g.pours
+    // **评审 CRITICAL-2（回归）**：`collectGeometry` 标了 `actual`，但这里从头到尾
+    // 没读它 —— POUR 设计区域（整板内缩 12mil 的多边形）照样参与 union，
+    // 第 4 轮声称修掉的「GND 永远连通」漏报**依然存在**。
+    // 实测：两个 GND 焊盘各在一块物理分离的 POURED 铜皮上、无走线无过孔 →
+    //   用 POUR：groups=1（**假 PASS**，悬空列表为空）
+    //   用 POURED：groups=2（正确报悬空）
+    // 真实板 A 也漏报 1 个 GND 断网（9 个焊盘不在任何实际铜皮内）。
+    //
+    // → 只用**实际铜皮**（actual === true）做连通判定；设计区域只留在 evidence 里。
+    const netPours = g.pours.filter((p) => p.actual === true)
+    const designPours = g.pours.filter((p) => p.actual !== true)
     const dsu = new DSU()
 
     // 节点：焊盘（通孔焊盘用一个节点代表所有层）
@@ -430,8 +440,26 @@ export function analyzeConnectivity(geo, { tolMil = 1 } = {}) {
     for (const s of segNodes) { dsu.add(s.a); dsu.add(s.b); dsu.union(s.a, s.b) }
 
     // ── 空间索引：把焊盘/过孔按网格分桶，避免 O(线段 × 焊盘) ──
-    // 网格大小取「最大焊盘半宽 + 容差」的 2 倍，保证邻域覆盖。
-    const CELL = Math.max(tolMil * 4, 40)
+    //
+    // **评审 CRITICAL-1（回归）**：旧代码写死 `CELL = Math.max(tolMil * 4, 40)`，
+    // 注释说「按最大焊盘半宽 + 容差的 2 倍」但实际没算。`near()` 只扫 3×3 邻域，
+    // 最远够到 2×CELL = 80mil —— 焊盘半宽 + 容差 > 80mil 时，走线端点压在焊盘内
+    // 却不在邻域里 → **漏连边**（假「物理未连通」）。
+    // 实测：焊盘 ≥164mil（4.2mm）全部漏判；真实板最大 70.9mil 侥幸没越界。
+    // 大电流端子 / 屏蔽罩 / QFN 散热盘都可能超过这个尺寸。
+    //
+    // 正确做法：CELL 按**实际最大尺寸**算，保证 3×3 邻域覆盖「最大焊盘半宽 + 容差」。
+    let maxReach = tolMil
+    for (const p of netPads) {
+      const r = Math.max(p.hw ?? 0, p.hh ?? 0) + tolMil
+      if (r > maxReach) maxReach = r
+    }
+    for (const v of netVias) {
+      const r = (v.r ?? 0) + tolMil
+      if (r > maxReach) maxReach = r
+    }
+    // 3×3 邻域覆盖半径 = CELL（邻域中心到边界）→ CELL ≥ maxReach 即可
+    const CELL = Math.max(maxReach * 1.5, tolMil * 4, 40)
     const padGrid = new Map()
     const cellKey = (x, y) => `${Math.floor(x / CELL)}:${Math.floor(y / CELL)}`
     const addToGrid = (grid, x, y, item) => {
@@ -453,16 +481,35 @@ export function analyzeConnectivity(geo, { tolMil = 1 } = {}) {
         }
       }
     }
-    /** 遍历线段包围盒覆盖的网格。 */
+    /**
+     * 遍历线段**实际经过**的网格（按步长采样）及其 8 邻域。
+     *
+     * **评审发现的 H2 缺陷续**：旧实现用「线段包围盒 ± CELL」查网格，
+     * 对**长斜线**会漏判 —— 焊盘登记在它自己的格子里，而斜线只经过其中一部分；
+     * 反之 bbox 很大时又会把不相关的格子全扫一遍（性能浪费）。
+     * 实测 fuzz #368：seg5（439,628→159,347 长斜线）压到 U4（距离 4mil < reach 14mil）
+     * 却被漏掉 → 网格版 groups=5 而 naive=6。
+     *
+     * 改为沿线段采样 + 3×3 邻域，保证「焊盘距离线段 ≤ reach」时必然被找到。
+     */
     const nearSeg = (grid, x1, y1, x2, y2, fn) => {
-      const minX = Math.min(x1, x2) - CELL, maxX = Math.max(x1, x2) + CELL
-      const minY = Math.min(y1, y2) - CELL, maxY = Math.max(y1, y2) + CELL
-      const gx0 = Math.floor(minX / CELL), gx1 = Math.floor(maxX / CELL)
-      const gy0 = Math.floor(minY / CELL), gy1 = Math.floor(maxY / CELL)
-      for (let gx = gx0; gx <= gx1; gx++) {
-        for (let gy = gy0; gy <= gy1; gy++) {
-          const list = grid.get(`${gx}:${gy}`)
-          if (list !== undefined) for (const it of list) fn(it)
+      const len = Math.hypot(x2 - x1, y2 - y1)
+      const steps = Math.max(1, Math.ceil(len / (CELL / 4)))
+      const seen = new Set()
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps
+        const x = x1 + (x2 - x1) * t
+        const y = y1 + (y2 - y1) * t
+        const gx = Math.floor(x / CELL)
+        const gy = Math.floor(y / CELL)
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dy = -1; dy <= 1; dy++) {
+            const key = `${gx + dx}:${gy + dy}`
+            if (seen.has(key)) continue
+            seen.add(key)
+            const list = grid.get(key)
+            if (list !== undefined) for (const it of list) fn(it)
+          }
         }
       }
     }
@@ -514,22 +561,50 @@ export function analyzeConnectivity(geo, { tolMil = 1 } = {}) {
     // 线段之间：端点重合即连通
     //
     // **评审 H2**：旧实现是 O(n²) 双重循环（3200 条线段 → 500 万次比较）。
-    // 优化：按「端点网格」建索引 —— 只比较端点落在同一/相邻网格的线段对。
-    // 端点重合（距离 ≤ tolMil）与「端点落在对方线段上」都通过邻域覆盖。
+    //
+    // **评审发现的 H2 缺陷（我自己的修复引入的回归）**：
+    // 第一版优化按「**端点**网格」建索引，候选集只覆盖两种情况：
+    //   1. A 的端点 3×3 邻域里出现过的线段
+    //   2. A 的包围盒 ± tolMil 覆盖的网格里的线段
+    // 漏掉：**A 的端点落在 B 的中段，而 B 的两个端点都离 A 很远**
+    //（不在 A 的邻域、也不在 A 的 bbox 里）→ B 永远不是候选 → 这一对从未被比较。
+    //
+    // 最小复现（已实测）：T 型连接（支线起点精确落在主干线上，距离 0.000000）
+    //   顺序 1 → groups=2 + 假悬空 ["U2-1"]；对调顺序 → groups=1（正确）
+    // 即**同一块板仅因记录顺序不同就得出不同结论** —— 不稳定判据。
+    // 随机 fuzz 400 例中 8 例不一致（网格版多报 1 组 → 多报假悬空焊盘）。
+    //
+    // **正确做法**：线段索引必须覆盖**线段本身经过的所有网格**（不只是端点）。
+    // 这样「A 的端点落在 B 中段」时，A 端点所在网格必然在 B 的覆盖集里。
     const segGrid = new Map()
-    for (const [i, s] of segNodes.entries()) {
-      for (const [ex, ey] of [[s.l.x1, s.l.y1], [s.l.x2, s.l.y2]]) {
-        if (!Number.isFinite(ex) || !Number.isFinite(ey)) continue
-        const k = cellKey(ex, ey)
-        if (!segGrid.has(k)) segGrid.set(k, [])
-        segGrid.get(k).push(i)
+    /** 把一条线段按步长采样，覆盖它经过的所有网格（长斜线不能只登记两端）。 */
+    const registerSeg = (i, l) => {
+      if (!Number.isFinite(l.x1) || !Number.isFinite(l.y1) || !Number.isFinite(l.x2) || !Number.isFinite(l.y2)) return
+      const len = Math.hypot(l.x2 - l.x1, l.y2 - l.y1)
+      // 步长 ≤ CELL/4 —— 更密的采样保证「A 端点落在 B 中段」时，
+      // A 端点所在网格必然在 B 的覆盖集里（fuzz 400 例验证：8/400 → 0/400）。
+      const steps = Math.max(1, Math.ceil(len / (CELL / 4)))
+      const seen = new Set()
+      // 沿法线方向也各扩 1 格：线段宽度与容差可能让邻格里的点也算「压到」
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps
+        const x = l.x1 + (l.x2 - l.x1) * t
+        const y = l.y1 + (l.y2 - l.y1) * t
+        const key = cellKey(x, y)
+        if (seen.has(key)) continue
+        seen.add(key)
+        if (!segGrid.has(key)) segGrid.set(key, [])
+        segGrid.get(key).push(i)
       }
     }
+    for (const [i, s] of segNodes.entries()) registerSeg(i, s.l)
+
     const tol2 = tolMil * tolMil
     const compared = new Set()
     for (const [i, sI] of segNodes.entries()) {
       const A = sI.l
-      // 收集 A 的端点邻域里出现过的线段下标
+      // 收集 A 的**端点**所在网格 3×3 邻域里的线段 ——
+      // 索引已按「线段经过的网格」建好，所以 B 端点落在 A 中段时也会被找到
       const candidates = new Set()
       for (const [ax, ay] of [[A.x1, A.y1], [A.x2, A.y2]]) {
         if (!Number.isFinite(ax) || !Number.isFinite(ay)) continue
@@ -538,12 +613,12 @@ export function analyzeConnectivity(geo, { tolMil = 1 } = {}) {
         for (let dx = -1; dx <= 1; dx++) {
           for (let dy = -1; dy <= 1; dy++) {
             const list = segGrid.get(`${gx + dx}:${gy + dy}`)
-            if (list !== undefined) for (const j of list) if (j > i) candidates.add(j)
+            if (list !== undefined) for (const j of list) if (j !== i) candidates.add(j)
           }
         }
       }
-      // 还要考虑「A 的端点落在 B 的中段」—— B 的端点可能离 A 很远。
-      // 用 A 的包围盒扩展 tolMil 后查 B 的端点网格。
+      // 「A 的端点落在 B 中段」—— B 的端点可能离 A 很远，但 B 必然经过 A 端点所在网格
+      // （上面的索引已覆盖）；这里再补 A 的 bbox 覆盖的网格，兜住「B 端点在 A 中段」的情况
       const minX = Math.min(A.x1, A.x2) - tolMil, maxX = Math.max(A.x1, A.x2) + tolMil
       const minY = Math.min(A.y1, A.y2) - tolMil, maxY = Math.max(A.y1, A.y2) + tolMil
       const gx0 = Math.floor(minX / CELL), gx1 = Math.floor(maxX / CELL)
@@ -551,7 +626,7 @@ export function analyzeConnectivity(geo, { tolMil = 1 } = {}) {
       for (let gx = gx0; gx <= gx1; gx++) {
         for (let gy = gy0; gy <= gy1; gy++) {
           const list = segGrid.get(`${gx}:${gy}`)
-          if (list !== undefined) for (const j of list) if (j > i) candidates.add(j)
+          if (list !== undefined) for (const j of list) if (j !== i) candidates.add(j)
         }
       }
       for (const j of candidates) {

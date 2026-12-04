@@ -260,8 +260,8 @@ test('case-37m: version 闭环 —— 归档后复检通过', async () => {
   try {
     const before = await runChecks({ cwd: dir, connector: undefined, only: ['version'] })
     const b = before.find((r) => r.id === 'version')
-    // 评审（deepseek）：版本冲突是 WARN 不阻断 → 状态 pass，但必须有 finding
-    assert.equal(b.status, 'pass', `warn 不阻断：${b.summary}`)
+    // **评审 HIGH-3**：同大小不同 SHA 是真实交付事故（WORDO 两份 4083561/4083592B）→ 必须阻断
+    assert.equal(b.status, 'fail', `同大小不同内容应判冲突：${b.summary}`)
     assert.ok(b.findings.some((f) => /SHA256 不同/.test(f.message)), `应报同大小不同内容：${JSON.stringify(b.findings)}`)
 
     const fx = fixVersion({ dir, outDir: out })

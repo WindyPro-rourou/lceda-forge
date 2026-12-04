@@ -32,10 +32,12 @@ import { runChecks } from '../src/checks/index.js'
 const PKGS = [
   {
     label: 'A', name: 'WORDO_4L_LOWCOST_FINAL_20261122',
-    failIds: ['drill-dedup', 'bom-pnp'],
+    // connectivity 从「全部连通」变成 fail —— **评审 CRITICAL-2 修复后暴露的真实断网**：
+    // 9 个 GND 焊盘（C1-1/C2-1/C3-1/D1-3/D2-3/R8-1/R9-1/U8-1/U12-5）
+    // 不在任何**实际铜皮**（POURED.pourFill）内。旧实现用 POUR 设计区域判定 → 假 PASS。
+    failIds: ['drill-dedup', 'bom-pnp', 'connectivity'],
     // 评审指出：MUST_PASS 里的 `skip → continue` 会让「检查器退化成永远 skip」测不出来。
     // 所以 skip 项也做精确快照断言。
-    // design-rule 已修（读 .epcb2 的 RULE 记录），不再是 skip —— 见 deepseek 4.1。
     skipIds: ['bom', 'drc', 'net-pcb', 'netlist', 'preflight'],
   },
   {
@@ -52,9 +54,11 @@ const PKGS = [
 
 /** 检查器在真实板上的结论快照：必须 PASS 的（零误报证据）。 */
 const MUST_PASS = [
-  'courtyard', 'connectivity', 'clearance', 'silkscreen', 'island', 'three-w', 'stackup-quality',
+  'courtyard', 'clearance', 'silkscreen', 'island', 'three-w', 'stackup-quality',
   'stackup', 'format', 'dfm', 'via-dfm', 'erc', 'drill-count', 'deliverable', 'bom-file',
   'design-rule', // 已修：从 .epcb2 的 RULE 记录读线宽规则（deepseek 4.1）
+  // 注：connectivity 不在 MUST_PASS —— 评审 CRITICAL-2 修复后，样本 A 暴露了
+  // 真实的 GND 断网（9 个焊盘不在实际铜皮内）。旧实现用 POUR 设计区域判定 → 假 PASS。
 ]
 
 for (const pkg of PKGS) {
@@ -99,6 +103,6 @@ for (const pkg of PKGS) {
 test('case-36x: 真实板回归基线说明', () => {
   // 这个测试本身不跑检查，只记录基线意图，防止有人误删上面三个测试
   assert.equal(PKGS.length, 3)
-  assert.equal(MUST_PASS.length, 16)
+  assert.equal(MUST_PASS.length, 15)
   for (const p of PKGS) assert.ok(p.failIds.length > 0, '每套包都应有已知真实缺陷')
 })

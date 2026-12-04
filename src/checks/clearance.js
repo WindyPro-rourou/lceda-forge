@@ -112,8 +112,11 @@ export async function run(ctx = {}) {
   const config = ctx.config ?? {}
   const limits = { ...WIKI, ...(config.expect ?? {}) }
   const files = scanFiles(cwd)
+  // **评审 HIGH-4**：locatePcb 的 others（未被分析的其它 .epcb2）写进 evidence，
+  // 让用户看到「还有另一份没分析」。
+  const otherPcbFiles = locatePcb(cwd, config?.pcbFile, files)?.others ?? []
   const findings = []
-  const evidence = { limits, trace: null, vias: null, pours: null, pullback: null }
+  const evidence = { limits, trace: null, vias: null, pours: null, pullback: null, otherPcbFiles }
 
   // ── 1) 线宽/线距：Gerber 最小圆形光圈 ──
   const copper = files.filter((f) => COPPER_EXT_RE.test(f.name))

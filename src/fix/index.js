@@ -300,13 +300,17 @@ export function fixVersion({ dir, outDir, dryRun = false, keep = 'newest' }) {
   const sorted = [...files].sort((a, b) => b.size - a.size)
   const bySize = new Map()
   for (const f of sorted) {
-    const key = String(Math.round(f.size / 1024))
+    // **评审 HIGH-5**：旧实现 `Math.round(size / 1024)` 分桶，把差 31 字节的
+    // 4083561 / 4083592 都落进 3988 桶 → 工具把**最终版**归档了。
+    // （version.js 的同名 bug 第 4 轮已修，fixer 里原样保留。）
+    // 改为精确字节比较。
+    const key = String(f.size)
     if (!bySize.has(key)) bySize.set(key, [])
     bySize.get(key).push(f)
   }
   const dup = [...bySize.values()].find((g) => g.length >= 2)
   if (dup === undefined) {
-    return { id: 'version', title: '版本冲突归档', applied: false, changes, skipped: ['没有同大小的重复源文件'], output: [] }
+    return { id: 'version', title: '版本冲突归档', applied: false, changes, skipped: ['没有字节数完全相同的重复源文件'], output: [] }
   }
 
   const keepFile = keep === 'newest' ? dup[0] : dup[dup.length - 1]

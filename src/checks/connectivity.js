@@ -31,8 +31,15 @@ export async function run(ctx = {}) {
     if (main === null) return []
     return [main]
   })()
+  // **评审 HIGH-4**：locatePcb 的 others（未被分析的其它 .epcb2）此前是死代码，
+  // 用户看不到「还有另一份没分析」。这里真正写进 evidence。
+  const otherPcbFiles = (() => {
+    const all = scanFiles(cwd)
+    const main = locatePcb(cwd, config?.pcbFile, all)
+    return main?.others ?? []
+  })()
   if (files.length === 0) {
-    return { id: ID, title: TITLE, status: 'skip', summary: '没有 .epcb2（无法离线做连通性分析）', findings: [], evidence: {} }
+    return { id: ID, title: TITLE, status: 'skip', summary: '没有 .epcb2（无法离线做连通性分析）', findings: [], evidence: { otherPcbFiles,} }
   }
 
   const findings = []
@@ -94,6 +101,6 @@ export async function run(ctx = {}) {
       ? `${stats.nets} 个网络 / ${stats.pads} 焊盘 / ${stats.lines} 线段 / ${stats.vias} 过孔 —— 全部物理连通`
       : `${stats.disconnected} 个网络物理未连通`,
     findings,
-    evidence: { ...stats, tolMil, files: files.map((f) => f.name) },
+    evidence: { ...stats, tolMil, files: files.map((f) => f.name), otherPcbFiles, otherPcbFiles, otherPcbFiles },
   }
 }

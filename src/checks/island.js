@@ -55,11 +55,15 @@ export const DEFAULTS = {
   /** 长宽比超过此值视为碎片边界，非铜皮面 */
   maxAspect: 50,
   /**
-   * 顶点匹配网格大小（mil）。ARC 离散点不精确重合，需容差匹配。
-   * 实测：quant=1 → 81 分量（过细，漏匹配）；quant=10 → 24 分量（合理）；
-   * quant=100 → 3 分量（过粗，孤铜被吞）。取 10mil。
+   * 顶点匹配网格大小（mil）。
+   *
+   * **评审 HIGH-1**：旧值 10mil = 0.254mm，比官方最小线距 4mil 大 2.5 倍。
+   * 实测两块 100×100mil 铜皮：gap ≤10mil **全部被合并成 1 个分量**（孤铜漏报），
+   * gap ≥12mil 才正确分开。quant=1 在全部档位都正确。
+   *
+   * 容差必须 ≤ 官方最小线距（4mil），否则会把真实孤铜误合并。
    */
-  vertexQuant: 10,
+  vertexQuant: 1,
 }
 
 /** 并查集。 */
@@ -318,8 +322,15 @@ export async function run(ctx = {}) {
     if (main === null) return []
     return [main]
   })()
+  // **评审 HIGH-4**：locatePcb 的 others（未被分析的其它 .epcb2）此前是死代码，
+  // 用户看不到「还有另一份没分析」。这里真正写进 evidence。
+  const otherPcbFiles = (() => {
+    const all = scanFiles(cwd)
+    const main = locatePcb(cwd, config?.pcbFile, all)
+    return main?.others ?? []
+  })()
   if (files.length === 0) {
-    return { id: ID, title: TITLE, status: 'skip', summary: '没有 .epcb2（无法离线检测孤铜）', findings: [], evidence: {} }
+    return { id: ID, title: TITLE, status: 'skip', summary: '没有 .epcb2（无法离线检测孤铜）', findings: [], evidence: { otherPcbFiles,} }
   }
 
   const findings = []
@@ -430,6 +441,6 @@ export async function run(ctx = {}) {
       ? `铜皮 ${stats.faces} 个三角形 → ${stats.components} 个连通分量（共 ${stats.totalAreaMm2}mm²）· 孤铜 ${stats.suspects} 个${warns > 0 ? ` · ${warns} 条提示` : ''}`
       : `${stats.tiny} 个孤铜${warns > 0 ? ` · ${warns} 个疑似` : ''}`,
     findings,
-    evidence: { ...stats, limits, suspectList: suspects.slice(0, 20), files: files.map((f) => f.name) },
+    evidence: { ...stats, limits, suspectList: suspects.slice(0, 20), files: files.map((f) => f.name), otherPcbFiles, otherPcbFiles },
   }
 }

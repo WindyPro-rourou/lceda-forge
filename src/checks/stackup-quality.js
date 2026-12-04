@@ -167,8 +167,15 @@ export async function run(ctx = {}) {
     if (main === null) return []
     return [main]
   })()
+  // **评审 HIGH-4**：locatePcb 的 others（未被分析的其它 .epcb2）此前是死代码，
+  // 用户看不到「还有另一份没分析」。这里真正写进 evidence。
+  const otherPcbFiles = (() => {
+    const all = scanFiles(cwd)
+    const main = locatePcb(cwd, config?.pcbFile, all)
+    return main?.others ?? []
+  })()
   if (files.length === 0) {
-    return { id: ID, title: TITLE, status: 'skip', summary: '没有 .epcb2（无法离线检查叠层质量）', findings: [], evidence: {} }
+    return { id: ID, title: TITLE, status: 'skip', summary: '没有 .epcb2（无法离线检查叠层质量）', findings: [], evidence: { otherPcbFiles,} }
   }
 
   const findings = []
@@ -295,7 +302,7 @@ export async function run(ctx = {}) {
       : `${first.seq.join('-')}（${first.desc}）${warns > 0 ? ` · ${warns} 条叠层建议` : ''}`,
     findings,
     evidence: {
-      files: results.map((r) => ({ file: r.file, seq: r.seq, desc: r.desc, layers: r.layers })),
+      files: results.map((r) => ({ file: r.file, otherPcbFiles, seq: r.seq, desc: r.desc, layers: r.layers })),
       sixLayerPlans: SIX_LAYER_PLANS,
       fourLayerPlans: FOUR_LAYER_PLANS,
       config,

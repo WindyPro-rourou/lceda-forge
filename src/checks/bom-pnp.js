@@ -125,6 +125,21 @@ export async function run(ctx = {}) {
   }
 
   const errors = findings.filter((f) => f.level === 'error').length
+  // **评审 HIGH-H12（续）**：列存在但**单元格全空**时，bomMap 全存空串 →
+  // `if (mpn === '') continue` 让所有位号被跳过 → compared=0 / errors=0 →
+  // 假 PASS（「器件名一致（比对 0 个位号）」，CI 全绿但实际没对账）。
+  // 必须与「缺 MPN 列」一样处理。
+  if (compared === 0) {
+    return {
+      id: ID, title: TITLE, status: 'skip',
+      summary: '没有可比对的位号（BOM 的 Manufacturer Part 列全为空）',
+      findings: [{
+        level: 'info',
+        message: `BOM 有 ${bomMap.size} 个位号，但 Manufacturer Part 列全部为空 —— 无法与 PnP 的 Device 对账`,
+      }],
+      evidence: { bomRefs: bomMap.size, pnpRefs: pnpMap.size, compared: 0 },
+    }
+  }
   return {
     id: ID,
     title: TITLE,

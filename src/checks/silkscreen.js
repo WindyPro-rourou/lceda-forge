@@ -126,8 +126,15 @@ export async function run(ctx = {}) {
     if (main === null) return []
     return [main]
   })()
+  // **评审 HIGH-4**：locatePcb 的 others（未被分析的其它 .epcb2）此前是死代码，
+  // 用户看不到「还有另一份没分析」。这里真正写进 evidence。
+  const otherPcbFiles = (() => {
+    const all = scanFiles(cwd)
+    const main = locatePcb(cwd, config?.pcbFile, all)
+    return main?.others ?? []
+  })()
   if (files.length === 0) {
-    return { id: ID, title: TITLE, status: 'skip', summary: '没有 .epcb2（无法离线检查丝印）', findings: [], evidence: {} }
+    return { id: ID, title: TITLE, status: 'skip', summary: '没有 .epcb2（无法离线检查丝印）', findings: [], evidence: { otherPcbFiles,} }
   }
 
   const findings = []
@@ -271,6 +278,6 @@ export async function run(ctx = {}) {
       ? `位号 ${stats.designators}/${stats.components} 个 · 自由文字 ${stats.texts} 个${warns > 0 ? ` · ${warns} 条提示` : ''}`
       : `${errors} 项丝印问题${warns > 0 ? ` · ${warns} 条提示` : ''}`,
     findings,
-    evidence: { ...stats, limits, files: files.map((f) => f.name) },
+    evidence: { ...stats, limits, files: files.map((f) => f.name), otherPcbFiles, otherPcbFiles },
   }
 }
