@@ -9,6 +9,7 @@ import { mkdtempSync, existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
+import { listChecks } from '../src/checks/index.js'
 
 const CLI = fileURLToPath(new URL('../src/cli.js', import.meta.url))
 
@@ -64,13 +65,20 @@ test('case-05d: --json 输出可被机器解析', () => {
   assert.ok(data.results.some((x) => x.id === 'drc'))
 })
 
-test('case-05e: doctor --demo → 0；list → 列出 4 个检查项', () => {
+test('case-05e: doctor --demo → 0；list → 列出**全部**检查项', () => {
   const d = runCli(['doctor', '--demo'])
   assert.equal(d.code, 0, d.all)
   assert.match(d.all, /demo 档位可用/)
   const l = runCli(['list'])
   assert.equal(l.code, 0, l.all)
-  for (const id of ['drc', 'netlist', 'bom', 'stackup']) assert.match(l.all, new RegExp(id))
+
+  // 断言注册表里**每一个**检查器都出现在 list 输出里。
+  // （评审指出：原断言只查 4 个 id，若注册表漏掉其余 21 个中任意一个，测试仍会通过。）
+  const all = listChecks()
+  assert.ok(all.length >= 25, `应至少 25 个检查器，实际 ${all.length}`)
+  for (const c of all) {
+    assert.match(l.all, new RegExp(`\\b${c.id}\\b`), `list 输出缺少检查器 ${c.id}`)
+  }
 })
 
 test('case-05f: 未知命令 → 退出码 2（环境/用法错误）', () => {

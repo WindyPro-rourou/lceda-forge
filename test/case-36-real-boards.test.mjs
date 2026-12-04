@@ -1,0 +1,83 @@
+/**
+ * 测试案例 36：真实交付包回归
+ *
+ * 评审（minimax-M4）指出最严重缺口：**三套真实交付包没有回归测试**。
+ * 所有检查器只在手造的理想夹具（0.0–6.1KB）上验证过，而真实事故
+ * （板框差 2.55mm、孔数对不上、料号错配）都发生在真实数据上。
+ *
+ * ## 设计
+ *
+ * - 用 `existsSync` 守卫：包不在就 `skip`，**不阻塞 CI**（包不进仓库）
+ * - 断言的是**结论快照**（哪些检查器 pass/fail/skip），不是具体数值
+ *   → 既能抓住「检查器行为漂移」，又不会因无关紧要的数值变化而误报
+ * - 真实包在 `F:\GPT-goal\`（Windows 本机）；其它平台自动 skip
+ *
+ * ## 快照基线（2026-12-04 核对）
+ *
+ * 样本 A `WORDO_4L_LOWCOST_FINAL_20261122`：
+ *   3 项 FAIL（drill-dedup / version / bom-pnp）—— 全部是真实缺陷
+ *   16 项 PASS（含 courtyard / connectivity / clearance / silkscreen / island / three-w / stackup-quality）
+ *
+ * 样本 B `USB_LIGHT_SENSOR_DELIVERY`：
+ *   3 项 FAIL（drill-dedup / gerber-geom / bom-pnp）—— 全部是真实缺陷
+ *
+ * 样本 D `WORDO_最终交付_5套_20261204`：
+ *   1 项 FAIL（drill-dedup）
+ */
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { runChecks } from '../src/checks/index.js'
+
+const PKGS = [
+  { label: 'A', name: 'WORDO_4L_LOWCOST_FINAL_20261122', failIds: ['drill-dedup', 'version', 'bom-pnp'] },
+  { label: 'B', name: 'USB_LIGHT_SENSOR_DELIVERY', failIds: ['drill-dedup', 'gerber-geom', 'bom-pnp'] },
+  { label: 'D', name: 'WORDO_最终交付_5套_20261204', failIds: ['drill-dedup'] },
+]
+
+/** 检查器在真实板上的结论快照：必须 PASS 的（零误报证据）。 */
+const MUST_PASS = [
+  'courtyard', 'connectivity', 'clearance', 'silkscreen', 'island', 'three-w', 'stackup-quality',
+  'stackup', 'format', 'dfm', 'via-dfm', 'design-rule', 'erc', 'drill-count', 'deliverable',
+]
+
+for (const pkg of PKGS) {
+  const dir = `F:/GPT-goal/${pkg.name}`
+
+  test(`case-36-${pkg.label}: ${pkg.name} 回归`, async (t) => {
+    if (!existsSync(dir)) {
+      t.skip(`真实包不存在：${dir}`)
+      return
+    }
+    const results = await runChecks({ cwd: dir, connector: undefined })
+    assert.ok(Array.isArray(results) && results.length > 0)
+
+    const byId = new Map(results.map((r) => [r.id, r]))
+    const failed = results.filter((r) => r.status === 'fail').map((r) => r.id).sort()
+    const errored = results.filter((r) => r.status === 'error').map((r) => r.id)
+    const skipped = results.filter((r) => r.status === 'skip').map((r) => r.id)
+
+    // 1) 不能有 error（真实板不该让检查器崩）
+    assert.deepEqual(errored, [], `${pkg.label}: 不应有 error：${errored.join(', ')}`)
+
+    // 2) 失败项必须正好是已知真实缺陷（多了=误报，少了=漏报）
+    assert.deepEqual(failed, [...pkg.failIds].sort(),
+      `${pkg.label}: 失败项漂移\n  实际: ${failed.join(', ')}\n  期望: ${pkg.failIds.join(', ')}\n  跳过: ${skipped.join(', ')}`)
+
+    // 3) 关键检查器必须 PASS（零误报）
+    for (const id of MUST_PASS) {
+      const r = byId.get(id)
+      if (r === undefined) continue // 该包没有对应文件时检查器不存在
+      if (r.status === 'skip') continue // 无数据可查时 skip 是正确行为
+      assert.equal(r.status, 'pass',
+        `${pkg.label}/${id} 应 PASS，实际 ${r.status}：${r.summary}\n  ${JSON.stringify(r.findings?.slice(0, 3) ?? [])}`)
+    }
+  })
+}
+
+test('case-36x: 真实板回归基线说明', () => {
+  // 这个测试本身不跑检查，只记录基线意图，防止有人误删上面三个测试
+  assert.equal(PKGS.length, 3)
+  assert.equal(MUST_PASS.length, 15)
+  for (const p of PKGS) assert.ok(p.failIds.length > 0, '每套包都应有已知真实缺陷')
+})

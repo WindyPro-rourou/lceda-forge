@@ -9,6 +9,7 @@
  */
 import process from 'node:process'
 import { readFile } from 'node:fs/promises'
+import { existsSync, statSync } from 'node:fs'
 import { join, resolve, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createConnector } from './connector/index.js'
@@ -48,7 +49,8 @@ const HELP = `lceda-forge v${VERSION} — 嘉立创 EDA 工程锻造厂
   --only <a,b>          只跑指定检查（drc,netlist,bom,stackup）
   --offline             只跑纯文件校验（不连 EDA）
   --dry-run             fix 预演：只打印将要做的改动，不落盘
-  --in-place            fix 直接覆盖原文件（默认写到 .lceda-forge-fixed/）
+                        （fix 永不覆盖原文件：默认写到 <dir>/.lceda-forge-fixed/，
+                          或用 --out 指定；原文件保持不动以便比对）
   --dir <path>          工程目录（默认当前目录）
   --config <path>       配置文件（默认 <dir>/lceda-forge.config.json）
   --json                输出 JSON
@@ -69,6 +71,49 @@ const HELP = `lceda-forge v${VERSION} — 嘉立创 EDA 工程锻造厂
   lceda-forge check --dir ./board --only drc,netlist --md report.md
   lceda-forge export --out dist
 `
+
+/**
+ * 每个命令允许的选项白名单。
+ *
+ * **为什么需要**：parseArgv 接受任意 `--xxx`，若不校验，用户打错
+ * `--ofline`（少个 f）会静默当在线跑 —— CI 可能因此走错分支。
+ * 未知选项 → 退出码 2。
+ *
+ * **维护**：`test/case-38-cli-flags.test.mjs` 静态扫描本文件，
+ * 校验白名单与实际读取的 flag 一致（双向），漏项或多余项都会让 CI 红。
+ */
+const COMMON = ['json', 'backend', 'no-open', 'quiet', 'exe']
+const KNOWN_FLAGS = {
+  // scenario 由 makeConnector(flags) 读取，不在 cmdCheck 里出现
+  check: ['dir', 'demo', 'scenario', 'offline', 'only', 'config', 'md', 'junit', 'html', ...COMMON],
+  doctor: ['demo', ...COMMON],
+  // export 只读 out；--dir 由 verify 用
+  export: ['out', 'demo', ...COMMON],
+  verify: ['dir', 'out', ...COMMON],
+  order: ['kind', 'demo', ...COMMON],
+  cart: ['bom', 'sets', 'out', 'json'],
+  // dry 是 dry-run 的别名（cli.js:338）
+  fix: ['dir', 'out', 'dry-run', 'dry', 'only', 'keep', 'authority', 'json'],
+  pipeline: ['dir', 'out', 'sets', 'offline', 'demo', 'skip', 'strict', 'kind', 'allow-offline', ...COMMON],
+  generate: ['spec', 'out', 'dry', 'dry-run', 'js', 'json'],
+  apply: ['dir', 'only', 'timeout', ...COMMON],
+  diff: ['a', 'b', 'json'],
+  cost: ['dir', 'sets', 'finish', 'json'],
+  list: ['json'],
+}
+
+/**
+ * 校验选项是否在白名单里。
+ * @returns {string|null} 未知选项名（无问题返回 null）
+ */
+function unknownFlag(cmd, flags) {
+  const allowed = KNOWN_FLAGS[cmd]
+  if (allowed === undefined) return null // 未知命令由上层处理
+  for (const k of Object.keys(flags)) {
+    if (!allowed.includes(k)) return k
+  }
+  return null
+}
 
 function parseArgv(argv) {
   const flags = {}
@@ -120,6 +165,42 @@ async function cmdCheck(flags) {
   const dir = typeof flags.dir === 'string'
     ? resolve(flags.dir)
     : (flags.demo === true ? DEMO_DIR : process.cwd())
+
+  // 用法错误 → 退出码 2（不能把「目录不存在」当「全部通过」放行 CI）
+  if (flags.demo !== true && !existsSync(dir)) {
+    console.error(`✘ 目录不存在：${dir}`)
+    return 2
+  }
+  if (flags.demo !== true && !statSync(dir).isDirectory()) {
+    console.error(`✘ 不是目录：${dir}`)
+    return 2
+  }
+
+  // --only 里的未知检查器 → 退出码 2（避免「静默跳过」导致漏检）
+  const allIds = listChecks().map((c) => c.id)
+  if (typeof flags.only === 'string') {
+    const requestedIds = flags.only.split(',').map((s) => s.trim()).filter(Boolean)
+    const unknown = requestedIds.filter((id) => !allIds.includes(id))
+    if (unknown.length > 0) {
+      console.error(`✘ 未知检查器：${unknown.join(', ')}`)
+      console.error(`可用：${allIds.join(', ')}`)
+      return 2
+    }
+    if (requestedIds.length === 0) {
+      console.error('✘ --only 不能为空')
+      return 2
+    }
+  }
+  // 离线模式下 requested 全是 api 类 → 会得到「全部跳过」，这是用户意图但要提示
+  if (flags.offline === true && typeof flags.only === 'string') {
+    const requestedIds = flags.only.split(',').map((s) => s.trim()).filter(Boolean)
+    const apiOnly = requestedIds.filter((id) => !listChecks().find((c) => c.id === id || c.kind === 'file'))
+    if (apiOnly.length === requestedIds.length && requestedIds.length > 0) {
+      console.error(`✘ --offline 下这些检查器需要连接编辑器，无法执行：${requestedIds.join(', ')}`)
+      return 2
+    }
+  }
+
   const config = await loadConfig(flags.config, dir)
   const offline = flags.offline === true
   const fileChecks = listChecks().filter((c) => c.kind === 'file').map((c) => c.id)
@@ -207,8 +288,14 @@ async function cmdExport(flags) {
 }
 
 async function cmdOrder(flags) {
+  // 用法错误 → 退出码 2（未知 kind 是参数错误，不是业务失败）
+  const kind = typeof flags.kind === 'string' ? flags.kind : 'pcb'
+  if (!Object.prototype.hasOwnProperty.call(ORDER_KINDS, kind)) {
+    console.error(`✘ 未知下单类型：${kind}（可用：${Object.keys(ORDER_KINDS).join(', ')}）`)
+    return 2
+  }
   if (flags.demo === true) {
-    console.log(`✔ [demo] ${ORDER_KINDS[flags.kind ?? 'pcb']?.title ?? flags.kind} 链接：https://example.invalid/order/demo`)
+    console.log(`✔ [demo] ${ORDER_KINDS[kind]?.title ?? kind} 链接：https://example.invalid/order/demo`)
     return 0
   }
   const connector = makeConnector(flags)
@@ -440,12 +527,23 @@ async function cmdDiff(flags) {
 
 async function cmdCost(flags) {
   const dir = typeof flags.dir === 'string' ? resolve(flags.dir) : process.cwd()
+  // 用法错误 → 退出码 2（目录不存在不是「估算失败」）
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) {
+    console.error(`✘ 目录不存在或不是目录：${dir}`)
+    return 2
+  }
+  const sets = Number(flags.sets ?? 1)
+  if (!Number.isFinite(sets) || sets < 1 || !Number.isInteger(sets)) {
+    console.error(`✘ --sets 必须是不小于 1 的整数（收到：${flags.sets}）`)
+    return 2
+  }
+  if (typeof flags.finish === 'string' && !['hasl', 'enig'].includes(flags.finish)) {
+    console.error(`✘ --finish 只能是 hasl 或 enig（收到：${flags.finish}）`)
+    return 2
+  }
   try {
     const { estimateCost, renderCostText } = await import('./cost/index.js')
-    const r = estimateCost(dir, {
-      sets: Number(flags.sets ?? 1) || 1,
-      finish: typeof flags.finish === 'string' ? flags.finish : 'hasl',
-    })
+    const r = estimateCost(dir, { sets, finish: typeof flags.finish === 'string' ? flags.finish : 'hasl' })
     if (flags.json === true) process.stdout.write(JSON.stringify(r, null, 2) + '\n')
     else process.stdout.write(renderCostText(r))
     return r.available ? 0 : 1
@@ -486,6 +584,20 @@ async function main() {
   const argv = process.argv.slice(2)
   const { flags, positional } = parseArgv(argv)
   const cmd = positional[0] ?? (flags.help === true ? 'help' : flags.version === true ? 'version' : 'help')
+
+  // 未知选项 → 退出码 2（避免打错选项静默走错分支）
+  const bad = unknownFlag(cmd, flags)
+  if (bad !== null) {
+    const allowed = KNOWN_FLAGS[cmd] ?? []
+    console.error(`✘ ${cmd} 不认识选项 --${bad}`)
+    if (allowed.length > 0) console.error(`可用：${allowed.map((f) => '--' + f).join(' ')}`)
+    return 2
+  }
+  // 多余的位置参数也提示（避免 `check 某目录` 被静默忽略）
+  if (positional.length > 1 && KNOWN_FLAGS[cmd] !== undefined) {
+    console.error(`✘ ${cmd} 不接受位置参数：${positional.slice(1).join(' ')}（请用 --dir 等选项）`)
+    return 2
+  }
 
   switch (cmd) {
     case 'check': return cmdCheck(flags)

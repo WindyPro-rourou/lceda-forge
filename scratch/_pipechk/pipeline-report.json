@@ -1,0 +1,3776 @@
+{
+  "meta": {
+    "project": "F:\\GPT-goal\\WORDO_4L_LOWCOST_FINAL_20261122",
+    "out": "F:\\lceda-forge\\scratch\\_pipechk",
+    "offline": true,
+    "sets": 5,
+    "kind": "pcb"
+  },
+  "verdict": {
+    "ready": true,
+    "blocking": [],
+    "failedStages": [],
+    "manual": [
+      "version"
+    ],
+    "reason": "阻断项已清零；1 项需人工确认（version）"
+  },
+  "stages": [
+    {
+      "id": "check",
+      "title": "设计校验",
+      "ok": false,
+      "summary": "通过 16 · 失败 3 · 跳过 6 · 错误 0",
+      "blocking": [
+        "drill-dedup",
+        "bom-pnp"
+      ],
+      "detail": [
+        {
+          "id": "preflight",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）"
+        },
+        {
+          "id": "drc",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）"
+        },
+        {
+          "id": "netlist",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）"
+        },
+        {
+          "id": "net-pcb",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）"
+        },
+        {
+          "id": "bom",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）"
+        },
+        {
+          "id": "bom-file",
+          "status": "pass",
+          "summary": "BOM 45 行全部有立创编号（WORDO_4L_LOWCOST_BOMxlsx）"
+        },
+        {
+          "id": "stackup",
+          "status": "pass",
+          "summary": "26 层在用（铜箔 4） · 板框 100×100mm（3937×3937mil）"
+        },
+        {
+          "id": "drill-dedup",
+          "status": "fail",
+          "summary": "3 处钻孔坐标重复"
+        },
+        {
+          "id": "drill-count",
+          "status": "pass",
+          "summary": "PTH 160（含过孔 111）/ NPTH 12 / 槽 6 —— 与 PCBInfo 对得上"
+        },
+        {
+          "id": "deliverable",
+          "status": "pass",
+          "summary": "四类交付物齐全（gerber 12 · bom 1 · pnp 1 · info 1）"
+        },
+        {
+          "id": "version",
+          "status": "fail",
+          "summary": "1 项版本冲突"
+        },
+        {
+          "id": "gerber-geom",
+          "status": "pass",
+          "summary": "板框 100×100mm 与 PCBInfo 一致"
+        },
+        {
+          "id": "dfm",
+          "status": "pass",
+          "summary": "线宽 ≥0.203mm · 钻孔 ≥0.305mm"
+        },
+        {
+          "id": "format",
+          "status": "pass",
+          "summary": "2 个工程文件格式合法（72526 条记录 / 12621 个实体）"
+        },
+        {
+          "id": "bom-pnp",
+          "status": "fail",
+          "summary": "3 个位号器件名不一致"
+        },
+        {
+          "id": "erc",
+          "status": "pass",
+          "summary": "网表 72 网络 / 336 引脚 · 1 条提示"
+        },
+        {
+          "id": "design-rule",
+          "status": "skip",
+          "summary": "网表里没有 designRule（Protel2 格式不含设计规则）"
+        },
+        {
+          "id": "via-dfm",
+          "status": "pass",
+          "summary": "过孔 222 个（最小孔 0.305mm/12mil · 最小环宽 0.152mm）· 安装孔 10 个"
+        },
+        {
+          "id": "courtyard",
+          "status": "pass",
+          "summary": "元件 204 个（204 个有本体轮廓）· 7692 对同层 · 重叠 0"
+        },
+        {
+          "id": "connectivity",
+          "status": "pass",
+          "summary": "144 个网络 / 718 焊盘 / 2386 线段 / 222 过孔 —— 全部物理连通"
+        },
+        {
+          "id": "clearance",
+          "status": "pass",
+          "summary": "线宽 7.99mil · 过孔 222 个（最小孔 12mil） · 铜皮到板框 12mil · 电源内缩 12mil"
+        },
+        {
+          "id": "silkscreen",
+          "status": "pass",
+          "summary": "位号 204/204 个 · 自由文字 22 个"
+        },
+        {
+          "id": "island",
+          "status": "pass",
+          "summary": "铜皮 74 个三角形 → 68 个连通分量（共 1110604.66mm²）· 孤铜 2 个 · 2 条提示"
+        },
+        {
+          "id": "three-w",
+          "status": "pass",
+          "summary": "走线 2386 条 / 8 层 · 高速网络 22 个 · 高速平行对 1414 · 3W 违规 22（见明细）"
+        },
+        {
+          "id": "stackup-quality",
+          "status": "pass",
+          "summary": "S-S-S-S（1:S 15:S 16:S 2:S）"
+        }
+      ],
+      "results": [
+        {
+          "id": "preflight",
+          "title": "预检（连接/文档/能力）",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "drc",
+          "title": "DRC 0 违规",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "netlist",
+          "title": "网表一致性（原理图 ↔ PCB）",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "net-pcb",
+          "title": "网表文件 ↔ PCB 网络一致性",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "bom",
+          "title": "BOM 可采购性（立创编号）",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "bom-file",
+          "title": "BOM 文件审计（离线）",
+          "status": "pass",
+          "summary": "BOM 45 行全部有立创编号（WORDO_4L_LOWCOST_BOMxlsx）",
+          "findings": [],
+          "evidence": {
+            "file": "WORDO_4L_LOWCOST_BOM.xlsx",
+            "sheet": "WORDO_4L_LOWCOST_BOMxlsx",
+            "rows": 46,
+            "checked": 45,
+            "columns": {
+              "designator": "Designator",
+              "quantity": "Quantity",
+              "supplierPart": "Supplier Part",
+              "manufacturerPart": "Manufacturer Part",
+              "comment": "Comment",
+              "footprint": "Footprint"
+            }
+          }
+        },
+        {
+          "id": "stackup",
+          "title": "叠层与板框尺寸",
+          "status": "pass",
+          "summary": "26 层在用（铜箔 4） · 板框 100×100mm（3937×3937mil）",
+          "findings": [],
+          "evidence": {
+            "file": "F:\\GPT-goal\\WORDO_4L_LOWCOST_FINAL_20261122\\source\\WORDO_4L_REDESIGN_2\\pcb\\PCB_WORDO_4L_REDESIGN.epcb2",
+            "layerCount": 262,
+            "usedLayerCount": 26,
+            "copperLayerCount": 4,
+            "copperLayerIds": [
+              1,
+              2,
+              15,
+              16
+            ],
+            "layers": [
+              {
+                "id": 1,
+                "name": "Top Layer",
+                "type": "TOP",
+                "use": true,
+                "isCopper": true
+              },
+              {
+                "id": 2,
+                "name": "Bottom Layer",
+                "type": "BOTTOM",
+                "use": true,
+                "isCopper": true
+              },
+              {
+                "id": 3,
+                "name": "Top Silkscreen Layer",
+                "type": "TOP_SILK",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 4,
+                "name": "Bottom Silkscreen Layer",
+                "type": "BOT_SILK",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 5,
+                "name": "Top Solder Mask Layer",
+                "type": "TOP_SOLDER_MASK",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 6,
+                "name": "Bottom Solder Mask Layer",
+                "type": "BOT_SOLDER_MASK",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 7,
+                "name": "Top Paste Mask Layer",
+                "type": "TOP_PASTE_MASK",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 8,
+                "name": "Bottom Paste Mask Layer",
+                "type": "BOT_PASTE_MASK",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 9,
+                "name": "Top Assembly Layer",
+                "type": "TOP_ASSEMBLY",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 10,
+                "name": "Bottom Assembly Layer",
+                "type": "BOT_ASSEMBLY",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 11,
+                "name": "Board Outline Layer",
+                "type": "OUTLINE",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 12,
+                "name": "Multi-Layer",
+                "type": "MULTI",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 13,
+                "name": "Document Layer",
+                "type": "DOCUMENT",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 14,
+                "name": "Mechanical Layer",
+                "type": "MECHANICAL",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 15,
+                "name": "GND",
+                "type": "SIGNAL",
+                "use": true,
+                "isCopper": true
+              },
+              {
+                "id": 16,
+                "name": "POWER",
+                "type": "SIGNAL",
+                "use": true,
+                "isCopper": true
+              },
+              {
+                "id": 17,
+                "name": "Inner3",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 18,
+                "name": "Inner4",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 19,
+                "name": "Inner5",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 20,
+                "name": "Inner6",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 21,
+                "name": "Inner7",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 22,
+                "name": "Inner8",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 23,
+                "name": "Inner9",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 24,
+                "name": "Inner10",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 25,
+                "name": "Inner11",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 26,
+                "name": "Inner12",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 27,
+                "name": "Inner13",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 28,
+                "name": "Inner14",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 29,
+                "name": "Inner15",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 30,
+                "name": "Inner16",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 31,
+                "name": "Inner17",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 32,
+                "name": "Inner18",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 33,
+                "name": "Inner19",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 34,
+                "name": "Inner20",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 35,
+                "name": "Inner21",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 36,
+                "name": "Inner22",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 37,
+                "name": "Inner23",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 38,
+                "name": "Inner24",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 39,
+                "name": "Inner25",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 40,
+                "name": "Inner26",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 41,
+                "name": "Inner27",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 42,
+                "name": "Inner28",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 43,
+                "name": "Inner29",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 44,
+                "name": "Inner30",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 45,
+                "name": "Inner31",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 46,
+                "name": "Inner32",
+                "type": "SIGNAL",
+                "use": false,
+                "isCopper": true
+              },
+              {
+                "id": 47,
+                "name": "Hole Layer",
+                "type": "HOLE",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 48,
+                "name": "Component Shape Layer",
+                "type": "COMPONENT_SHAPE",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 49,
+                "name": "Component Marking Layer",
+                "type": "COMPONENT_MARKING",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 50,
+                "name": "Pin Soldering Layer",
+                "type": "PIN_SOLDERING",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 51,
+                "name": "Pin Floating Layer",
+                "type": "PIN_FLOATING",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 52,
+                "name": "Component Model Layer",
+                "type": "COMPONENT_MODEL",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 53,
+                "name": "3D Shell Outline Layer",
+                "type": "3D_SHELL_OUTLINE",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 54,
+                "name": "3D Top Layer",
+                "type": "3D_SHELL_TOP",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 55,
+                "name": "3D Bottom Layer",
+                "type": "3D_SHELL_BOTTOM",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 56,
+                "name": "Drill Drawing Layer",
+                "type": "DRILL_DRAWING",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 57,
+                "name": "Ratline Layer",
+                "type": "OTHER",
+                "use": true,
+                "isCopper": false
+              },
+              {
+                "id": 58,
+                "name": "Top Stiffener Layer",
+                "type": "TOP_STIFFENER",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 59,
+                "name": "Bottom Stiffener Layer",
+                "type": "BOTTOM_STIFFENER",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 71,
+                "name": "Custom1",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 72,
+                "name": "Custom2",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 73,
+                "name": "Custom3",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 74,
+                "name": "Custom4",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 75,
+                "name": "Custom5",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 76,
+                "name": "Custom6",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 77,
+                "name": "Custom7",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 78,
+                "name": "Custom8",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 79,
+                "name": "Custom9",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 80,
+                "name": "Custom10",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 81,
+                "name": "Custom11",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 82,
+                "name": "Custom12",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 83,
+                "name": "Custom13",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 84,
+                "name": "Custom14",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 85,
+                "name": "Custom15",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 86,
+                "name": "Custom16",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 87,
+                "name": "Custom17",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 88,
+                "name": "Custom18",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 89,
+                "name": "Custom19",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 90,
+                "name": "Custom20",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 91,
+                "name": "Custom21",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 92,
+                "name": "Custom22",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 93,
+                "name": "Custom23",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 94,
+                "name": "Custom24",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 95,
+                "name": "Custom25",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 96,
+                "name": "Custom26",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 97,
+                "name": "Custom27",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 98,
+                "name": "Custom28",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 99,
+                "name": "Custom29",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 100,
+                "name": "Custom30",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 101,
+                "name": "Custom31",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 102,
+                "name": "Custom32",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 103,
+                "name": "Custom33",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 104,
+                "name": "Custom34",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 105,
+                "name": "Custom35",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 106,
+                "name": "Custom36",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 107,
+                "name": "Custom37",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 108,
+                "name": "Custom38",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 109,
+                "name": "Custom39",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 110,
+                "name": "Custom40",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 111,
+                "name": "Custom41",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 112,
+                "name": "Custom42",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 113,
+                "name": "Custom43",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 114,
+                "name": "Custom44",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 115,
+                "name": "Custom45",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 116,
+                "name": "Custom46",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 117,
+                "name": "Custom47",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 118,
+                "name": "Custom48",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 119,
+                "name": "Custom49",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 120,
+                "name": "Custom50",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 121,
+                "name": "Custom51",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 122,
+                "name": "Custom52",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 123,
+                "name": "Custom53",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 124,
+                "name": "Custom54",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 125,
+                "name": "Custom55",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 126,
+                "name": "Custom56",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 127,
+                "name": "Custom57",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 128,
+                "name": "Custom58",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 129,
+                "name": "Custom59",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 130,
+                "name": "Custom60",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 131,
+                "name": "Custom61",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 132,
+                "name": "Custom62",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 133,
+                "name": "Custom63",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 134,
+                "name": "Custom64",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 135,
+                "name": "Custom65",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 136,
+                "name": "Custom66",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 137,
+                "name": "Custom67",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 138,
+                "name": "Custom68",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 139,
+                "name": "Custom69",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 140,
+                "name": "Custom70",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 141,
+                "name": "Custom71",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 142,
+                "name": "Custom72",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 143,
+                "name": "Custom73",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 144,
+                "name": "Custom74",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 145,
+                "name": "Custom75",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 146,
+                "name": "Custom76",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 147,
+                "name": "Custom77",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 148,
+                "name": "Custom78",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 149,
+                "name": "Custom79",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 150,
+                "name": "Custom80",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 151,
+                "name": "Custom81",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 152,
+                "name": "Custom82",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 153,
+                "name": "Custom83",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 154,
+                "name": "Custom84",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 155,
+                "name": "Custom85",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 156,
+                "name": "Custom86",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 157,
+                "name": "Custom87",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 158,
+                "name": "Custom88",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 159,
+                "name": "Custom89",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 160,
+                "name": "Custom90",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 161,
+                "name": "Custom91",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 162,
+                "name": "Custom92",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 163,
+                "name": "Custom93",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 164,
+                "name": "Custom94",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 165,
+                "name": "Custom95",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 166,
+                "name": "Custom96",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 167,
+                "name": "Custom97",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 168,
+                "name": "Custom98",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 169,
+                "name": "Custom99",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 170,
+                "name": "Custom100",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 171,
+                "name": "Custom101",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 172,
+                "name": "Custom102",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 173,
+                "name": "Custom103",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 174,
+                "name": "Custom104",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 175,
+                "name": "Custom105",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 176,
+                "name": "Custom106",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 177,
+                "name": "Custom107",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 178,
+                "name": "Custom108",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 179,
+                "name": "Custom109",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 180,
+                "name": "Custom110",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 181,
+                "name": "Custom111",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 182,
+                "name": "Custom112",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 183,
+                "name": "Custom113",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 184,
+                "name": "Custom114",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 185,
+                "name": "Custom115",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 186,
+                "name": "Custom116",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 187,
+                "name": "Custom117",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 188,
+                "name": "Custom118",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 189,
+                "name": "Custom119",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 190,
+                "name": "Custom120",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 191,
+                "name": "Custom121",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 192,
+                "name": "Custom122",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 193,
+                "name": "Custom123",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 194,
+                "name": "Custom124",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 195,
+                "name": "Custom125",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 196,
+                "name": "Custom126",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 197,
+                "name": "Custom127",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 198,
+                "name": "Custom128",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 199,
+                "name": "Custom129",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 200,
+                "name": "Custom130",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 201,
+                "name": "Custom131",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 202,
+                "name": "Custom132",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 203,
+                "name": "Custom133",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 204,
+                "name": "Custom134",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 205,
+                "name": "Custom135",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 206,
+                "name": "Custom136",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 207,
+                "name": "Custom137",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 208,
+                "name": "Custom138",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 209,
+                "name": "Custom139",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 210,
+                "name": "Custom140",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 211,
+                "name": "Custom141",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 212,
+                "name": "Custom142",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 213,
+                "name": "Custom143",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 214,
+                "name": "Custom144",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 215,
+                "name": "Custom145",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 216,
+                "name": "Custom146",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 217,
+                "name": "Custom147",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 218,
+                "name": "Custom148",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 219,
+                "name": "Custom149",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 220,
+                "name": "Custom150",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 221,
+                "name": "Custom151",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 222,
+                "name": "Custom152",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 223,
+                "name": "Custom153",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 224,
+                "name": "Custom154",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 225,
+                "name": "Custom155",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 226,
+                "name": "Custom156",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 227,
+                "name": "Custom157",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 228,
+                "name": "Custom158",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 229,
+                "name": "Custom159",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 230,
+                "name": "Custom160",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 231,
+                "name": "Custom161",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 232,
+                "name": "Custom162",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 233,
+                "name": "Custom163",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 234,
+                "name": "Custom164",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 235,
+                "name": "Custom165",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 236,
+                "name": "Custom166",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 237,
+                "name": "Custom167",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 238,
+                "name": "Custom168",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 239,
+                "name": "Custom169",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 240,
+                "name": "Custom170",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 241,
+                "name": "Custom171",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 242,
+                "name": "Custom172",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 243,
+                "name": "Custom173",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 244,
+                "name": "Custom174",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 245,
+                "name": "Custom175",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 246,
+                "name": "Custom176",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 247,
+                "name": "Custom177",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 248,
+                "name": "Custom178",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 249,
+                "name": "Custom179",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 250,
+                "name": "Custom180",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 251,
+                "name": "Custom181",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 252,
+                "name": "Custom182",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 253,
+                "name": "Custom183",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 254,
+                "name": "Custom184",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 255,
+                "name": "Custom185",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 256,
+                "name": "Custom186",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 257,
+                "name": "Custom187",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 258,
+                "name": "Custom188",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 259,
+                "name": "Custom189",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 260,
+                "name": "Custom190",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 261,
+                "name": "Custom191",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 262,
+                "name": "Custom192",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 263,
+                "name": "Custom193",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 264,
+                "name": "Custom194",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 265,
+                "name": "Custom195",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 266,
+                "name": "Custom196",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 267,
+                "name": "Custom197",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 268,
+                "name": "Custom198",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 269,
+                "name": "Custom199",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 270,
+                "name": "Custom200",
+                "type": "CUSTOM",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 361,
+                "name": "Dielectric1",
+                "type": "SUBSTRATE",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 362,
+                "name": "Dielectric2",
+                "type": "SUBSTRATE",
+                "use": false,
+                "isCopper": false
+              },
+              {
+                "id": 363,
+                "name": "Dielectric3",
+                "type": "SUBSTRATE",
+                "use": false,
+                "isCopper": false
+              }
+            ],
+            "widthMil": 3937,
+            "heightMil": 3937,
+            "widthMm": 100,
+            "heightMm": 100,
+            "counts": {
+              "META": 1,
+              "PRIMITIVE": 56,
+              "CANVAS": 1,
+              "LAYER": 262,
+              "LAYER_PHYS": 9,
+              "ACTIVE_LAYER": 1,
+              "RULE_TEMPLATE": 1,
+              "RULE": 17,
+              "SILK_OPTS": 2,
+              "D3_ATTRIBUTE": 1,
+              "PREFERENCE": 1,
+              "PANELIZE": 1,
+              "POLY": 2,
+              "NET": 73,
+              "PAD": 8,
+              "REGION": 5,
+              "PAD_NET": 359,
+              "COMPONENT": 102,
+              "ATTR": 361,
+              "POURED": 15,
+              "POUR": 4,
+              "IMAGE": 2,
+              "LINE": 1193,
+              "RULE_SELECTOR": 72,
+              "VIA": 111,
+              "STRING": 11
+            }
+          }
+        },
+        {
+          "id": "drill-dedup",
+          "title": "钻孔文件去重（防重复钻孔）",
+          "status": "fail",
+          "summary": "3 处钻孔坐标重复",
+          "findings": [
+            {
+              "level": "error",
+              "message": "Drill_PTH_Through.DRL 内部重复坐标 0.08,0.096（共出现 2 次）",
+              "detail": "0.08,0.096"
+            },
+            {
+              "level": "error",
+              "message": "Drill_PTH_Through_Via.DRL 内部重复坐标 0.08,0.096（共出现 2 次）",
+              "detail": "0.08,0.096"
+            },
+            {
+              "level": "error",
+              "message": "Drill_PTH_Through.DRL 与 Drill_PTH_Through_Via.DRL 有 110 个相同坐标（会重复钻孔）",
+              "detail": "0.045,0.025 0.075,0.052 0.076,0.089 0.075,0.058 0.07,0.035"
+            }
+          ],
+          "evidence": {
+            "files": [
+              {
+                "name": "Drill_PTH_Through.DRL",
+                "holes": 160,
+                "unique": 159,
+                "intraDuplicates": 1,
+                "unit": "mm",
+                "size": 3446
+              },
+              {
+                "name": "Drill_NPTH_Through.DRL",
+                "holes": 12,
+                "unique": 12,
+                "intraDuplicates": 0,
+                "unit": "mm",
+                "size": 604
+              },
+              {
+                "name": "Drill_PTH_Through_Via.DRL",
+                "holes": 111,
+                "unique": 110,
+                "intraDuplicates": 1,
+                "unit": "mm",
+                "size": 2252
+              }
+            ]
+          }
+        },
+        {
+          "id": "drill-count",
+          "title": "钻孔数量 vs PCBInfo",
+          "status": "pass",
+          "summary": "PTH 160（含过孔 111）/ NPTH 12 / 槽 6 —— 与 PCBInfo 对得上",
+          "findings": [
+            {
+              "level": "warn",
+              "message": "NPTH 文件 12 孔 ≠ PCBInfo 非金属化孔 5（可能含槽孔/PTH 复合孔，需人工确认）",
+              "detail": "Drill_NPTH_Through.DRL"
+            }
+          ],
+          "evidence": {
+            "pthFiles": [
+              "Drill_PTH_Through.DRL"
+            ],
+            "viaFiles": [
+              "Drill_PTH_Through_Via.DRL"
+            ],
+            "npthFiles": [
+              "Drill_NPTH_Through.DRL"
+            ],
+            "pthHoles": 160,
+            "viaHoles": 111,
+            "npthHoles": 12,
+            "pthSlots": 6,
+            "pcbinfo": {
+              "drillPth": 49,
+              "drillNpth": 5,
+              "vias": 111,
+              "slots": 7,
+              "copperLayers": 4
+            }
+          }
+        },
+        {
+          "id": "deliverable",
+          "title": "交付包完整性",
+          "status": "pass",
+          "summary": "四类交付物齐全（gerber 12 · bom 1 · pnp 1 · info 1）",
+          "findings": [],
+          "evidence": {
+            "found": {
+              "gerber": [
+                "WORDO_4L_LOWCOST_Gerber.zip",
+                "Gerber_TopLayer.GTL",
+                "Gerber_BottomLayer.GBL",
+                "Gerber_TopSilkscreenLayer.GTO",
+                "Gerber_BottomSilkscreenLayer.GBO",
+                "Gerber_TopSolderMaskLayer.GTS",
+                "Gerber_BottomSolderMaskLayer.GBS",
+                "Gerber_TopPasteMaskLayer.GTP",
+                "Gerber_BoardOutlineLayer.GKO",
+                "Gerber_DocumentLayer.GDL",
+                "Gerber_DrillDrawingLayer.GDD",
+                "WORDO_4L_LOWCOST_Source_20261122.zip"
+              ],
+              "bom": [
+                "WORDO_4L_LOWCOST_BOM.xlsx"
+              ],
+              "pnp": [
+                "WORDO_4L_LOWCOST_PnP.xlsx"
+              ],
+              "info": [
+                "WORDO_4L_LOWCOST_PCBInfo.txt"
+              ]
+            },
+            "totalFiles": 44
+          }
+        },
+        {
+          "id": "version",
+          "title": "交付版本唯一性",
+          "status": "fail",
+          "summary": "1 项版本冲突",
+          "findings": [
+            {
+              "level": "error",
+              "message": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 / PCB_WORDO_4L_REDESIGN.epcb2：大小相同（3988KB）但 SHA256 不同 —— 无法判断哪个是最终版",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2=aa3d7528fd4f PCB_WORDO_4L_REDESIGN.epcb2=c4685e906d62"
+            }
+          ],
+          "evidence": {
+            "sourceFiles": [
+              {
+                "name": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+                "size": 4083561,
+                "sha": "aa3d7528fd4fcce4"
+              },
+              {
+                "name": "PCB_WORDO_4L_REDESIGN.epcb2",
+                "size": 4083592,
+                "sha": "c4685e906d6259cf"
+              }
+            ],
+            "deliverables": [
+              "WORDO_4L_LOWCOST_BOM.xlsx",
+              "WORDO_4L_LOWCOST_Gerber.zip",
+              "WORDO_4L_LOWCOST_Netlist.net",
+              "WORDO_4L_LOWCOST_PCBInfo.txt",
+              "WORDO_4L_LOWCOST_PnP.xlsx"
+            ]
+          }
+        },
+        {
+          "id": "gerber-geom",
+          "title": "Gerber 板框尺寸 vs PCBInfo",
+          "status": "pass",
+          "summary": "板框 100×100mm 与 PCBInfo 一致",
+          "findings": [],
+          "evidence": {
+            "gko": "Gerber_BoardOutlineLayer.GKO",
+            "bboxMm": {
+              "minX": 0,
+              "minY": 0,
+              "maxX": 100,
+              "maxY": 100
+            },
+            "sizeMm": {
+              "width": 100,
+              "height": 100
+            },
+            "declaredMm": {
+              "widthMm": 100,
+              "heightMm": 100,
+              "raw": "板子尺寸: 3937mil x 3937mil"
+            },
+            "copperLayers": 4,
+            "declaredCopperLayers": 4,
+            "pcbInfo": "WORDO_4L_LOWCOST_PCBInfo.txt"
+          }
+        },
+        {
+          "id": "dfm",
+          "title": "DFM 可制造性（线宽/钻孔）",
+          "status": "pass",
+          "summary": "线宽 ≥0.203mm · 钻孔 ≥0.305mm",
+          "findings": [],
+          "evidence": {
+            "minTraceMm": 0.203,
+            "minDrillMm": 0.305,
+            "limits": {
+              "minTraceMm": 0.127,
+              "minDrillMm": 0.2
+            },
+            "copperFiles": 2,
+            "drillFiles": 3
+          }
+        },
+        {
+          "id": "format",
+          "title": "工程文件格式合法性",
+          "status": "pass",
+          "summary": "2 个工程文件格式合法（72526 条记录 / 12621 个实体）",
+          "findings": [
+            {
+              "level": "info",
+              "message": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2：83% 记录是墓碑（29953/36263）——文件被反复增量保存，可在编辑器内整理",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2"
+            },
+            {
+              "level": "info",
+              "message": "PCB_WORDO_4L_REDESIGN.epcb2：83% 记录是墓碑（29952/36263）——文件被反复增量保存，可在编辑器内整理",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2"
+            }
+          ],
+          "evidence": {
+            "files": [
+              {
+                "name": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+                "records": 36263,
+                "entities": 6310,
+                "tombstones": 29953,
+                "tombstoneRatio": 0.826,
+                "docHead": true,
+                "types": {
+                  "DOCHEAD": 118,
+                  "META": 117,
+                  "CANVAS": 71,
+                  "PART": 46,
+                  "ATTR": 1982,
+                  "ELE_PLACEHOLDER": 435,
+                  "RECT": 35,
+                  "ELLIPSE": 16,
+                  "PIN": 227,
+                  "POLY": 300,
+                  "CIRCLE": 2,
+                  "ARC": 4,
+                  "LAYER": 1143,
+                  "ACTIVE_LAYER": 25,
+                  "PAD": 202,
+                  "FILL": 298,
+                  "PREFERENCE": 7,
+                  "LAYER_PHYS": 57,
+                  "FONT": 1,
+                  "PRIMITIVE": 79,
+                  "RULE_TEMPLATE": 1,
+                  "RULE": 17,
+                  "SILK_OPTS": 2,
+                  "D3_ATTRIBUTE": 1,
+                  "PANELIZE": 1,
+                  "NET": 84,
+                  "COMPONENT": 328,
+                  "PAD_NET": 1160,
+                  "LINE": 26834,
+                  "VIA": 2535,
+                  "POUR": 17,
+                  "REGION": 5,
+                  "RULE_SELECTOR": 83,
+                  "POURED": 15,
+                  "OBJ": 1,
+                  "IMAGE": 2,
+                  "STRING": 12
+                }
+              },
+              {
+                "name": "PCB_WORDO_4L_REDESIGN.epcb2",
+                "records": 36263,
+                "entities": 6311,
+                "tombstones": 29952,
+                "tombstoneRatio": 0.826,
+                "docHead": true,
+                "types": {
+                  "DOCHEAD": 118,
+                  "META": 117,
+                  "CANVAS": 71,
+                  "PART": 46,
+                  "ATTR": 1982,
+                  "ELE_PLACEHOLDER": 435,
+                  "RECT": 35,
+                  "ELLIPSE": 16,
+                  "PIN": 227,
+                  "POLY": 300,
+                  "CIRCLE": 2,
+                  "ARC": 4,
+                  "LAYER": 1143,
+                  "ACTIVE_LAYER": 25,
+                  "PAD": 202,
+                  "FILL": 298,
+                  "PREFERENCE": 7,
+                  "LAYER_PHYS": 57,
+                  "FONT": 1,
+                  "PRIMITIVE": 79,
+                  "RULE_TEMPLATE": 1,
+                  "RULE": 17,
+                  "SILK_OPTS": 2,
+                  "D3_ATTRIBUTE": 1,
+                  "PANELIZE": 1,
+                  "NET": 84,
+                  "COMPONENT": 328,
+                  "PAD_NET": 1160,
+                  "LINE": 26834,
+                  "VIA": 2535,
+                  "POUR": 17,
+                  "REGION": 5,
+                  "RULE_SELECTOR": 83,
+                  "POURED": 15,
+                  "OBJ": 1,
+                  "IMAGE": 2,
+                  "STRING": 12
+                }
+              }
+            ],
+            "officialValidator": false
+          }
+        },
+        {
+          "id": "bom-pnp",
+          "title": "BOM ↔ PnP 器件名对账",
+          "status": "fail",
+          "summary": "3 个位号器件名不一致",
+          "findings": [
+            {
+              "level": "error",
+              "message": "L1：PnP Device \"SMS0650-680MT\" ≠ BOM MPN \"SMS0650-1R0M\""
+            },
+            {
+              "level": "error",
+              "message": "R1：PnP Device \"0805W8F3400T5E\" ≠ BOM MPN \"0805W8F4300T5E\""
+            },
+            {
+              "level": "error",
+              "message": "R3：PnP Device \"0805W8F5101T5E\" ≠ BOM MPN \"0805W8F1002T5E\""
+            }
+          ],
+          "evidence": {
+            "compared": 101,
+            "bom": "WORDO_4L_LOWCOST_BOM.xlsx",
+            "pnp": "WORDO_4L_LOWCOST_PnP.xlsx"
+          }
+        },
+        {
+          "id": "erc",
+          "title": "ERC 电气规则（网表级）",
+          "status": "pass",
+          "summary": "网表 72 网络 / 336 引脚 · 1 条提示",
+          "findings": [
+            {
+              "level": "warn",
+              "message": "网络「STAT」：LED1 与 U2 直连，LED 可能缺限流电阻",
+              "detail": "WORDO_4L_LOWCOST_Netlist.net"
+            }
+          ],
+          "evidence": {
+            "files": [
+              "WORDO_4L_LOWCOST_Netlist.net"
+            ],
+            "formats": [
+              "WORDO_4L_LOWCOST_Netlist.net:protel2"
+            ],
+            "nets": 72,
+            "pins": 336
+          }
+        },
+        {
+          "id": "design-rule",
+          "title": "设计规则 ↔ 实际线宽",
+          "status": "skip",
+          "summary": "网表里没有 designRule（Protel2 格式不含设计规则）",
+          "findings": [],
+          "evidence": {
+            "netFiles": [
+              "WORDO_4L_LOWCOST_Netlist.net"
+            ]
+          }
+        },
+        {
+          "id": "via-dfm",
+          "title": "过孔/安装孔 DFM",
+          "status": "pass",
+          "summary": "过孔 222 个（最小孔 0.305mm/12mil · 最小环宽 0.152mm）· 安装孔 10 个",
+          "findings": [
+            {
+              "level": "info",
+              "message": "10 个非金属化孔（MH1:3.2mm, MH2:3.2mm, MH3:3.2mm, MH4:3.2mm, MH5:3.2mm, MH1:3.2mm）——请确认孔到铜间距 ≥ 0.20mm"
+            }
+          ],
+          "evidence": {
+            "viaCount": 222,
+            "minHoleMm": 0.305,
+            "minHoleMil": 12,
+            "minAnnularRingMm": 0.152,
+            "nonStandard": {},
+            "standardDrillsMil": [
+              8,
+              10,
+              12,
+              11.8,
+              13.8,
+              23.6
+            ],
+            "limits": {
+              "minViaHoleMm": 0.2997,
+              "minAnnularRingMm": 0.1016
+            },
+            "holes": [
+              {
+                "num": "MH1",
+                "plated": false,
+                "holeType": "ROUND",
+                "widthMm": 3.2,
+                "heightMm": 3.2,
+                "x": 209.8,
+                "y": 3837.4
+              },
+              {
+                "num": "MH2",
+                "plated": false,
+                "holeType": "ROUND",
+                "widthMm": 3.2,
+                "heightMm": 3.2,
+                "x": 209.8,
+                "y": 1894.5
+              },
+              {
+                "num": "MH3",
+                "plated": false,
+                "holeType": "ROUND",
+                "widthMm": 3.2,
+                "heightMm": 3.2,
+                "x": 3727.2,
+                "y": 3837.4
+              },
+              {
+                "num": "MH4",
+                "plated": false,
+                "holeType": "ROUND",
+                "widthMm": 3.2,
+                "heightMm": 3.2,
+                "x": 209.8,
+                "y": 118.1
+              },
+              {
+                "num": "MH5",
+                "plated": false,
+                "holeType": "ROUND",
+                "widthMm": 3.2,
+                "heightMm": 3.2,
+                "x": 3740.2,
+                "y": 110.2
+              },
+              {
+                "num": "MH1",
+                "plated": false,
+                "holeType": "ROUND",
+                "widthMm": 3.2,
+                "heightMm": 3.2,
+                "x": 209.8,
+                "y": 3837.4
+              },
+              {
+                "num": "MH2",
+                "plated": false,
+                "holeType": "ROUND",
+                "widthMm": 3.2,
+                "heightMm": 3.2,
+                "x": 209.8,
+                "y": 1894.5
+              },
+              {
+                "num": "MH3",
+                "plated": false,
+                "holeType": "ROUND",
+                "widthMm": 3.2,
+                "heightMm": 3.2,
+                "x": 3727.2,
+                "y": 3837.4
+              },
+              {
+                "num": "MH4",
+                "plated": false,
+                "holeType": "ROUND",
+                "widthMm": 3.2,
+                "heightMm": 3.2,
+                "x": 209.8,
+                "y": 118.1
+              },
+              {
+                "num": "MH5",
+                "plated": false,
+                "holeType": "ROUND",
+                "widthMm": 3.2,
+                "heightMm": 3.2,
+                "x": 3740.2,
+                "y": 110.2
+              }
+            ],
+            "viasSample": [
+              {
+                "net": "GND",
+                "holeMm": 0.305,
+                "holeMil": 12,
+                "diaMm": 0.61,
+                "ringMm": 0.152
+              },
+              {
+                "net": "GND",
+                "holeMm": 0.305,
+                "holeMil": 12,
+                "diaMm": 0.61,
+                "ringMm": 0.152
+              },
+              {
+                "net": "GND",
+                "holeMm": 0.305,
+                "holeMil": 12,
+                "diaMm": 0.61,
+                "ringMm": 0.152
+              },
+              {
+                "net": "+3V3",
+                "holeMm": 0.305,
+                "holeMil": 12,
+                "diaMm": 0.61,
+                "ringMm": 0.152
+              },
+              {
+                "net": "+3V3",
+                "holeMm": 0.305,
+                "holeMil": 12,
+                "diaMm": 0.61,
+                "ringMm": 0.152
+              },
+              {
+                "net": "+3V3",
+                "holeMm": 0.305,
+                "holeMil": 12,
+                "diaMm": 0.61,
+                "ringMm": 0.152
+              },
+              {
+                "net": "+3V3",
+                "holeMm": 0.305,
+                "holeMil": 12,
+                "diaMm": 0.61,
+                "ringMm": 0.152
+              },
+              {
+                "net": "+3V3",
+                "holeMm": 0.305,
+                "holeMil": 12,
+                "diaMm": 0.61,
+                "ringMm": 0.152
+              },
+              {
+                "net": "+3V3",
+                "holeMm": 0.305,
+                "holeMil": 12,
+                "diaMm": 0.61,
+                "ringMm": 0.152
+              },
+              {
+                "net": "CC1_ADC",
+                "holeMm": 0.305,
+                "holeMil": 12,
+                "diaMm": 0.61,
+                "ringMm": 0.152
+              }
+            ]
+          }
+        },
+        {
+          "id": "courtyard",
+          "title": "元件本体重叠",
+          "status": "pass",
+          "summary": "元件 204 个（204 个有本体轮廓）· 7692 对同层 · 重叠 0",
+          "findings": [],
+          "evidence": {
+            "components": 204,
+            "withBody": 204,
+            "fallbackPads": 114,
+            "pairs": 7692,
+            "overlaps": 0,
+            "thresholdMm2": 0.01,
+            "files": [
+              "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+              "PCB_WORDO_4L_REDESIGN.epcb2"
+            ]
+          }
+        },
+        {
+          "id": "connectivity",
+          "title": "物理连通性（焊盘级）",
+          "status": "pass",
+          "summary": "144 个网络 / 718 焊盘 / 2386 线段 / 222 过孔 —— 全部物理连通",
+          "findings": [
+            {
+              "level": "warn",
+              "message": "12 个空网络焊盘：CARD1-9, U1-16, U1-31, U2-12, U2-7, U2-4, U2-3, U2-2, U4-14, USB1-B8 …",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2"
+            },
+            {
+              "level": "warn",
+              "message": "12 个空网络焊盘：CARD1-9, U1-16, U1-31, U2-12, U2-7, U2-4, U2-3, U2-2, U4-14, USB1-B8 …",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2"
+            }
+          ],
+          "evidence": {
+            "nets": 144,
+            "pads": 718,
+            "lines": 2386,
+            "vias": 222,
+            "disconnected": 0,
+            "emptyNetPads": 24,
+            "tolMil": 1,
+            "files": [
+              "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+              "PCB_WORDO_4L_REDESIGN.epcb2"
+            ]
+          }
+        },
+        {
+          "id": "clearance",
+          "title": "安全间距（官方 wiki 阈值）",
+          "status": "pass",
+          "summary": "线宽 7.99mil · 过孔 222 个（最小孔 12mil） · 铜皮到板框 12mil · 电源内缩 12mil",
+          "findings": [
+            {
+              "level": "info",
+              "message": "铺铜区域到板框 12mil（设计区域边界；实际铜皮会按安全间距规则再内缩）",
+              "detail": "net=GND · 官方建议 20mil 以上"
+            },
+            {
+              "level": "info",
+              "message": "电源层内缩 12mil < 20H 建议值 20mil —— 边缘电场会外泄（官方建议 40mil；前提是内缩后 GND 平面仍完整）",
+              "detail": "net=+3V3"
+            }
+          ],
+          "evidence": {
+            "limits": {
+              "minTraceMil": 4,
+              "adviseTraceMil": 6,
+              "freeSampleViaHoleMil": 11.8,
+              "freeSampleViaDiaMil": 17.7,
+              "standardViaHolesMil": [
+                8,
+                10,
+                12,
+                11.8,
+                13.8,
+                23.6
+              ],
+              "pullback20HMmil": 20,
+              "pullbackPreferMil": 40,
+              "copperToEdgeFailMil": 3,
+              "copperToEdgeInfoMil": 20
+            },
+            "trace": {
+              "minMm": 0.203,
+              "minMil": 7.99,
+              "file": "Gerber_TopLayer.GTL"
+            },
+            "vias": {
+              "count": 222,
+              "minHoleMil": 12,
+              "nonStandard": {}
+            },
+            "pours": {
+              "count": 8,
+              "minToEdgeMil": 12,
+              "net": "GND"
+            },
+            "pullback": {
+              "minMil": 12,
+              "net": "+3V3",
+              "powerPours": 2,
+              "gndPours": 6
+            }
+          }
+        },
+        {
+          "id": "silkscreen",
+          "title": "丝印可读性（位号）",
+          "status": "pass",
+          "summary": "位号 204/204 个 · 自由文字 22 个",
+          "findings": [
+            {
+              "level": "info",
+              "message": "位号 C2 与相邻元件本体轮廓重叠 60%（非缺陷：丝印印在阻焊层、贴装前完成，不影响焊接；需人工确认是否影响维修可读性）",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 位置 (1731, 665)"
+            },
+            {
+              "level": "info",
+              "message": "位号 C4 与相邻元件本体轮廓重叠 100%（非缺陷：丝印印在阻焊层、贴装前完成，不影响焊接；需人工确认是否影响维修可读性）",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 位置 (2118, 711)"
+            },
+            {
+              "level": "info",
+              "message": "位号 R12 与相邻元件本体轮廓重叠 42%（非缺陷：丝印印在阻焊层、贴装前完成，不影响焊接；需人工确认是否影响维修可读性）",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 位置 (1726, 162)"
+            },
+            {
+              "level": "info",
+              "message": "位号 R31 与相邻元件本体轮廓重叠 58%（非缺陷：丝印印在阻焊层、贴装前完成，不影响焊接；需人工确认是否影响维修可读性）",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 位置 (3104, 3706)"
+            },
+            {
+              "level": "info",
+              "message": "位号 R38 与相邻元件本体轮廓重叠 58%（非缺陷：丝印印在阻焊层、贴装前完成，不影响焊接；需人工确认是否影响维修可读性）",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 位置 (3117, 3676)"
+            },
+            {
+              "level": "info",
+              "message": "位号 R40 与相邻元件本体轮廓重叠 42%（非缺陷：丝印印在阻焊层、贴装前完成，不影响焊接；需人工确认是否影响维修可读性）",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 位置 (3136, 3598)"
+            },
+            {
+              "level": "info",
+              "message": "位号 U2 与相邻元件本体轮廓重叠 41%（非缺陷：丝印印在阻焊层、贴装前完成，不影响焊接；需人工确认是否影响维修可读性）",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 位置 (1721, 804)"
+            },
+            {
+              "level": "info",
+              "message": "位号 C2 与相邻元件本体轮廓重叠 60%（非缺陷：丝印印在阻焊层、贴装前完成，不影响焊接；需人工确认是否影响维修可读性）",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 位置 (1731, 665)"
+            },
+            {
+              "level": "info",
+              "message": "位号 C4 与相邻元件本体轮廓重叠 100%（非缺陷：丝印印在阻焊层、贴装前完成，不影响焊接；需人工确认是否影响维修可读性）",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 位置 (2118, 711)"
+            },
+            {
+              "level": "info",
+              "message": "位号 R12 与相邻元件本体轮廓重叠 42%（非缺陷：丝印印在阻焊层、贴装前完成，不影响焊接；需人工确认是否影响维修可读性）",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 位置 (1726, 162)"
+            },
+            {
+              "level": "info",
+              "message": "位号 R31 与相邻元件本体轮廓重叠 58%（非缺陷：丝印印在阻焊层、贴装前完成，不影响焊接；需人工确认是否影响维修可读性）",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 位置 (3104, 3706)"
+            },
+            {
+              "level": "info",
+              "message": "位号 R38 与相邻元件本体轮廓重叠 58%（非缺陷：丝印印在阻焊层、贴装前完成，不影响焊接；需人工确认是否影响维修可读性）",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 位置 (3117, 3676)"
+            },
+            {
+              "level": "info",
+              "message": "位号 R40 与相邻元件本体轮廓重叠 42%（非缺陷：丝印印在阻焊层、贴装前完成，不影响焊接；需人工确认是否影响维修可读性）",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 位置 (3136, 3598)"
+            },
+            {
+              "level": "info",
+              "message": "位号 U2 与相邻元件本体轮廓重叠 41%（非缺陷：丝印印在阻焊层、贴装前完成，不影响焊接；需人工确认是否影响维修可读性）",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 位置 (1721, 804)"
+            }
+          ],
+          "evidence": {
+            "components": 204,
+            "designators": 204,
+            "missing": 0,
+            "covered": 14,
+            "smallFont": 0,
+            "onPad": 0,
+            "layerMismatch": 0,
+            "texts": 22,
+            "limits": {
+              "minFontMil": 30,
+              "hardMinFontMil": 20,
+              "minStrokeMil": 4
+            },
+            "files": [
+              "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+              "PCB_WORDO_4L_REDESIGN.epcb2"
+            ]
+          }
+        },
+        {
+          "id": "island",
+          "title": "孤铜检测（铺铜连通分量）",
+          "status": "pass",
+          "summary": "铜皮 74 个三角形 → 68 个连通分量（共 1110604.66mm²）· 孤铜 2 个 · 2 条提示",
+          "findings": [
+            {
+              "level": "warn",
+              "message": "极小残留铜皮 0.079mm²（GND@L2 · 1 个三角形）；该铺铜 keepIsland=false（已要求清除孤岛），这是清除残留—— 建议在编辑器里重建铺铜后复查",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · pourId=81919e11fe84aa19"
+            },
+            {
+              "level": "warn",
+              "message": "极小残留铜皮 0.079mm²（GND@L2 · 1 个三角形）；该铺铜 keepIsland=false（已要求清除孤岛），这是清除残留—— 建议在编辑器里重建铺铜后复查",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · pourId=81919e11fe84aa19"
+            }
+          ],
+          "evidence": {
+            "pouredRecords": 30,
+            "polys": 1240,
+            "faces": 74,
+            "strokes": 1164,
+            "degenerate": 2,
+            "components": 68,
+            "suspects": 2,
+            "tiny": 2,
+            "totalAreaMm2": 1110604.66,
+            "pours": 8,
+            "keepIslandFalse": 2,
+            "limits": {
+              "suspectMm2": 1,
+              "tinyMm2": 0.1,
+              "minPoints": 3,
+              "maxAspect": 50,
+              "vertexQuant": 10
+            },
+            "suspectList": [
+              {
+                "file": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+                "pourId": "81919e11fe84aa19",
+                "net": "GND",
+                "layer": 2,
+                "orphan": false,
+                "areaMm2": 0.079,
+                "polys": 1,
+                "vertices": 3,
+                "level": "warn"
+              },
+              {
+                "file": "PCB_WORDO_4L_REDESIGN.epcb2",
+                "pourId": "81919e11fe84aa19",
+                "net": "GND",
+                "layer": 2,
+                "orphan": false,
+                "areaMm2": 0.079,
+                "polys": 1,
+                "vertices": 3,
+                "level": "warn"
+              }
+            ],
+            "files": [
+              "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+              "PCB_WORDO_4L_REDESIGN.epcb2"
+            ]
+          }
+        },
+        {
+          "id": "three-w",
+          "title": "3W 规则（高速信号串扰）",
+          "status": "pass",
+          "summary": "走线 2386 条 / 8 层 · 高速网络 22 个 · 高速平行对 1414 · 3W 违规 22（见明细）",
+          "findings": [
+            {
+              "level": "warn",
+              "message": "3W 违规：DM ↔ CC1（层 2）中心距 19.7mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 平行重叠 37mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：USB_DM ↔ GPIO16（层 2）中心距 16.1mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 平行重叠 51mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：KEY_DOWN ↔ PROBE_DM（层 16）中心距 24.6mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 平行重叠 686mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：TFT_CS ↔ TFT_RST（层 16）中心距 23.6mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 平行重叠 1867mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：CC2 ↔ MUX_DM（层 15）中心距 16.1mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 平行重叠 1928mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：CC2 ↔ MUX_DM（层 15）中心距 16.1mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 平行重叠 56mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：CC1 ↔ PROBE_DP（层 15）中心距 16.1mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 平行重叠 1927mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：CC1 ↔ PROBE_DP（层 15）中心距 16.1mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 平行重叠 70mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：USB_5V ↔ PROBE_DM（层 15）中心距 28.1mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 平行重叠 118mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：PDM_DATA ↔ PDM_CLK（层 15）中心距 27.4mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 平行重叠 2680mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：MUX_DP ↔ MUX_SEL（层 15）中心距 16.1mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 平行重叠 1554mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：DM ↔ CC1（层 2）中心距 19.7mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 平行重叠 37mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：USB_DM ↔ GPIO16（层 2）中心距 16.1mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 平行重叠 51mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：KEY_DOWN ↔ PROBE_DM（层 16）中心距 24.6mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 平行重叠 686mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：TFT_CS ↔ TFT_RST（层 16）中心距 23.6mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 平行重叠 1867mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：CC2 ↔ MUX_DM（层 15）中心距 16.1mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 平行重叠 1928mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：CC2 ↔ MUX_DM（层 15）中心距 16.1mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 平行重叠 56mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：CC1 ↔ PROBE_DP（层 15）中心距 16.1mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 平行重叠 1927mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：CC1 ↔ PROBE_DP（层 15）中心距 16.1mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 平行重叠 70mil"
+            },
+            {
+              "level": "warn",
+              "message": "3W 违规：USB_5V ↔ PROBE_DM（层 15）中心距 28.1mil < 3W = 30.0mil（线宽 10mil）—— 串扰风险",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 平行重叠 118mil"
+            }
+          ],
+          "evidence": {
+            "lines": 2386,
+            "layers": 8,
+            "highSpeedNets": 22,
+            "pairs": 5580,
+            "highSpeedPairs": 1414,
+            "violations": [
+              {
+                "file": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+                "layer": 2,
+                "a": "DM",
+                "b": "CC1",
+                "centerDist": 19.7,
+                "need": 30,
+                "width": 10,
+                "overlap": 37
+              },
+              {
+                "file": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+                "layer": 2,
+                "a": "USB_DM",
+                "b": "GPIO16",
+                "centerDist": 16.1,
+                "need": 30,
+                "width": 10,
+                "overlap": 51
+              },
+              {
+                "file": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+                "layer": 16,
+                "a": "KEY_DOWN",
+                "b": "PROBE_DM",
+                "centerDist": 24.6,
+                "need": 30,
+                "width": 10,
+                "overlap": 686
+              },
+              {
+                "file": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+                "layer": 16,
+                "a": "TFT_CS",
+                "b": "TFT_RST",
+                "centerDist": 23.6,
+                "need": 30,
+                "width": 10,
+                "overlap": 1867
+              },
+              {
+                "file": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+                "layer": 15,
+                "a": "CC2",
+                "b": "MUX_DM",
+                "centerDist": 16.1,
+                "need": 30,
+                "width": 10,
+                "overlap": 1928
+              },
+              {
+                "file": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+                "layer": 15,
+                "a": "CC2",
+                "b": "MUX_DM",
+                "centerDist": 16.1,
+                "need": 30,
+                "width": 10,
+                "overlap": 56
+              },
+              {
+                "file": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+                "layer": 15,
+                "a": "CC1",
+                "b": "PROBE_DP",
+                "centerDist": 16.1,
+                "need": 30,
+                "width": 10,
+                "overlap": 1927
+              },
+              {
+                "file": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+                "layer": 15,
+                "a": "CC1",
+                "b": "PROBE_DP",
+                "centerDist": 16.1,
+                "need": 30,
+                "width": 10,
+                "overlap": 70
+              },
+              {
+                "file": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+                "layer": 15,
+                "a": "USB_5V",
+                "b": "PROBE_DM",
+                "centerDist": 28.1,
+                "need": 30,
+                "width": 10,
+                "overlap": 118
+              },
+              {
+                "file": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+                "layer": 15,
+                "a": "PDM_DATA",
+                "b": "PDM_CLK",
+                "centerDist": 27.4,
+                "need": 30,
+                "width": 10,
+                "overlap": 2680
+              },
+              {
+                "file": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+                "layer": 15,
+                "a": "MUX_DP",
+                "b": "MUX_SEL",
+                "centerDist": 16.1,
+                "need": 30,
+                "width": 10,
+                "overlap": 1554
+              },
+              {
+                "file": "PCB_WORDO_4L_REDESIGN.epcb2",
+                "layer": 2,
+                "a": "DM",
+                "b": "CC1",
+                "centerDist": 19.7,
+                "need": 30,
+                "width": 10,
+                "overlap": 37
+              },
+              {
+                "file": "PCB_WORDO_4L_REDESIGN.epcb2",
+                "layer": 2,
+                "a": "USB_DM",
+                "b": "GPIO16",
+                "centerDist": 16.1,
+                "need": 30,
+                "width": 10,
+                "overlap": 51
+              },
+              {
+                "file": "PCB_WORDO_4L_REDESIGN.epcb2",
+                "layer": 16,
+                "a": "KEY_DOWN",
+                "b": "PROBE_DM",
+                "centerDist": 24.6,
+                "need": 30,
+                "width": 10,
+                "overlap": 686
+              },
+              {
+                "file": "PCB_WORDO_4L_REDESIGN.epcb2",
+                "layer": 16,
+                "a": "TFT_CS",
+                "b": "TFT_RST",
+                "centerDist": 23.6,
+                "need": 30,
+                "width": 10,
+                "overlap": 1867
+              },
+              {
+                "file": "PCB_WORDO_4L_REDESIGN.epcb2",
+                "layer": 15,
+                "a": "CC2",
+                "b": "MUX_DM",
+                "centerDist": 16.1,
+                "need": 30,
+                "width": 10,
+                "overlap": 1928
+              },
+              {
+                "file": "PCB_WORDO_4L_REDESIGN.epcb2",
+                "layer": 15,
+                "a": "CC2",
+                "b": "MUX_DM",
+                "centerDist": 16.1,
+                "need": 30,
+                "width": 10,
+                "overlap": 56
+              },
+              {
+                "file": "PCB_WORDO_4L_REDESIGN.epcb2",
+                "layer": 15,
+                "a": "CC1",
+                "b": "PROBE_DP",
+                "centerDist": 16.1,
+                "need": 30,
+                "width": 10,
+                "overlap": 1927
+              },
+              {
+                "file": "PCB_WORDO_4L_REDESIGN.epcb2",
+                "layer": 15,
+                "a": "CC1",
+                "b": "PROBE_DP",
+                "centerDist": 16.1,
+                "need": 30,
+                "width": 10,
+                "overlap": 70
+              },
+              {
+                "file": "PCB_WORDO_4L_REDESIGN.epcb2",
+                "layer": 15,
+                "a": "USB_5V",
+                "b": "PROBE_DM",
+                "centerDist": 28.1,
+                "need": 30,
+                "width": 10,
+                "overlap": 118
+              }
+            ],
+            "normalInfo": 38,
+            "sameNetSkipped": 50394,
+            "diffPairSkipped": 5226,
+            "limits": {
+              "highSpeedW": 3,
+              "normalW": 2,
+              "minOverlapMil": 20,
+              "maxReport": 20
+            },
+            "files": [
+              "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+              "PCB_WORDO_4L_REDESIGN.epcb2"
+            ]
+          }
+        },
+        {
+          "id": "stackup-quality",
+          "title": "叠层质量（参考平面/信号层相邻）",
+          "status": "pass",
+          "summary": "S-S-S-S（1:S 15:S 16:S 2:S）",
+          "findings": [
+            {
+              "level": "info",
+              "message": "信号层相邻：层 1 与层 15，但至少一层自带参考铺铜（GND/GND）—— 已部分屏蔽",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 走线方向 HV / V"
+            },
+            {
+              "level": "info",
+              "message": "信号层相邻：层 15 与层 16，但至少一层自带参考铺铜（GND/+3V3）—— 已部分屏蔽",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 走线方向 V / H"
+            },
+            {
+              "level": "info",
+              "message": "信号层相邻：层 16 与层 2，但至少一层自带参考铺铜（+3V3/GND）—— 已部分屏蔽",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 走线方向 H / HV"
+            },
+            {
+              "level": "info",
+              "message": "叠层 S-S-S-S 与官方「四层标准」相似度 50%（信号-地-电源-信号，最常见）",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 · 1:S 15:S 16:S 2:S"
+            },
+            {
+              "level": "info",
+              "message": "信号层相邻：层 1 与层 15，但至少一层自带参考铺铜（GND/GND）—— 已部分屏蔽",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 走线方向 HV / V"
+            },
+            {
+              "level": "info",
+              "message": "信号层相邻：层 15 与层 16，但至少一层自带参考铺铜（GND/+3V3）—— 已部分屏蔽",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 走线方向 V / H"
+            },
+            {
+              "level": "info",
+              "message": "信号层相邻：层 16 与层 2，但至少一层自带参考铺铜（+3V3/GND）—— 已部分屏蔽",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 走线方向 H / HV"
+            },
+            {
+              "level": "info",
+              "message": "叠层 S-S-S-S 与官方「四层标准」相似度 50%（信号-地-电源-信号，最常见）",
+              "detail": "PCB_WORDO_4L_REDESIGN.epcb2 · 1:S 15:S 16:S 2:S"
+            }
+          ],
+          "evidence": {
+            "files": [
+              {
+                "file": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+                "seq": [
+                  "S",
+                  "S",
+                  "S",
+                  "S"
+                ],
+                "desc": "1:S 15:S 16:S 2:S",
+                "layers": [
+                  {
+                    "id": 1,
+                    "type": "S",
+                    "hasRef": true,
+                    "refNets": [
+                      "GND"
+                    ],
+                    "lines": 210,
+                    "pours": [
+                      "GND"
+                    ],
+                    "pads": 3,
+                    "vias": 111,
+                    "hasGnd": true,
+                    "hasPwr": false,
+                    "dir": "HV"
+                  },
+                  {
+                    "id": 15,
+                    "type": "S",
+                    "hasRef": true,
+                    "refNets": [
+                      "GND"
+                    ],
+                    "lines": 194,
+                    "pours": [
+                      "GND"
+                    ],
+                    "pads": 0,
+                    "vias": 111,
+                    "hasGnd": true,
+                    "hasPwr": false,
+                    "dir": "V"
+                  },
+                  {
+                    "id": 16,
+                    "type": "S",
+                    "hasRef": true,
+                    "refNets": [
+                      "+3V3"
+                    ],
+                    "lines": 113,
+                    "pours": [
+                      "+3V3"
+                    ],
+                    "pads": 0,
+                    "vias": 111,
+                    "hasGnd": false,
+                    "hasPwr": true,
+                    "dir": "H"
+                  },
+                  {
+                    "id": 2,
+                    "type": "S",
+                    "hasRef": true,
+                    "refNets": [
+                      "GND"
+                    ],
+                    "lines": 676,
+                    "pours": [
+                      "GND"
+                    ],
+                    "pads": 0,
+                    "vias": 111,
+                    "hasGnd": true,
+                    "hasPwr": false,
+                    "dir": "HV"
+                  }
+                ]
+              },
+              {
+                "file": "PCB_WORDO_4L_REDESIGN.epcb2",
+                "seq": [
+                  "S",
+                  "S",
+                  "S",
+                  "S"
+                ],
+                "desc": "1:S 15:S 16:S 2:S",
+                "layers": [
+                  {
+                    "id": 1,
+                    "type": "S",
+                    "hasRef": true,
+                    "refNets": [
+                      "GND"
+                    ],
+                    "lines": 210,
+                    "pours": [
+                      "GND"
+                    ],
+                    "pads": 3,
+                    "vias": 111,
+                    "hasGnd": true,
+                    "hasPwr": false,
+                    "dir": "HV"
+                  },
+                  {
+                    "id": 15,
+                    "type": "S",
+                    "hasRef": true,
+                    "refNets": [
+                      "GND"
+                    ],
+                    "lines": 194,
+                    "pours": [
+                      "GND"
+                    ],
+                    "pads": 0,
+                    "vias": 111,
+                    "hasGnd": true,
+                    "hasPwr": false,
+                    "dir": "V"
+                  },
+                  {
+                    "id": 16,
+                    "type": "S",
+                    "hasRef": true,
+                    "refNets": [
+                      "+3V3"
+                    ],
+                    "lines": 113,
+                    "pours": [
+                      "+3V3"
+                    ],
+                    "pads": 0,
+                    "vias": 111,
+                    "hasGnd": false,
+                    "hasPwr": true,
+                    "dir": "H"
+                  },
+                  {
+                    "id": 2,
+                    "type": "S",
+                    "hasRef": true,
+                    "refNets": [
+                      "GND"
+                    ],
+                    "lines": 676,
+                    "pours": [
+                      "GND"
+                    ],
+                    "pads": 0,
+                    "vias": 111,
+                    "hasGnd": true,
+                    "hasPwr": false,
+                    "dir": "HV"
+                  }
+                ]
+              }
+            ],
+            "sixLayerPlans": [
+              {
+                "name": "方案一",
+                "seq": [
+                  "S",
+                  "G",
+                  "S",
+                  "S",
+                  "P",
+                  "S"
+                ],
+                "note": "4 信号层，GND 与 PWR 间隔远，电源地耦合不足"
+              },
+              {
+                "name": "方案二",
+                "seq": [
+                  "S",
+                  "S",
+                  "G",
+                  "P",
+                  "S",
+                  "S"
+                ],
+                "note": "4 信号层，GND/PWR 紧邻；表层信号隔离差"
+              },
+              {
+                "name": "方案三",
+                "seq": [
+                  "S",
+                  "G",
+                  "S",
+                  "G",
+                  "P",
+                  "S"
+                ],
+                "note": "高速设计首选：每个信号层都与地层相邻"
+              },
+              {
+                "name": "方案四",
+                "seq": [
+                  "S",
+                  "G",
+                  "S",
+                  "P",
+                  "G",
+                  "S"
+                ],
+                "note": "高速设计首选：顶底层信号质量一致"
+              }
+            ],
+            "fourLayerPlans": [
+              {
+                "name": "四层标准",
+                "seq": [
+                  "S",
+                  "G",
+                  "P",
+                  "S"
+                ],
+                "note": "信号-地-电源-信号，最常见"
+              },
+              {
+                "name": "四层双地",
+                "seq": [
+                  "S",
+                  "G",
+                  "S",
+                  "G"
+                ],
+                "note": "双地平面，EMC 更优"
+              }
+            ],
+            "config": {}
+          }
+        }
+      ],
+      "checkSummary": {
+        "pass": 16,
+        "fail": 3,
+        "skip": 6,
+        "error": 0,
+        "total": 25,
+        "ok": false
+      }
+    },
+    {
+      "id": "fix",
+      "title": "自动修复",
+      "ok": true,
+      "summary": "修复 3 项：重复钻孔合并去重、器件名不一致修复、版本冲突归档",
+      "detail": [
+        {
+          "id": "drill-dedup",
+          "applied": true,
+          "changes": [
+            "合并 Drill_PTH_Through.DRL + Drill_PTH_Through_Via.DRL → Drill_PTH_Through_MERGED.DRL",
+            "去掉跨文件重复坐标 110 个；去掉 Drill_PTH_Through.DRL 内部重复 1 个；补入不重复孔 0 个",
+            "合并后共 159 孔（唯一坐标 159 个）",
+            "原始 Gerber 在 ZIP 里：已把其余 1 个 Gerber 文件解到 gerber/（含合并后的 DRL）",
+            "⚠ 下单时请**只上传 gerber/ 目录**，不要同时上传原两个 DRL"
+          ],
+          "skipped": [],
+          "output": [
+            "F:\\lceda-forge\\scratch\\_pipechk\\.lceda-forge-fixed\\Drill_PTH_Through_MERGED.DRL"
+          ]
+        },
+        {
+          "id": "bom-pnp",
+          "applied": true,
+          "changes": [
+            "L1：PnP Device「SMS0650-680MT」→「SMS0650-1R0M」（以 BOM 为准）",
+            "R1：PnP Device「0805W8F3400T5E」→「0805W8F4300T5E」（以 BOM 为准）",
+            "R3：PnP Device「0805W8F5101T5E」→「0805W8F1002T5E」（以 BOM 为准）",
+            "已写出修正后的 PnP：WORDO_4L_LOWCOST_PnP_FIXED.csv（原文件未改动）"
+          ],
+          "skipped": [],
+          "output": [
+            "F:\\lceda-forge\\scratch\\_pipechk\\.lceda-forge-fixed\\WORDO_4L_LOWCOST_PnP_FIXED.csv"
+          ]
+        },
+        {
+          "id": "version",
+          "applied": true,
+          "changes": [
+            "归档 PCB_WORDO_4L_LOWCOST_FINAL.epcb2（保留 PCB_WORDO_4L_REDESIGN.epcb2）",
+            "⚠ 请人工确认保留的那个是最终版（工具无法判断哪个是「对」的）"
+          ],
+          "skipped": [],
+          "output": [
+            "F:\\lceda-forge\\scratch\\_pipechk\\.lceda-forge-fixed\\archive\\PCB_WORDO_4L_LOWCOST_FINAL.epcb2"
+          ]
+        }
+      ],
+      "fixDir": "F:\\lceda-forge\\scratch\\_pipechk\\.lceda-forge-fixed"
+    },
+    {
+      "id": "recheck",
+      "title": "修复后复检",
+      "ok": false,
+      "summary": "复检 3 项：通过 2 · 失败 1（version 需人工确认保留哪份）",
+      "detail": [
+        {
+          "id": "drill-dedup",
+          "status": "pass",
+          "summary": "2 个钻孔文件互不重叠（Drill_NPTH_Through.DRL:12孔 · Drill_PTH_Through_MERGED.DRL:159孔）",
+          "findings": []
+        },
+        {
+          "id": "version",
+          "status": "fail",
+          "summary": "1 项版本冲突",
+          "findings": [
+            {
+              "level": "error",
+              "message": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 / PCB_WORDO_4L_REDESIGN.epcb2：大小相同（3988KB）但 SHA256 不同 —— 无法判断哪个是最终版",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2=aa3d7528fd4f PCB_WORDO_4L_REDESIGN.epcb2=c4685e906d62"
+            },
+            {
+              "level": "warn",
+              "message": "交付物跨日期混装：最新 WORDO_4L_LOWCOST_PnP_FIXED.csv，最旧 WORDO_4L_LOWCOST_BOM.xlsx（相差 12.3 天）——需确认是否同一版"
+            }
+          ]
+        },
+        {
+          "id": "bom-pnp",
+          "status": "pass",
+          "summary": "BOM ↔ PnP 器件名一致（比对 101 个位号）",
+          "findings": []
+        }
+      ],
+      "results": [
+        {
+          "id": "drill-dedup",
+          "title": "钻孔文件去重（防重复钻孔）",
+          "status": "pass",
+          "summary": "2 个钻孔文件互不重叠（Drill_NPTH_Through.DRL:12孔 · Drill_PTH_Through_MERGED.DRL:159孔）",
+          "findings": [],
+          "evidence": {
+            "files": [
+              {
+                "name": "Drill_NPTH_Through.DRL",
+                "holes": 12,
+                "unique": 12,
+                "intraDuplicates": 0,
+                "unit": "mm",
+                "size": 604
+              },
+              {
+                "name": "Drill_PTH_Through_MERGED.DRL",
+                "holes": 159,
+                "unique": 159,
+                "intraDuplicates": 0,
+                "unit": "mm",
+                "size": 1579
+              }
+            ]
+          }
+        },
+        {
+          "id": "version",
+          "title": "交付版本唯一性",
+          "status": "fail",
+          "summary": "1 项版本冲突",
+          "findings": [
+            {
+              "level": "error",
+              "message": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2 / PCB_WORDO_4L_REDESIGN.epcb2：大小相同（3988KB）但 SHA256 不同 —— 无法判断哪个是最终版",
+              "detail": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2=aa3d7528fd4f PCB_WORDO_4L_REDESIGN.epcb2=c4685e906d62"
+            },
+            {
+              "level": "warn",
+              "message": "交付物跨日期混装：最新 WORDO_4L_LOWCOST_PnP_FIXED.csv，最旧 WORDO_4L_LOWCOST_BOM.xlsx（相差 12.3 天）——需确认是否同一版"
+            }
+          ],
+          "evidence": {
+            "sourceFiles": [
+              {
+                "name": "PCB_WORDO_4L_LOWCOST_FINAL.epcb2",
+                "size": 4083561,
+                "sha": "aa3d7528fd4fcce4"
+              },
+              {
+                "name": "PCB_WORDO_4L_REDESIGN.epcb2",
+                "size": 4083592,
+                "sha": "c4685e906d6259cf"
+              }
+            ],
+            "deliverables": [
+              "WORDO_4L_LOWCOST_BOM.xlsx",
+              "WORDO_4L_LOWCOST_Netlist.net",
+              "WORDO_4L_LOWCOST_PCBInfo.txt",
+              "WORDO_4L_LOWCOST_PnP_FIXED.csv"
+            ]
+          }
+        },
+        {
+          "id": "bom-pnp",
+          "title": "BOM ↔ PnP 器件名对账",
+          "status": "pass",
+          "summary": "BOM ↔ PnP 器件名一致（比对 101 个位号）",
+          "findings": [],
+          "evidence": {
+            "compared": 101,
+            "bom": "WORDO_4L_LOWCOST_BOM.xlsx",
+            "pnp": "WORDO_4L_LOWCOST_PnP_FIXED.csv"
+          }
+        }
+      ],
+      "checkSummary": {
+        "pass": 2,
+        "fail": 1,
+        "skip": 0,
+        "error": 0,
+        "total": 3,
+        "ok": false
+      },
+      "blocking": [],
+      "view": "F:\\lceda-forge\\scratch\\_pipechk\\recheck-view"
+    },
+    {
+      "id": "export",
+      "title": "导出制造交付包",
+      "ok": true,
+      "summary": "离线/无连接，跳过",
+      "detail": {},
+      "skipped": true
+    },
+    {
+      "id": "cart",
+      "title": "生成购物车 CSV",
+      "ok": true,
+      "summary": "45 个料号 · 合计 505 pcs · 跳过 1 行",
+      "detail": {
+        "path": "F:\\lceda-forge\\scratch\\_pipechk\\cart-5sets.csv",
+        "lines": 45,
+        "totalQty": 505,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "order",
+      "title": "生成下单链接",
+      "ok": true,
+      "summary": "离线/无连接，跳过",
+      "detail": {},
+      "skipped": true
+    }
+  ]
+}

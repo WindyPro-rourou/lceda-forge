@@ -13,6 +13,8 @@
  */
 export const ID = 'preflight'
 export const TITLE = '预检（连接/文档/能力）'
+/** 需要连接编辑器（api 类）。显式声明，不依赖 `index.js` 的 `kind ?? 'api'` 兜底。 */
+export const kind = 'api'
 
 /**
  * 用 typeof 扫描对象的可调用成员（方法不可枚举，Object.keys 看不到）。
@@ -98,6 +100,16 @@ export const CODE = `return await (async () => {
  * @returns {Promise<{id:string,title:string,status:string,summary:string,findings:Array,evidence:object}>}
  */
 export async function run(connector) {
+  // 鲁棒性：直接调用时 connector 可能为 null / 缺 invoke（runChecks 已有保护，
+  // 但单测与外部调用会直接打进来）。安全降级为 skip，不抛异常。
+  if (connector === null || connector === undefined || typeof connector.invoke !== 'function') {
+    return {
+      id: ID, title: TITLE, status: 'skip',
+      summary: '需要连接编辑器（无连接器，跳过）',
+      findings: [],
+      evidence: { tier: '' },
+    }
+  }
   const r = await connector.invoke(CODE, 60000)
   if (!r.ok) {
     return {

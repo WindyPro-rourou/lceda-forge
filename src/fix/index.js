@@ -40,8 +40,10 @@ function outPath(outDir, name) {
  */
 export function supersededMap(fixes) {
   const map = new Map()
+  // 鲁棒性：fixes 可能为 undefined / null / 非数组（外部直接调用时）
+  if (!Array.isArray(fixes)) return map
   for (const f of fixes) {
-    if (!f.applied) continue
+    if (!f || f.applied !== true) continue
     const names = []
     for (const o of f.output ?? []) {
       const stem = basename(o, extname(o))

@@ -19,6 +19,8 @@ import { scanFiles } from './deliverable.js'
 
 export const ID = 'net-pcb'
 export const TITLE = '网表文件 ↔ PCB 网络一致性'
+/** 需要连接编辑器（api 类）。显式声明，不依赖 `index.js` 的 `kind ?? 'api'` 兜底。 */
+export const kind = 'api'
 
 export const CODE = `return await (async () => {
   const out = { pcbNets: null, error: '' };

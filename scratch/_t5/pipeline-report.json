@@ -1,0 +1,584 @@
+{
+  "meta": {
+    "project": "F:\\lceda-forge\\test-fixtures\\drill-duplicate",
+    "out": "F:\\lceda-forge\\scratch\\_t5",
+    "offline": true,
+    "sets": 1,
+    "kind": "pcb"
+  },
+  "verdict": {
+    "ready": true,
+    "blocking": [],
+    "failedStages": [],
+    "manual": [],
+    "reason": "阻断项已清零，关键阶段全部成功 —— 可以提交制造"
+  },
+  "stages": [
+    {
+      "id": "check",
+      "title": "设计校验",
+      "ok": false,
+      "summary": "通过 3 · 失败 2 · 跳过 20 · 错误 0",
+      "blocking": [
+        "drill-dedup",
+        "deliverable"
+      ],
+      "detail": [
+        {
+          "id": "preflight",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）"
+        },
+        {
+          "id": "drc",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）"
+        },
+        {
+          "id": "netlist",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）"
+        },
+        {
+          "id": "net-pcb",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）"
+        },
+        {
+          "id": "bom",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）"
+        },
+        {
+          "id": "bom-file",
+          "status": "skip",
+          "summary": "没有找到 BOM 文件（xlsx/csv）"
+        },
+        {
+          "id": "stackup",
+          "status": "skip",
+          "summary": "没有找到 .epcb2（可能在原理图阶段，或目录里没有源工程）"
+        },
+        {
+          "id": "drill-dedup",
+          "status": "fail",
+          "summary": "1 处钻孔坐标重复"
+        },
+        {
+          "id": "drill-count",
+          "status": "skip",
+          "summary": "没有 PCBInfo（无法对账孔数）"
+        },
+        {
+          "id": "deliverable",
+          "status": "fail",
+          "summary": "缺少 4 类：gerber, bom, pnp, info"
+        },
+        {
+          "id": "version",
+          "status": "pass",
+          "summary": "交付物版本一致"
+        },
+        {
+          "id": "gerber-geom",
+          "status": "skip",
+          "summary": "没有找到 .GKO 板框文件（可能是源工程目录）"
+        },
+        {
+          "id": "dfm",
+          "status": "pass",
+          "summary": "线宽 ≥—mm · 钻孔 ≥0.3mm"
+        },
+        {
+          "id": "format",
+          "status": "skip",
+          "summary": "没有 .epcb2 / .esch2 文件（不是文件夹工程）"
+        },
+        {
+          "id": "bom-pnp",
+          "status": "skip",
+          "summary": "需要 BOM 与 PnP 文件同时存在（xlsx/csv 均可）"
+        },
+        {
+          "id": "erc",
+          "status": "skip",
+          "summary": "没有 .net 网表文件"
+        },
+        {
+          "id": "design-rule",
+          "status": "skip",
+          "summary": "没有 .net 网表文件"
+        },
+        {
+          "id": "via-dfm",
+          "status": "skip",
+          "summary": "没有 .epcb2（无法离线量过孔）"
+        },
+        {
+          "id": "courtyard",
+          "status": "skip",
+          "summary": "没有 .epcb2（无法离线量元件本体）"
+        },
+        {
+          "id": "connectivity",
+          "status": "skip",
+          "summary": "没有 .epcb2（无法离线做连通性分析）"
+        },
+        {
+          "id": "clearance",
+          "status": "pass",
+          "summary": ""
+        },
+        {
+          "id": "silkscreen",
+          "status": "skip",
+          "summary": "没有 .epcb2（无法离线检查丝印）"
+        },
+        {
+          "id": "island",
+          "status": "skip",
+          "summary": "没有 .epcb2（无法离线检测孤铜）"
+        },
+        {
+          "id": "three-w",
+          "status": "skip",
+          "summary": "没有 .epcb2（无法离线检查 3W）"
+        },
+        {
+          "id": "stackup-quality",
+          "status": "skip",
+          "summary": "没有 .epcb2（无法离线检查叠层质量）"
+        }
+      ],
+      "results": [
+        {
+          "id": "preflight",
+          "title": "预检（连接/文档/能力）",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "drc",
+          "title": "DRC 0 违规",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "netlist",
+          "title": "网表一致性（原理图 ↔ PCB）",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "net-pcb",
+          "title": "网表文件 ↔ PCB 网络一致性",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "bom",
+          "title": "BOM 可采购性（立创编号）",
+          "status": "skip",
+          "summary": "需要连接编辑器（离线模式跳过）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "bom-file",
+          "title": "BOM 文件审计（离线）",
+          "status": "skip",
+          "summary": "没有找到 BOM 文件（xlsx/csv）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "stackup",
+          "title": "叠层与板框尺寸",
+          "status": "skip",
+          "summary": "没有找到 .epcb2（可能在原理图阶段，或目录里没有源工程）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "drill-dedup",
+          "title": "钻孔文件去重（防重复钻孔）",
+          "status": "fail",
+          "summary": "1 处钻孔坐标重复",
+          "findings": [
+            {
+              "level": "error",
+              "message": "Drill_PTH_Through.DRL 与 Drill_PTH_Through_Via.DRL 有 2 个相同坐标（会重复钻孔）",
+              "detail": "0.1,0.2 0.3,0.4"
+            }
+          ],
+          "evidence": {
+            "files": [
+              {
+                "name": "Drill_PTH_Through.DRL",
+                "holes": 3,
+                "unique": 3,
+                "intraDuplicates": 0,
+                "unit": "mm",
+                "size": 95
+              },
+              {
+                "name": "Drill_PTH_Through_Via.DRL",
+                "holes": 2,
+                "unique": 2,
+                "intraDuplicates": 0,
+                "unit": "mm",
+                "size": 78
+              }
+            ]
+          }
+        },
+        {
+          "id": "drill-count",
+          "title": "钻孔数量 vs PCBInfo",
+          "status": "skip",
+          "summary": "没有 PCBInfo（无法对账孔数）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "deliverable",
+          "title": "交付包完整性",
+          "status": "fail",
+          "summary": "缺少 4 类：gerber, bom, pnp, info",
+          "findings": [
+            {
+              "level": "error",
+              "message": "缺少 gerber 类交付物（Gerber）"
+            },
+            {
+              "level": "error",
+              "message": "缺少 bom 类交付物（物料清单）"
+            },
+            {
+              "level": "error",
+              "message": "缺少 pnp 类交付物（贴片坐标）"
+            },
+            {
+              "level": "error",
+              "message": "缺少 info 类交付物（板信息）"
+            }
+          ],
+          "evidence": {
+            "found": {
+              "gerber": [],
+              "bom": [],
+              "pnp": [],
+              "info": []
+            },
+            "totalFiles": 2
+          }
+        },
+        {
+          "id": "version",
+          "title": "交付版本唯一性",
+          "status": "pass",
+          "summary": "交付物版本一致",
+          "findings": [],
+          "evidence": {
+            "sourceFiles": [],
+            "deliverables": []
+          }
+        },
+        {
+          "id": "gerber-geom",
+          "title": "Gerber 板框尺寸 vs PCBInfo",
+          "status": "skip",
+          "summary": "没有找到 .GKO 板框文件（可能是源工程目录）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "dfm",
+          "title": "DFM 可制造性（线宽/钻孔）",
+          "status": "pass",
+          "summary": "线宽 ≥—mm · 钻孔 ≥0.3mm",
+          "findings": [],
+          "evidence": {
+            "minTraceMm": null,
+            "minDrillMm": 0.3,
+            "limits": {
+              "minTraceMm": 0.127,
+              "minDrillMm": 0.2
+            },
+            "copperFiles": 0,
+            "drillFiles": 2
+          }
+        },
+        {
+          "id": "format",
+          "title": "工程文件格式合法性",
+          "status": "skip",
+          "summary": "没有 .epcb2 / .esch2 文件（不是文件夹工程）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "bom-pnp",
+          "title": "BOM ↔ PnP 器件名对账",
+          "status": "skip",
+          "summary": "需要 BOM 与 PnP 文件同时存在（xlsx/csv 均可）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "erc",
+          "title": "ERC 电气规则（网表级）",
+          "status": "skip",
+          "summary": "没有 .net 网表文件",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "design-rule",
+          "title": "设计规则 ↔ 实际线宽",
+          "status": "skip",
+          "summary": "没有 .net 网表文件",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "via-dfm",
+          "title": "过孔/安装孔 DFM",
+          "status": "skip",
+          "summary": "没有 .epcb2（无法离线量过孔）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "courtyard",
+          "title": "元件本体重叠",
+          "status": "skip",
+          "summary": "没有 .epcb2（无法离线量元件本体）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "connectivity",
+          "title": "物理连通性（焊盘级）",
+          "status": "skip",
+          "summary": "没有 .epcb2（无法离线做连通性分析）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "clearance",
+          "title": "安全间距（官方 wiki 阈值）",
+          "status": "pass",
+          "summary": "",
+          "findings": [],
+          "evidence": {
+            "limits": {
+              "minTraceMil": 4,
+              "adviseTraceMil": 6,
+              "freeSampleViaHoleMil": 11.8,
+              "freeSampleViaDiaMil": 17.7,
+              "standardViaHolesMil": [
+                8,
+                10,
+                12,
+                11.8,
+                13.8,
+                23.6
+              ],
+              "pullback20HMmil": 20,
+              "pullbackPreferMil": 40,
+              "copperToEdgeFailMil": 3,
+              "copperToEdgeInfoMil": 20
+            },
+            "trace": null,
+            "vias": null,
+            "pours": null,
+            "pullback": null
+          }
+        },
+        {
+          "id": "silkscreen",
+          "title": "丝印可读性（位号）",
+          "status": "skip",
+          "summary": "没有 .epcb2（无法离线检查丝印）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "island",
+          "title": "孤铜检测（铺铜连通分量）",
+          "status": "skip",
+          "summary": "没有 .epcb2（无法离线检测孤铜）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "three-w",
+          "title": "3W 规则（高速信号串扰）",
+          "status": "skip",
+          "summary": "没有 .epcb2（无法离线检查 3W）",
+          "findings": [],
+          "evidence": {}
+        },
+        {
+          "id": "stackup-quality",
+          "title": "叠层质量（参考平面/信号层相邻）",
+          "status": "skip",
+          "summary": "没有 .epcb2（无法离线检查叠层质量）",
+          "findings": [],
+          "evidence": {}
+        }
+      ],
+      "checkSummary": {
+        "pass": 3,
+        "fail": 2,
+        "skip": 20,
+        "error": 0,
+        "total": 25,
+        "ok": false
+      }
+    },
+    {
+      "id": "fix",
+      "title": "自动修复",
+      "ok": true,
+      "summary": "修复 1 项：重复钻孔合并去重",
+      "detail": [
+        {
+          "id": "drill-dedup",
+          "applied": true,
+          "changes": [
+            "合并 Drill_PTH_Through.DRL + Drill_PTH_Through_Via.DRL → Drill_PTH_Through_MERGED.DRL",
+            "去掉跨文件重复坐标 2 个；去掉 Drill_PTH_Through.DRL 内部重复 0 个；补入不重复孔 0 个",
+            "合并后共 3 孔（唯一坐标 3 个）",
+            "⚠ 下单时请**只上传 Drill_PTH_Through_MERGED.DRL**，不要同时上传原两个 DRL"
+          ],
+          "skipped": [],
+          "output": [
+            "F:\\lceda-forge\\scratch\\_t5\\.lceda-forge-fixed\\Drill_PTH_Through_MERGED.DRL"
+          ]
+        },
+        {
+          "id": "bom-pnp",
+          "applied": false,
+          "changes": [],
+          "skipped": [
+            "需要 BOM 与 PnP 同时存在"
+          ],
+          "output": []
+        },
+        {
+          "id": "version",
+          "applied": false,
+          "changes": [],
+          "skipped": [
+            "只有一个源工程文件"
+          ],
+          "output": []
+        }
+      ],
+      "fixDir": "F:\\lceda-forge\\scratch\\_t5\\.lceda-forge-fixed"
+    },
+    {
+      "id": "recheck",
+      "title": "修复后复检",
+      "ok": true,
+      "summary": "复检 3 项：通过 2 · 失败 0",
+      "detail": [
+        {
+          "id": "drill-dedup",
+          "status": "pass",
+          "summary": "只有 1 个钻孔文件（Drill_PTH_Through_MERGED.DRL），无重复",
+          "findings": []
+        },
+        {
+          "id": "version",
+          "status": "pass",
+          "summary": "交付物版本一致",
+          "findings": []
+        },
+        {
+          "id": "bom-pnp",
+          "status": "skip",
+          "summary": "需要 BOM 与 PnP 文件同时存在（xlsx/csv 均可）",
+          "findings": []
+        }
+      ],
+      "results": [
+        {
+          "id": "drill-dedup",
+          "title": "钻孔文件去重（防重复钻孔）",
+          "status": "pass",
+          "summary": "只有 1 个钻孔文件（Drill_PTH_Through_MERGED.DRL），无重复",
+          "findings": [],
+          "evidence": {
+            "files": [
+              "Drill_PTH_Through_MERGED.DRL"
+            ]
+          }
+        },
+        {
+          "id": "version",
+          "title": "交付版本唯一性",
+          "status": "pass",
+          "summary": "交付物版本一致",
+          "findings": [],
+          "evidence": {
+            "sourceFiles": [],
+            "deliverables": []
+          }
+        },
+        {
+          "id": "bom-pnp",
+          "title": "BOM ↔ PnP 器件名对账",
+          "status": "skip",
+          "summary": "需要 BOM 与 PnP 文件同时存在（xlsx/csv 均可）",
+          "findings": [],
+          "evidence": {}
+        }
+      ],
+      "checkSummary": {
+        "pass": 2,
+        "fail": 0,
+        "skip": 1,
+        "error": 0,
+        "total": 3,
+        "ok": true
+      },
+      "blocking": [],
+      "view": "F:\\lceda-forge\\scratch\\_t5\\recheck-view"
+    },
+    {
+      "id": "export",
+      "title": "导出制造交付包",
+      "ok": true,
+      "summary": "离线/无连接，跳过",
+      "detail": {},
+      "skipped": true
+    },
+    {
+      "id": "cart",
+      "title": "生成购物车 CSV",
+      "ok": true,
+      "summary": "没有 BOM，跳过",
+      "detail": {},
+      "skipped": true
+    },
+    {
+      "id": "order",
+      "title": "生成下单链接",
+      "ok": true,
+      "summary": "离线/无连接，跳过",
+      "detail": {},
+      "skipped": true
+    }
+  ]
+}

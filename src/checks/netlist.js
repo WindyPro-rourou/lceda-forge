@@ -12,6 +12,8 @@
 
 export const ID = 'netlist'
 export const TITLE = '网表一致性（原理图 ↔ PCB）'
+/** 需要连接编辑器（api 类）。显式声明，不依赖 `index.js` 的 `kind ?? 'api'` 兜底。 */
+export const kind = 'api'
 
 export const CODE = `return await (async () => {
   const f = await eda.sch_ManufactureData.getNetlistFile();
@@ -63,6 +65,10 @@ const norm = (s) => String(s ?? '').trim()
 
 /** @param {{invoke:Function}} connector */
 export async function run(connector) {
+  // 鲁棒性：直接调用时 connector 可能为 null / 缺 invoke → 安全降级为 skip
+  if (connector === null || connector === undefined || typeof connector.invoke !== 'function') {
+    return { id: ID, title: TITLE, status: 'skip', summary: '需要连接编辑器（无连接器，跳过）', findings: [], evidence: {} }
+  }
   const r = await connector.invoke(CODE, 120000)
   if (!r.ok) {
     return { id: ID, title: TITLE, status: 'error', summary: `网表读取失败：${r.error}`, findings: [], evidence: { error: r.error } }
