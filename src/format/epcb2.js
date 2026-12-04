@@ -18,13 +18,39 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
+ * 找记录分隔符 `}||` 的位置 —— **必须跳过 JSON 字符串内的内容**。
+ *
+ * **评审 M3**：旧实现用 `text.indexOf('}||')`，若 id 或任何 JSON 字符串值里
+ * 含 `}||`（如 `{"type":"ATTR","id":"a}||b"}||{...}`），会找错位置 →
+ * `JSON.parse` 失败 → 记录**无声丢失**（返回 null，无 bodyError 标记）。
+ *
+ * 正确做法：从左到右扫描，跟踪是否在字符串内（`"` 配对 + `\` 转义），
+ * 只在字符串外匹配 `}||`。
+ *
+ * @param {string} text
+ * @returns {number} 分隔符起始下标；找不到返回 -1
+ */
+export function findSeparator(text) {
+  let inString = false
+  let escaped = false
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (escaped) { escaped = false; continue }
+    if (ch === '\\' && inString) { escaped = true; continue }
+    if (ch === '"') { inString = !inString; continue }
+    if (!inString && ch === '}' && text[i + 1] === '|' && text[i + 2] === '|') return i
+  }
+  return -1
+}
+
+/**
  * 解析一行记录；非法行返回 null。
  * @returns {{type:string, ticket:number|null, id:string, body:object|null, tombstone:boolean, bodyError:string}|null}
  */
 export function parseRecord(line) {
   const text = String(line ?? '').replace(/\r$/, '')
   if (text.trim() === '') return null
-  const sep = text.indexOf('}||')
+  const sep = findSeparator(text)
   if (sep < 0) return null
   let shell
   try { shell = JSON.parse(text.slice(0, sep + 1)) } catch { return null }

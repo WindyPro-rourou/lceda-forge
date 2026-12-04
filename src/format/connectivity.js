@@ -65,11 +65,59 @@ export function pointInPolygon(x, y, poly) {
 
 /**
  * 从 POLY/POUR 的 path 提取多边形点序列。
- * 实测 POUR.path 是**嵌套数组**：`path: [[x, y, "L", x, y, …]]`（外层一项就是整个多边形）。
+ *
+ * 实测三种格式：
+ *   - `[[x, y, "L", x, y, …]]` —— 折线（最常见）
+ *   - `[["R", x, y, w, h, 0, 0]]` —— **矩形**（USB 灯的 POUR 就是这个格式）
+ *   - `[["C", cx, cy, r, 0, 0]]` —— 圆（罕见）
+ *
+ * **评审（deepseek 2.2）**：旧实现 `inner.filter(v => typeof v === 'number')`
+ * 把 `["R",75,1550,2220,1535,0,0]` 解析成 3 个垃圾点 `(75,1550)(2220,1535)(0,0)`，
+ * 这个「三角形」到板框 bbox 的距离恰好 15mil —— **纯属巧合**，
+ * 真实区域是 x=75..2295、y=15..1550（R = x, y, width, height，单位 10mil）。
+ *
+ * @param {Array} path
+ * @returns {Array<[number,number]>} 顶点列表（原始单位，不换算）
  */
 export function polygonOf(path) {
   if (!Array.isArray(path) || path.length === 0) return []
   const inner = Array.isArray(path[0]) ? path[0] : path
+  if (!Array.isArray(inner) || inner.length === 0) return []
+
+  // 矩形：["R", x, y, w, h, ...]
+  //
+  // **语义实测（USB 灯）**：`["R", 75, 1550, 2220, 1535, 0, 0]`，板框 bbox 是
+  // x=57.86..2319.20、y=0..1565。
+  //   - 若当作 (x, y, w, h)：y 范围 1550..3085 → **超出板框** ✘
+  //   - 若当作 (x1, y1, x2, y2)：y 范围 1535..1550 → 只有 15mil 高 ✘
+  //   - **y 是底边，向上延伸 h**：x=75..2295、y=15..1550 → 都在板框内，
+  //     四周内缩约 15mil（板框 2261×1565 vs 铺铜 2220×1535）✔
+  // 这与嘉立创坐标系（y 轴向下为正、但矩形用底边+高度）一致。
+  if (inner[0] === 'R') {
+    const x = Number(inner[1])
+    const yBottom = Number(inner[2])
+    const w = Number(inner[3])
+    const h = Number(inner[4])
+    if (![x, yBottom, w, h].every(Number.isFinite) || w <= 0 || h <= 0) return []
+    const yTop = yBottom - h
+    return [[x, yTop], [x + w, yTop], [x + w, yBottom], [x, yBottom]]
+  }
+
+  // 圆：["C", cx, cy, r, ...] → 离散成 16 边形
+  if (inner[0] === 'C') {
+    const cx = Number(inner[1])
+    const cy = Number(inner[2])
+    const r = Number(inner[3])
+    if (![cx, cy, r].every(Number.isFinite) || r <= 0) return []
+    const pts = []
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2
+      pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)])
+    }
+    return pts
+  }
+
+  // 折线：[x, y, "L", x, y, …] —— 只取数字（跳过 "L" / "ARC" 命令字）
   const nums = inner.filter((v) => typeof v === 'number' && Number.isFinite(v))
   const pts = []
   for (let i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i], nums[i + 1]])

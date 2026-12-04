@@ -8,7 +8,7 @@
 [![CI](https://github.com/WindyPro-rourou/lceda-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/WindyPro-rourou/lceda-forge/actions/workflows/ci.yml)
 ![Node](https://img.shields.io/badge/node-%E2%89%A520-informational)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Tests](https://img.shields.io/badge/tests-462%20assertions-brightgreen)
+![Tests](https://img.shields.io/badge/tests-478%20assertions-brightgreen)
 
 `#嘉立创EDA AI生态热身赛`
 
@@ -278,7 +278,7 @@ lceda-forge check --dir ./delivery --html report.html
 | A10 | 交付包五层对比 + 风险分级 | ✅ |
 | A11 | 成本估算（物料/板费/贴片，按 MPN 细化） | ✅ |
 | A12 | 四种报告格式（JSON/Markdown/JUnit/HTML） | ✅ |
-| A13 | 462 个测试断言（42 个测试案例），CI 三版本矩阵全绿 | ✅ |
+| A13 | 478 个测试断言（43 个测试案例），CI 三版本矩阵全绿 | ✅ |
 | A14 | 真实交付包验证（3 个样本，命中 8 类真实缺陷） | ✅ |
 
 ---
@@ -286,7 +286,7 @@ lceda-forge check --dir ./delivery --html report.html
 ## 5. 测试
 
 ```bash
-node --test        # 462 个断言，42 个测试案例
+node --test        # 478 个断言，43 个测试案例
 npm run check      # 语法 + 链接检查
 npm run demo       # 演示模式（不需要装 EDA）
 ```
@@ -373,7 +373,7 @@ lceda-forge/
 │   ├── cart.js             立创购物车 CSV
 │   ├── order.js            下单链接
 │   └── demo.js             演示模式连接器
-├── test/                   42 个测试案例（303 断言）
+├── test/                   43 个测试案例（303 断言）
 ├── test-fixtures/          夹具（含真实 xlsx）
 ├── examples/               电路描述示例
 ├── docs/                   SUBMISSION（赛事提交报告）/ VALIDATION / KNOWN-LIMITS / COMPATIBILITY / WIKI-INDEX / VIDEO-SCRIPT

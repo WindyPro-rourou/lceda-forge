@@ -23,6 +23,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { extname } from 'node:path'
+import { polygonOf } from '../format/connectivity.js'
 import { parseFile, pcbRecords, BOARD_OUTLINE_LAYER, polyBBox } from '../format/epcb2.js'
 import { parseApertures } from '../format/gerber.js'
 import { scanFiles } from './deliverable.js'
@@ -182,12 +183,12 @@ export async function run(ctx = {}) {
         }
       }
       if (r.type === 'POUR' && r.body) {
-        const path = r.body.path
-        const inner = Array.isArray(path) && Array.isArray(path[0]) ? path[0] : path
-        if (!Array.isArray(inner)) continue
-        const nums = inner.filter((v) => typeof v === 'number' && Number.isFinite(v))
-        const pts = []
-        for (let i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i], nums[i + 1]])
+        // **评审 deepseek 2.2**：旧实现在这里重复实现了 polygonOf（只认 L 路径），
+        // 把 `["R",75,1550,2220,1535,0,0]`（USB 灯的矩形铺铜）解析成 3 个垃圾点
+        // (75,1550)(2220,1535)(0,0) —— 这个「三角形」到板框 bbox 的距离恰好 15mil，
+        // **纯属巧合**；真实区域是 x=75..2295、y=15..1550。
+        // 统一引用 connectivity.js 的 polygonOf（支持 R 矩形 / C 圆 / L 折线）。
+        const pts = polygonOf(r.body.path)
         if (pts.length >= 3) {
           pourInfo.push({
             net: String(r.body.netName ?? ''),
