@@ -21,6 +21,7 @@ import {
   footprintBodies, deviceFootprints, componentPlacements, placedBBox, overlapOf,
 } from '../format/footprint.js'
 import { scanFiles } from './deliverable.js'
+import { locatePcb } from './locate-pcb.js'
 
 export const ID = 'courtyard'
 export const TITLE = '元件本体重叠'
@@ -32,7 +33,15 @@ const round2 = (n) => Math.round(n * 100) / 100
 export async function run(ctx = {}) {
   const cwd = ctx.cwd ?? process.cwd()
   const config = ctx.config ?? {}
-  const files = scanFiles(cwd).filter((f) => extname(f.name).toLowerCase() === '.epcb2')
+  // **评审 deepseek 3.3**：目录里有多份 .epcb2 时若全部遍历，统计量会翻倍
+  // （实测 WORDO 报 144 网络/718 焊盘/2386 线段，真值 72/359/1193）。
+  // 统一用 locatePcb 只分析主文件（标准工程布局优先，其次取最大文件）。
+  const files = (() => {
+    const all = scanFiles(cwd)
+    const main = locatePcb(cwd, config?.pcbFile, all)
+    if (main === null) return []
+    return [main]
+  })()
   if (files.length === 0) {
     return { id: ID, title: TITLE, status: 'skip', summary: '没有 .epcb2（无法离线量元件本体）', findings: [], evidence: {} }
   }

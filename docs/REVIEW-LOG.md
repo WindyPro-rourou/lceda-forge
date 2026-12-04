@@ -170,6 +170,45 @@ C4 `Number(null)===0` 绕过 `isFinite` 造幽灵走线 · C5 四个检查器铜
 
 ---
 
+## 第 5–6 轮 · 剩余 CRITICAL/HIGH 清理（2026-12-05）
+
+| 编号 | 缺陷 | 后果 | 修复 |
+|---|---|---|---|
+| **C3** | xlsx 自闭合 `<c/>` 吞掉后一格 | inner 分组可选 → `[\s\S]*?` 吃到下一个 `</c>`。丢列（立创编号整列丢失）或**值错位**（999 被当成「数量」列的值）→ bom-file / bom-pnp / cost / cart 全部读错 | 用 `(?:\/>|>([\s\S]*?)<\/c>)` 明确区分两种形式 |
+| **C6** | `bom`（api）与 `bom-file`（离线）规则不一致 | 同一份 BOM 走 api 与走文件结论相反：编号校验（`LCSC_RE` vs `isValidLcsc`）、DNP（error vs 跳过）、合计行（error vs 跳过）。真实采购版 BOM 含合计行+DNP+组合编号 → bom.js FAIL / bom-file.js PASS | bom.js 改用 `isValidLcsc` + 跳过 DNP 与合计行，`evidence.skipped` 记录 |
+| **C7** | `net-pcb` 不认 JSON 网表 | 手写 `parseProtelNetlist`，不认 JLCEDA JSON（默认导出格式）→ 0 个网络 → `fileSet` 空 → **假 PASS**（「网表 ⊆ PCB」恒真）。实测真实包里两种格式都存在（USB 是 JSON、WORDO 是 Protel2） | 改用 `parseNetlistAuto`；解析出 0 个网络时明确 skip |
+| **M3** | `parseRecord` 用 `indexOf('}||')` | id 或 JSON 字符串值里含 `}||` 时找错位置 → `JSON.parse` 失败 → 记录**无声丢失**（返回 null，无标记） | 新增 `findSeparator`：扫描时跟踪字符串状态（引号配对 + 反斜杠转义） |
+| **M6** | `colToIndex` 无上限 | `colToIndex("ZZZZZZZZZZ") === 146813779479509` → `while (cells.length < idx) cells.push('')` 分配 1.4 亿个空字符串 → **内存耗尽** | 超过 Excel 上限（XFD = 16383）返回 -1，调用方跳过 |
+| **H6** | `format` 的 CRLF 检测是死代码 | `:50` 已 `replace(/\r$/, '')`，`:58` 又查 `endsWith('\r')` → 永远为假，一个 CRLF 文件都不会报 | 在去掉 `\r` **之前**判断 |
+| **H12** | `bom-pnp` 缺 MPN 列时假 PASS | `mpnCol=null` → bomMap 全存空串 → 所有位号被跳过 → `compared=0` → PASS（CI 全绿但实际没对账） | 改为明确 skip 并说明缺哪一列 |
+| **deepseek 2.2** | `clearance` 不支持 `["R",...]` 矩形铺铜 | 解析成 3 个垃圾点，`15mil` 间距**纯属巧合** | `polygonOf` 支持 R / C / L；语义实测确定为「y 是底边向上延伸 h」 |
+
+### R 矩形语义的三次实测排除
+
+USB 灯 POUR 是 `["R",75,1550,2220,1535,0,0]`，板框 bbox `x=57.86..2319.20、y=0..1565`：
+
+| 假设 | y 范围 | 判定 |
+|---|---|---|
+| `(x, y, w, h)` | 1550..3085 | ✘ 超出板框 |
+| `(x1, y1, x2, y2)` | 1535..1550 | ✘ 只有 15mil 高 |
+| **`y` 是底边，向上延伸 `h`** | **15..1550** | ✔ 都在板框内，四周内缩约 15mil（板框 2261×1565 vs 铺铜 2220×1535） |
+
+### 累计修复统计
+
+| 轮次 | 修掉的真实缺陷 | 断言数 |
+|---|---|---|
+| 第 1 轮 | 5（1 崩溃 + 4 退出码/一致性） | 327 → 375 |
+| 第 2 轮 | 3 CRITICAL + 文档整改（4 处虚假能力） | 375 → 405 |
+| 第 3 轮 | 2 P0 + 2 P1 + 5 处测试有效性缺陷 | 405 → 411 |
+| 第 3 轮 HIGH | 8（H3/H4/H5/H9/H10/H11/C4/C5 + 性能） | 411 → 431 |
+| 第 4 轮 | 3（connectivity 结构性漏报 + version 分桶 + M2） | 431 → 433 |
+| 第 5 轮 | 4（C3/M6/H6/H12） | 433 → 447 |
+| 第 6 轮 | 4（C7/C6/M3/R 矩形语义） | 447 → **478** |
+
+**累计 34 个真实缺陷**，其中 7 个 CRITICAL、4 个 P0、5 个 P1。
+
+---
+
 ## 待评审角度（按优先级）
 
 1. ⏳ **代码质量与鲁棒性**（进行中）

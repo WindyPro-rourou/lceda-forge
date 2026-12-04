@@ -27,6 +27,7 @@ import { polygonOf } from '../format/connectivity.js'
 import { parseFile, pcbRecords, BOARD_OUTLINE_LAYER, polyBBox } from '../format/epcb2.js'
 import { parseApertures } from '../format/gerber.js'
 import { scanFiles } from './deliverable.js'
+import { locatePcb } from './locate-pcb.js'
 
 export const ID = 'clearance'
 export const TITLE = '安全间距（官方 wiki 阈值）'
@@ -145,7 +146,7 @@ export async function run(ctx = {}) {
   }
 
   // ── 2) 过孔尺寸 ──
-  const pcbFiles = files.filter((f) => extname(f.name).toLowerCase() === '.epcb2')
+  const pcbFiles = (() => { const p = locatePcb(cwd, config?.pcbFile, files); return p === null ? [] : [p]; })()
   let viaCount = 0
   let minHole = null
   const nonStandard = new Map()
