@@ -43,7 +43,7 @@ export async function run(ctx = {}) {
     try { parsed = parseNetlistAuto(readFileSync(f.path, 'utf8')) } catch { continue }
     if (parsed.format !== 'jlceda-json') continue
     const r = trackRuleOf(parsed.designRule)
-    if (r.min !== null) { rule = r; ruleFile = f.name; break }
+    if (r !== null && Number.isFinite(r.min)) { rule = r; ruleFile = f.name; break }
   }
   if (rule === null) {
     return {

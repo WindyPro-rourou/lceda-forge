@@ -202,10 +202,16 @@ export function parsePourFills(body) {
         area += x1 * y2 - x2 * y1
       }
       const areaMil2 = Math.abs(area) / 2
-      const xs = pts.map((p) => p[0])
-      const ys = pts.map((p) => p[1])
-      const w = Math.max(...xs) - Math.min(...xs)
-      const h = Math.max(...ys) - Math.min(...ys)
+      // 不用 Math.max(...arr)：15 万顶点会抛 RangeError（评审 H3）
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+      for (const p of pts) {
+        if (p[0] < minX) minX = p[0]
+        if (p[0] > maxX) maxX = p[0]
+        if (p[1] < minY) minY = p[1]
+        if (p[1] > maxY) maxY = p[1]
+      }
+      const w = maxX - minX
+      const h = maxY - minY
       const aspect = Math.min(w, h) === 0 ? Infinity : Math.max(w, h) / Math.min(w, h)
       out.push({
         id: `${String(f?.id ?? '')}${ringList.length > 1 ? `#${ri}` : ''}`,

@@ -23,7 +23,7 @@ export const ID = 'dfm'
 export const TITLE = 'DFM 可制造性（线宽/钻孔）'
 export const kind = 'file'
 
-const COPPER_RE = /\.(gtl|gbl|gl\d+|gp\d+)$/i
+const COPPER_RE = /\.(gtl|gbl|g\d+|gl\d+|gp\d+)$/i
 const DEFAULTS = { minTraceMm: 0.127, minDrillMm: 0.2 }
 
 export async function run(ctx = {}) {

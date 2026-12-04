@@ -137,19 +137,34 @@ export function parseNetlistAuto(text) {
  * @param {object} designRule
  * @returns {{min:number|null, default:number|null, max:number|null, source:string}}
  */
+/**
+ * 取默认线宽规则。
+ *
+ * **评审 H5**：旧实现对缺失字段用 `Number(x ?? NaN)` 返回 `{min: NaN, ...}`，
+ * 调用方 `design-rule.js` 用 `r.min !== null` 判断 → NaN 通过 →
+ * 随后 `Number.isFinite(rule.min)` 为 false → **两条校验都被静默跳过**。
+ * 改为：缺失 `min` 时返回 `null`，让调用方明确知道「没有可用规则」。
+ *
+ * @param {object} designRule
+ * @returns {{min:number, default:number, max:number|null, source:string}|null}
+ */
 export function trackRuleOf(designRule) {
   const tp = designRule?.trackPhysics ?? {}
   for (const [name, spec] of Object.entries(tp)) {
     if (spec?.isDefault !== true) continue
     const sv = spec?.strokeValue ?? {}
     const first = Object.values(sv)[0]
-    if (first === undefined) continue
+    if (first === undefined || first === null) continue
+    const minRaw = Number(first.min)
+    if (!Number.isFinite(minRaw) || minRaw <= 0) continue // 无有效 min → 试下一个规则
+    const defRaw = Number(first.default)
+    const maxRaw = Number(first.max)
     return {
-      min: Number(first.min ?? NaN),
-      default: Number(first.default ?? NaN),
-      max: Number(first.max ?? NaN),
+      min: minRaw,
+      default: Number.isFinite(defRaw) && defRaw > 0 ? defRaw : minRaw,
+      max: Number.isFinite(maxRaw) && maxRaw > 0 ? maxRaw : null,
       source: name,
     }
   }
-  return { min: null, default: null, max: null, source: '' }
+  return null
 }

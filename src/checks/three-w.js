@@ -40,15 +40,15 @@ export const kind = 'file'
  * 大小写不敏感；`\b` 边界避免误匹配（如 `PDM_CLK` 命中 `CLK`，但 `CLOCK` 也命中）。
  */
 export const HIGH_SPEED_NET = [
-  /(^|_)(CLK|CLOCK|SCLK|MCLK|PCLK|HCLK|XTAL|OSC)\b/i,
-  /(^|_)(DP|DM|DN|DATA[+-])\b/i,  // 差分对（不含裸 P/N，避免 BAT_P 误判）
+  /(^|_)(CLK|CLOCK|SCLK|MCLK|PCLK|HCLK|XTAL|OSC)(?![A-Za-z])/i,
+  /(^|_)(DP|DM|DN|DATA[+-])(?![A-Za-z])/i,  // 差分对（不含裸 P/N，避免 BAT_P 误判）
   /(^|_)D[+-]$/i,                 // D+ / D- 结尾（`\b` 对 + 无效）
-  /^(USB|HS|USB_?D[PM]|USB_?VBUS)$/i,
-  /(^|_)(VIDEO|CVBS|RGB|HDMI|MIPI|LVDS|EDP|DSI|CSI)\b/i,
-  /(^|_)(AUDIO|I2S|SAI|SPK|MIC|AMP)\b/i,
-  /(^|_)(RST|RESET|NRST|SRST)\b/i,
-  /(^|_)(SPI|QSPI|SDIO|ETH|RGMII|MII|CAN|UART_?TX|UART_?RX)\b/i,
-  /(^|_)(RF|ANT|ANTENNA|BLE|WIFI|2G4|5G)\b/i,
+  /^(USB|HS|USB_?D[PM])$/i,  // USB_VBUS 是电源，已移除
+  /(^|_)(VIDEO|CVBS|RGB|HDMI|MIPI|LVDS|EDP|DSI|CSI)(?![A-Za-z])/i,
+  /(^|_)(AUDIO|I2S|SAI|SPK|MIC|AMP)(?![A-Za-z])/i,
+  /(^|_)(RST|RESET|NRST|SRST)(?![A-Za-z])/i,
+  /(^|_)(SPI|QSPI|SDIO|ETH|RGMII|MII|CAN|UART_?TX|UART_?RX)(?![A-Za-z])/i,
+  /(^|_)(RF|ANT|ANTENNA|BLE|WIFI|2G4|5G)(?![A-Za-z])/i,
 ]
 
 /** 电源/地网络名主干（排除在差分对命名之外）。 */
@@ -71,6 +71,28 @@ export function isHighSpeed(net) {
   if (n === '') return false
   if (HIGH_SPEED_NET.some((re) => re.test(n))) return true
   return isDiffPairNamed(n)
+}
+
+/**
+ * 测试点 / 探测支线 / ADC 采样网络 —— **不是高速信号**。
+ *
+ * 实测（deepseek-v4.1-flash 评审）：WORDO 4L 的 `PROBE_DP` / `PROBE_DM` / `PROBE_ADC`
+ * 被 `DP|DM` 正则命中，产生 22 条 3W 告警里的多条误报（ADC 探测支线不是高速信号）。
+ */
+const LOW_SPEED_OVERRIDE = /(^|_)(PROBE|TEST|TESTPOINT|TP|ADC|SENSE|MONITOR|DEBUG)(_|$)/i
+
+/** 该网络是否因「测试/探测用途」而排除高速判定。 */
+export function isTestNet(net) {
+  return LOW_SPEED_OVERRIDE.test(String(net ?? ''))
+}
+
+/**
+ * 高速判定（含测试网络排除）。
+ * @param {string} net
+ * @returns {boolean}
+ */
+export function isHighSpeedSignal(net) {
+  return isHighSpeed(net) && !isTestNet(net)
 }
 
 /**
@@ -155,14 +177,24 @@ export async function run(ctx = {}) {
       findings.push({ level: 'error', message: `${f.name}: 解析失败（${error?.message ?? error}）`, detail: f.name })
       continue
     }
-    const lines = recs.filter((r) => r.type === 'LINE' && r.body && Number.isFinite(Number(r.body.startX)))
-      .map((r) => ({
-        net: String(r.body.netName ?? ''),
-        layer: Number(r.body.layerId ?? 0),
-        startX: Number(r.body.startX), startY: Number(r.body.startY),
-        endX: Number(r.body.endX), endY: Number(r.body.endY),
-        width: Number(r.body.width ?? 0),
-      }))
+    // **评审 C4**：`Number(null) === 0` 且 `Number.isFinite(0) === true`，
+    // 所以 startX: null 的坏记录会通过门禁、被当成坐标 0 → 凭空造出 (0,0) 处的幽灵走线，
+    // 并产出「中心距 0.0mil」的假违规。必须先判 typeof === 'number'。
+    const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+    const lines = recs
+      .map((r) => {
+        if (r.type !== 'LINE' || !r.body) return null
+        const sx = num(r.body.startX), sy = num(r.body.startY)
+        const ex = num(r.body.endX), ey = num(r.body.endY)
+        if (sx === null || sy === null || ex === null || ey === null) return null
+        return {
+          net: String(r.body.netName ?? ''),
+          layer: num(r.body.layerId) ?? 0,
+          startX: sx, startY: sy, endX: ex, endY: ey,
+          width: num(r.body.width) ?? 0,
+        }
+      })
+      .filter((l) => l !== null)
     stats.lines += lines.length
     if (lines.length === 0) continue
 
@@ -178,33 +210,64 @@ export async function run(ctx = {}) {
     stats.layers += byLayer.size
 
     for (const [layer, ls] of byLayer) {
-      for (let i = 0; i < ls.length; i++) {
-        for (let j = i + 1; j < ls.length; j++) {
-          const a = ls[i]
-          const b = ls[j]
-          if (a.net === b.net) { stats.sameNetSkipped += 1; continue } // 同网络不算串扰
-          if (isDifferentialPair(a.net, b.net)) { stats.diffPairSkipped += 1; continue } // 差分对要紧耦合，不适用 3W
-          const g = parallelGap(a, b)
-          if (g === null || g.overlap < limits.minOverlapMil) continue
-          stats.pairs += 1
-          const w = Math.max(a.width, b.width)
-          const hs = isHighSpeed(a.net) || isHighSpeed(b.net)
-          if (hs) {
-            stats.highSpeedPairs += 1
-            const need = limits.highSpeedW * w
-            if (g.centerDist < need) {
-              stats.violations += 1
-              if (violations.length < limits.maxReport) {
-                violations.push({ file: f.name, layer, a: a.net, b: b.net, centerDist: Math.round(g.centerDist * 10) / 10, need: Math.round(need * 10) / 10, width: w, overlap: Math.round(g.overlap) })
-                findings.push({
-                  level: 'warn',
-                  message: `3W 违规：${a.net} ↔ ${b.net}（层 ${layer}）中心距 ${g.centerDist.toFixed(1)}mil < ${limits.highSpeedW}W = ${need.toFixed(1)}mil（线宽 ${w}mil）—— 串扰风险`,
-                  detail: `${f.name} · 平行重叠 ${Math.round(g.overlap)}mil`,
-                })
+      // ── 性能优化（评审 H1）：原实现是同层 O(n²) 两两比较，
+      //    8000 条走线实测 839ms，且每对都调 isDifferentialPair（4 正则）+ isHighSpeed（9 正则）。
+      //    优化：
+      //      1) isHighSpeed / isDifferentialPair 结果缓存到 Map（避免重复正则）
+      //      2) 按方向分桶（H / V / 斜），只比同向的 —— 异向本来就跳过
+      //      3) 斜线不参与（parallelGap 本来就返回 null）
+      const hsCache = new Map()
+      const hsOf = (net) => {
+        let v = hsCache.get(net)
+        if (v === undefined) { v = isHighSpeedSignal(net); hsCache.set(net, v) }
+        return v
+      }
+      const diffCache = new Map()
+      const diffOf = (x, y) => {
+        const k = x < y ? `${x}|${y}` : `${y}|${x}`
+        let v = diffCache.get(k)
+        if (v === undefined) { v = isDifferentialPair(x, y); diffCache.set(k, v) }
+        return v
+      }
+
+      // 按方向分桶
+      const hList = []
+      const vList = []
+      for (const l of ls) {
+        if (l.startY === l.endY) hList.push(l)
+        else if (l.startX === l.endX) vList.push(l)
+        // 斜线不参与（parallelGap 会返回 null）
+      }
+
+      for (const group of [hList, vList]) {
+        for (let i = 0; i < group.length; i++) {
+          for (let j = i + 1; j < group.length; j++) {
+            const a = group[i]
+            const b = group[j]
+            if (a.net === b.net) { stats.sameNetSkipped += 1; continue } // 同网络不算串扰
+            if (diffOf(a.net, b.net)) { stats.diffPairSkipped += 1; continue } // 差分对要紧耦合，不适用 3W
+            const g = parallelGap(a, b)
+            if (g === null || g.overlap < limits.minOverlapMil) continue
+            stats.pairs += 1
+            const w = Math.max(a.width, b.width)
+            const hs = hsOf(a.net) || hsOf(b.net)
+            if (hs) {
+              stats.highSpeedPairs += 1
+              const need = limits.highSpeedW * w
+              if (g.centerDist < need) {
+                stats.violations += 1
+                if (violations.length < limits.maxReport) {
+                  violations.push({ file: f.name, layer, a: a.net, b: b.net, centerDist: Math.round(g.centerDist * 10) / 10, need: Math.round(need * 10) / 10, width: w, overlap: Math.round(g.overlap) })
+                  findings.push({
+                    level: 'warn',
+                    message: `3W 违规：${a.net} ↔ ${b.net}（层 ${layer}）中心距 ${g.centerDist.toFixed(1)}mil < ${limits.highSpeedW}W = ${need.toFixed(1)}mil（线宽 ${w}mil）—— 串扰风险`,
+                    detail: `${f.name} · 平行重叠 ${Math.round(g.overlap)}mil`,
+                  })
+                }
               }
+            } else if (g.centerDist < limits.normalW * w) {
+              stats.normalInfo += 1
             }
-          } else if (g.centerDist < limits.normalW * w) {
-            stats.normalInfo += 1
           }
         }
       }

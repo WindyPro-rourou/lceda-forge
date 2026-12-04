@@ -72,7 +72,7 @@ export async function run(ctx = {}) {
       if (n.pins.length === 2) {
         const leds = n.pins.filter((p) => /^LED/i.test(p.ref))
         const others = n.pins.filter((p) => !/^LED/i.test(p.ref))
-        if (leds.length === 1 && others.length === 1 && !/^(R|RN|RP)/i.test(others[0].ref)) {
+        if (leds.length === 1 && others.length === 1 && !/^(R|RN|RP)\d+$/i.test(others[0].ref)) {
           findings.push({
             level: 'warn',
             message: `网络「${n.net}」：${leds[0].ref} 与 ${others[0].ref} 直连，LED 可能缺限流电阻`,

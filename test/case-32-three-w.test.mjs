@@ -14,7 +14,7 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import * as threeW from '../src/checks/three-w.js'
-import { isHighSpeed, isDifferentialPair, DEFAULTS } from '../src/checks/three-w.js'
+import { isHighSpeed, isHighSpeedSignal, isTestNet, isDifferentialPair, DEFAULTS } from '../src/checks/three-w.js'
 
 const head = (docType, uuid) => `{"type":"DOCHEAD","ticket":0}||{"docType":"${docType}","uuid":"${uuid}"}|\n`
 const rec = (type, id, body, ticket = 1) => `{"type":"${type}","ticket":${ticket},"id":${JSON.stringify(id)}}||${JSON.stringify(body)}|\n`
@@ -43,15 +43,36 @@ test('case-32a: 阈值与官方一致', () => {
 })
 
 test('case-32b: isHighSpeed 识别官方列举的高速信号', () => {
-  for (const n of ['CLK', 'PDM_CLK', 'XTAL', 'DM', 'DP', 'USB_DM', 'TFT_RST', 'NRST', 'PROBE_DM', 'D+', 'D-', 'CLK_P', 'CLK_N']) {
+  for (const n of ['CLK', 'PDM_CLK', 'XTAL', 'XTAL1', 'CLK_IN', 'OSC_OUT', 'DM', 'DP', 'USB_DM', 'TFT_RST', 'NRST', 'RST_N', 'PROBE_DM', 'D+', 'D-', 'CLK_P', 'CLK_N', 'SPI_SCK', 'SPI_MOSI', 'SPI_MISO', 'I2S_BCLK', 'MIPI_CSI_D0']) {
     assert.equal(isHighSpeed(n), true, `${n} 应为高速`)
+  }
+})
+
+test('case-32b2: isTestNet 排除测试/探测网络（deepseek 评审指出的误报）', () => {
+  // PROBE_DP / PROBE_DM 是 ADC 探测支线，不是高速信号
+  for (const n of ['PROBE_DP', 'PROBE_DM', 'PROBE_ADC', 'TEST_CLK', 'TP_SCK', 'ADC_IN', 'SENSE_DP', 'DEBUG_SCK']) {
+    assert.equal(isTestNet(n), true, `${n} 应识别为测试网络`)
+    assert.equal(isHighSpeedSignal(n), false, `${n} 不应套用 3W`)
+  }
+  // 正常高速信号不受影响
+  for (const n of ['CLK', 'SPI_SCK', 'DM', 'USB_DM']) {
+    assert.equal(isTestNet(n), false, `${n} 不是测试网络`)
+    assert.equal(isHighSpeedSignal(n), true, `${n} 仍应套用 3W`)
   }
 })
 
 test('case-32c: isHighSpeed 排除电源与普通信号', () => {
   // 电源主干 + _P/_N 不是差分对（实测：BAT_P 是电池正极）
-  for (const n of ['GND', '+3V3', 'SYS', 'KEY_DOWN', 'PWR_EN', 'CC1', 'TFT_CS', 'SPI_MOSI', 'BAT_P', 'VBUS_P', 'VOUT_N']) {
+  // USB_VBUS 是电源不是高速（评审指出旧正则误收）
+  for (const n of ['GND', '+3V3', 'SYS', 'KEY_DOWN', 'PWR_EN', 'CC1', 'TFT_CS', 'BAT_P', 'VBUS_P', 'VOUT_N', 'USB_VBUS', 'GND_A', 'VCC_3V3', '3V3_A']) {
     assert.equal(isHighSpeed(n), false, `${n} 应为普通信号`)
+  }
+})
+
+test('case-32c2: GND/PWR 正则不漏判带后缀的网络名（评审 H10）', () => {
+  // 旧正则用 \b，`_` 和数字是单词字符 → GND_A / GND1 / VCC_3V3 全部漏判
+  for (const n of ['GND', 'GND_A', 'GND1', 'GND_EARTH', 'AGND_X']) {
+    assert.equal(isHighSpeed(n), false, `${n} 是地网络，不是高速`)
   }
 })
 

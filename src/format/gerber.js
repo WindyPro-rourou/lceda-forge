@@ -73,11 +73,20 @@ export function parseApertures(text) {
   if (mo && mo[1].toLowerCase() === 'in') scale = 25.4
   const out = []
   for (const m of src.matchAll(/%ADD(\d+)([A-Za-z]+),([\d.]+)(?:X([\d.]+))?\*%/g)) {
+    // **评审 H4**：畸形光圈定义（如 `%ADD10C,.*%` 绕过正则，或数值溢出）会产出 NaN。
+    // NaN 参与比较时 `0.1 < NaN` 恒为 false，会让 minTrace 卡在 NaN 上，
+    // 之后所有真实光圈都无法更新它 → 静默漏报最小线宽。必须在此过滤。
+    const rawA = Number(m[3])
+    if (!Number.isFinite(rawA) || rawA <= 0) continue
+    const a = round3(rawA * scale)
+    if (!Number.isFinite(a)) continue
+    const rawB = m[4] === undefined ? null : Number(m[4])
+    const b = rawB === null ? null : round3(rawB * scale)
     out.push({
       code: Number(m[1]),
       shape: String(m[2]).toUpperCase(),
-      a: round3(Number(m[3]) * scale),
-      b: m[4] === undefined ? null : round3(Number(m[4]) * scale),
+      a,
+      b: b !== null && Number.isFinite(b) ? b : null,
     })
   }
   return out

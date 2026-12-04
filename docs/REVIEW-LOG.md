@@ -89,6 +89,77 @@
 
 ---
 
+## 第 2 轮 · 代码质量与鲁棒性 + 真实板误报漏报 + 文档诚实度（2026-12-04）
+
+**评审模型**：`group/minimax-m4`（代码质量）、`auto/deepseek-v4.1-flash`（真实板 + 文档）
+—— 两个模型**独立**审查，交叉验证。
+
+### 两个模型都独立发现的 CRITICAL（交叉验证确认）
+
+| 缺陷 | 后果 | 修复 |
+|---|---|---|
+| **C1 · Excellon 坐标缩小 1000 倍** | 嘉立创 DRL 头部是 `METRIC,LZ,0000.00000`（小数点格式），旧代码对所有坐标 `/10^dec`，把 44.63796mm 压成 0.045mm → 两个不同的孔塌缩成同一坐标，`drill-dedup` 假报「内部重复」；跨文件重复从真实 111 少算成 110 | ✅ 坐标含小数点则不缩放；刀具正则接受科学计数法。实测缩放比 1.0000，160 孔/160 唯一，交集 111 |
+| **C2 · VIA 不按层过滤** | 过孔跨层无层归属，旧代码把全部过孔计进每一层 → USB 灯（2 层板）的层 15/16 因 `vias=4` 被判 `type:M`，2 层板误判成 4 层并触发四层规则 | ✅ VIA 改全板计数不参与按层分类；铜箔层集合改为读 LAYER 的 `use:true`（不硬编码）。实测 USB 灯从 `S-M-M-S` 变 `S-S` |
+| **C3 · island 不支持 ARC** | `pourFill` 路径格式是 `[x,y,"L",x2,y2,"ARC",角度,x3,y3]`，旧代码 `filter(typeof number)` 把角度当 x 坐标。WORDO 4L 有 3076 个 ARC 命令，面积虚高 **55 倍**（555302mm² vs 板 10000mm²） | ✅ ARC-aware 解析（圆弧离散成 ≤15° 线段）；支持多 ring；连通分量改网格哈希 + 3×3 邻域容差匹配。面积降到 46790mm²（4 层 4 面铺铜，合理） |
+
+### minimax-M4 单独发现（代码质量，19 项）
+
+C4 `Number(null)===0` 绕过 `isFinite` 造幽灵走线 · C5 四个检查器铜层正则不一致（同一板 `dfm` pass / `clearance` fail）· C6 `bom` 与 `bom-file` 规则分歧 · C7 `netlist`/`net-pcb` 不认 JSON 网表（假 FAIL + 假 PASS）· H1 `three-w` O(n²)（8000 条走线 839ms）· H2 `connectivity` O(n²)（3200 焊盘 1896ms）· H3 `Math.min(...arr)` 在 15 万顶点抛 RangeError · H4 `parseApertures` 的 NaN 污染最小线宽 · H5 `trackRuleOf` 返回 NaN 导致 `design-rule` 静默跳过 · H6 `format` 的 CRLF 检测是死代码 · H9 `erc` 电阻正则过宽（`REF1`/`RS232`/`RESET` 都算电阻）· H10/H11 三个正则的 `\b` 漏判（`GND_A`/`SPI_SCK`/`XTAL1`）· H12 `bom-pnp` 缺 MPN 列时假 PASS · M1–M12 · L1–L7
+
+### deepseek-v4.1-flash 单独发现（真实板 + 文档）
+
+**真实板**：1.1 `drill-dedup` 单位二次换算 · 1.2 `island` 面积虚高 · 1.3 `stackup-quality` VIA 误计 · 2.1 `connectivity` 用 POUR「设计区域」当实际铜皮 → GND 永远连通（结构性漏报）· 2.2 `clearance` 不支持 `["R",...]` 矩形铺铜且不查真实线间距 · 2.3 `version` 用 `round(size/1024)` 分桶把差 31 字节说成「大小相同」· 3.1 `erc` LED 限流误报（不追 LED 另一端）· 3.2 `stackup-quality` 有走线就判信号层 · 3.3 多份 `.epcb2` 同目录导致统计量翻倍 · 3.4 `drill-dedup` 对 EasyEDA 标准双文件导出严重度过高 · 4.1 `design-rule` 有 RULE 却 skip · 4.2 `three-w` 把 `PROBE_*` 测试探针当高速线
+
+**文档诚实度（最严格）**：14 处规模数字停留在上一版 · 4 处「文档声称存在但代码没有」的能力（`pipeline-report.html` / 链接检查 / `research/submit-evidence.json` 可访问 / CI 全绿）· 伪造的终端输出（录屏会打脸）· 「无任何手工填写」的夸大表述
+
+### 本轮处理
+
+**已修**（3 个 CRITICAL + 文档整改）：
+- C1/C2/C3 全部修复并实测验证
+- **实现** 2 处能力（而非删文档）：`pipeline-report.html`（接入 renderPipelineHtml，实测 8.9KB）、`scripts/check-doc-links.mjs`（挂进 `npm run check`）
+- 新增 `scripts/sync-doc-numbers.mjs` 自动同步文档数字（跑 `--test` + `list` + `help` 取真实值）
+- 修 6 处不实表述；证据文件移入 `docs/evidence/` 进仓库；README 测试表从 `test/` 自动生成
+
+**未修**（进入第 3 轮）：C4–C7、H1–H12、M1–M12、L1–L7、真实板 2.1–4.2
+
+---
+
+## 第 3 轮 · minimax-M4 复核第 1 轮修复（2026-12-05）
+
+**评审模型**：`group/minimax-m4` 复核上一轮修复，**发现修复本身有 bug**。
+
+### 修掉的 P0/P1
+
+| 严重度 | 缺陷 | 修复 |
+|---|---|---|
+| **P0** | `net-pcb` 守卫漏 `null` —— 目录里有 `.net` 时 `run({connector:null})` 抛 TypeError。旧守卫只判 `undefined`，且「无 .net 时 skip」的早返回在守卫之前，测试恰好盖住了洞 | 改为 `null \|\| undefined \|\| typeof invoke !== 'function'`，移到 invoke 调用前 |
+| **P0** | `--offline --only <纯 api 类>` 挂死 >60s —— `cli.js:197` 的 `find(c => c.id === id \|\| c.kind === 'file')` 条件恒为假，那个「退出 2」分支是死代码；于是 `only=[]` 被当「跑全部」，api 类真去连 EDA | 改为 `&&`；并给出「可离线运行的检查器」列表。实测 120ms 返回退出 2 |
+| **P1** | `verify` 白名单误拦 8 个合法选项 —— 它的实现是 `cmdCheck + cmdExport`，继承两者全部选项，但白名单只给 `dir/out` | 白名单补齐；新增 `case-38a2` 断言 `verify ⊇ check ∪ export` |
+| **P1** | 退出码语义 11 处不一致 —— 最危险的是 `diff`：两个都不存在的目录判「同一版，无风险」exit 0，CI 会误放行 | `fix`/`pipeline`/`diff`/`cart`/`generate` 全部加前置校验；11 用例实测全对 |
+
+### 修 5 处测试有效性缺陷
+
+评审给出一个「能让全部测试通过但实际错误」的实现，证明测试有效性不足：
+
+1. **case-34x 恒真** —— `runChecks` 的 index.js 守卫先命中，4 个新加的 per-check 守卫零覆盖 → 新增 `case-34w2`/`34w3` 直接调 `c.run` 并传 `null`，自证「删掉守卫会红」
+2. **case-37o 恒真** —— `runFixes` 返回数组但断言读 `r.fixes ?? r.applied ?? []`（三个属性全 undefined）→ 改为 `Array.isArray(r)` 后遍历；新增 `37o2`/`37o3`
+3. **case-37 的 8 处 `fx.ok !== false` 恒真** —— fixer 结果根本没有 `ok` 字段 → 改为断言 `id`/`applied` 字段存在
+4. **case-36 的 `skip → continue`** —— 检查器退化成永远 skip 测不出来 → skip 项也做精确快照断言
+5. **case-38 扫描器假阳性** —— `'flags.js'` 字符串被 `flags\.(\w+)` 误匹配（这正是开发中误报 `apply.js` 的根因）→ 先剥离字符串/模板字面量再匹配；`CMD_FN` 去掉不存在的 `cmdVerify`/`cmdList`
+
+### 清理 phantom flags + 子命令 `--help`
+
+白名单里 9 个代码从不读取的 flag（`generate.js`/`apply.js`/`cart.json`/`fix.json`/`pipeline.json` 等）实测全部静默忽略 —— 比拦掉更隐蔽。全部移除。新增子命令 `--help`（之前 `check --help` 会 exit 2）。
+
+### 签核
+
+| 角色 | 模型 | 结论 |
+|---|---|---|
+| 实现 | DeepSeek | 4 项必修全修完 |
+| 评审 | minimax-M4 | ⏳ 待复核第 3 轮 |
+
+---
+
 ## 待评审角度（按优先级）
 
 1. ⏳ **代码质量与鲁棒性**（进行中）

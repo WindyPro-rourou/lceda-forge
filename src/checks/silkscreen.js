@@ -84,7 +84,9 @@ export function textBox(a) {
   const text = String(a.value ?? a.text ?? '')
   // 换行按行数放大高度
   const lines = text.split('\n')
-  const maxChars = Math.max(1, ...lines.map((l) => l.length))
+  // 不用 Math.max(...arr)：20 万行文本会抛 RangeError（评审 H3）
+  let maxChars = 1
+  for (const l of lines) if (l.length > maxChars) maxChars = l.length
   const w = maxChars * font * 0.62
   const h = lines.length * font * 1.15
   const [ox, oy] = ORIGIN_OFFSET[String(a.origin ?? 'LEFT_BOTTOM').toUpperCase()] ?? [0, 0]

@@ -48,8 +48,8 @@ export const FOUR_LAYER_PLANS = [
   { name: '四层双地', seq: ['S', 'G', 'S', 'G'], note: '双地平面，EMC 更优' },
 ]
 
-const GND_NET = /^(GND|AGND|DGND|PGND|VSS)\b/i
-const PWR_NET = /^(VCC|VDD|VBUS|VIN|VSYS|VBAT|PMID|\+?\d+V\d*)\b/i
+const GND_NET = /^(GND|AGND|DGND|PGND|VSS)(?![A-Za-z])/i
+const PWR_NET = /^(VCC|VDD|VBUS|VIN|VSYS|VBAT|PMID|\+?\d+V\d*)(?![A-Za-z])/i
 
 /** 铜箔层 ID 兜底顺序（实测：1=TOP, 2=BOTTOM, 15=Inner1, 16=Inner2）。 */
 const COPPER_ORDER = [1, 15, 16, 2]

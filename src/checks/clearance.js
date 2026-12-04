@@ -61,9 +61,36 @@ export const WIKI = {
   copperToEdgeInfoMil: 20,
 }
 
+/**
+ * 铜层文件扩展名。
+ *
+ * **必须含 `g\d+`**（内层铜 `.G1` / `.G2` 是嘉立创常见命名）。
+ * 评审 C5：`dfm.js` 原本漏了 `g\d+`，导致同一块板 `dfm` pass 而 `clearance` fail。
+ * 四个检查器（clearance / dfm / design-rule / gerber-geom）统一引用此常量。
+ */
+export const COPPER_EXT_RE = /\.(gtl|gbl|g\d+|gl\d+|gp\d+)$/i
+
+/**
+ * 计算点集的包围盒。
+ *
+ * **不用 `Math.min(...pts.map(...))`**：15 万顶点的多边形会抛
+ * `RangeError: Maximum call stack size exceeded`（评审 H3 实测）。
+ */
+export function bboxOf(pts) {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+  for (const p of pts) {
+    if (p[0] < minX) minX = p[0]
+    if (p[0] > maxX) maxX = p[0]
+    if (p[1] < minY) minY = p[1]
+    if (p[1] > maxY) maxY = p[1]
+  }
+  return { minX, maxX, minY, maxY }
+}
+
 /** 电源网络名判定（用于 20H 规则）。 */
-const POWER_NET = /^(VCC|VDD|VBUS|VIN|\+?\d+V\d*|VBAT|VSYS|VPP)\b/i
-const GND_NET = /^(GND|AGND|DGND|PGND|VSS)\b/i
+// `\b` 会漏判带后缀的网络名（GND_A / VCC_3V3 / 3V3_A），改用 (?![A-Za-z])
+const POWER_NET = /^(VCC|VDD|VBUS|VIN|\+?\d+V\d*|VBAT|VSYS|VPP)(?![A-Za-z])/i
+const GND_NET = /^(GND|AGND|DGND|PGND|VSS)(?![A-Za-z])/i
 
 /**
  * 线段到多边形边界的最小距离（近似：算线段两个端点到多边形各边的最小距离）。
@@ -87,7 +114,7 @@ export async function run(ctx = {}) {
   const evidence = { limits, trace: null, vias: null, pours: null, pullback: null }
 
   // ── 1) 线宽/线距：Gerber 最小圆形光圈 ──
-  const copper = files.filter((f) => /\.(gtl|gbl|g\d+|gl\d+|gp\d+)$/i.test(f.name))
+  const copper = files.filter((f) => COPPER_EXT_RE.test(f.name))
   let minTrace = null
   let minTraceFile = ''
   for (const f of copper) {
@@ -167,8 +194,8 @@ export async function run(ctx = {}) {
             layer: Number(r.body.layerId ?? 0),
             name: String(r.body.name ?? ''),
             pts,
-            minX: Math.min(...pts.map((p) => p[0])), maxX: Math.max(...pts.map((p) => p[0])),
-            minY: Math.min(...pts.map((p) => p[1])), maxY: Math.max(...pts.map((p) => p[1])),
+            // 不用 Math.min/max(...arr)：15 万顶点会抛 RangeError（评审 H3）
+            ...bboxOf(pts),
           })
         }
       }
