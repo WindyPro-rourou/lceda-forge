@@ -26,17 +26,25 @@ const TARGET_EXT = new Set(['.epcb2', '.esch2'])
 /**
  * 校验一个记录文件的文本。
  * @param {string} text
- * @returns {{ok:boolean, total:number, invalid:Array<{line:number, reason:string, snippet:string}>, hasDocHead:boolean, hasBom:boolean, types:Object}}
+ * @returns {{ok:boolean, total:number, entities:number, tombstones:number, tombstoneRatio:number, invalid:Array<{line:number, reason:string, snippet:string}>, hasDocHead:boolean, types:Object}}
  */
 export function validateRecordText(text) {
   const raw = String(text ?? '')
   const invalid = []
   const types = {}
   let total = 0
+  let entities = 0
+  let tombstones = 0
   let hasDocHead = false
-  let firstContentSeen = false
+  let trailingSeparatorMissing = false
 
   const lines = raw.split('\n')
+  // 最后一个非空行的下标（`|` 是分隔符，末行可以没有）
+  let lastContentIndex = -1
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (lines[i].replace(/\r$/, '').replace(/^\uFEFF/, '').trim() !== '') { lastContentIndex = i; break }
+  }
+
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     const rawNoCr = line.replace(/\r$/, '')
@@ -47,33 +55,37 @@ export function validateRecordText(text) {
     const trimmed = rawNoCr.replace(/^\uFEFF/, '').trim()
     if (trimmed === '') continue
     total += 1
-    if (!firstContentSeen) {
-      firstContentSeen = true
-    }
     if (trimmed.endsWith('\r')) {
       invalid.push({ line: i + 1, reason: '行尾为 CRLF（官方要求 LF）', snippet: trimmed.slice(0, 40) })
     }
-    if (!trimmed.endsWith('|')) {
-      invalid.push({ line: i + 1, reason: '行尾缺少 `|`', snippet: trimmed.slice(0, 60) })
+    // `|` 是**记录分隔符**而不是终止符：真实导出文件的最后一行没有它（实测 4.1.97）
+    const isLastContentLine = i === lastContentIndex
+    if (!trimmed.endsWith('|') && !isLastContentLine) {
+      invalid.push({ line: i + 1, reason: '行尾缺少 `|`（记录分隔符）', snippet: trimmed.slice(0, 60) })
       continue
+    }
+    if (!trimmed.endsWith('|') && isLastContentLine) {
+      // 最后一行缺分隔符是官方导出常态，只提示
+      trailingSeparatorMissing = true
     }
     const rec = parseRecord(line)
     if (rec === null) {
-      invalid.push({ line: i + 1, reason: '记录头或载荷不是合法 JSON', snippet: trimmed.slice(0, 60) })
+      invalid.push({ line: i + 1, reason: '记录头不是合法 JSON 或缺少 `||` 分隔', snippet: trimmed.slice(0, 60) })
       continue
     }
-    if (rec.body === null && rec.type !== 'DOCHEAD') {
-      invalid.push({ line: i + 1, reason: '载荷不是合法 JSON', snippet: trimmed.slice(0, 60) })
+    // 空载荷 = 墓碑（删除标记），是合法记录，不算错
+    if (rec.bodyError !== '') {
+      invalid.push({ line: i + 1, reason: `载荷不是合法 JSON（${rec.bodyError.slice(0, 60)}）`, snippet: trimmed.slice(0, 60) })
       continue
     }
-    if (!firstContentSeen || (total === 1 && rec.type !== 'DOCHEAD')) {
-      // 第一个非空记录必须是 DOCHEAD
-      if (rec.type !== 'DOCHEAD') {
-        invalid.push({ line: i + 1, reason: `首个记录应为 DOCHEAD，实际为 ${rec.type}`, snippet: trimmed.slice(0, 60) })
-      }
+    if (rec.tombstone) tombstones += 1
+    else entities += 1
+    if (total === 1 && rec.type !== 'DOCHEAD') {
+      invalid.push({ line: i + 1, reason: `首个记录应为 DOCHEAD，实际为 ${rec.type}`, snippet: trimmed.slice(0, 60) })
     }
     if (rec.type === 'DOCHEAD') hasDocHead = true
     types[rec.type] = (types[rec.type] ?? 0) + 1
+    // DOCHEAD / META 用 type 唯一，可以没有 id
     if (rec.type !== 'DOCHEAD' && rec.type !== 'META' && rec.id === '') {
       invalid.push({ line: i + 1, reason: `记录 ${rec.type} 缺少 id`, snippet: trimmed.slice(0, 60) })
     }
@@ -82,6 +94,10 @@ export function validateRecordText(text) {
   return {
     ok: invalid.length === 0 && hasDocHead && total > 0,
     total,
+    entities,
+    tombstones,
+    tombstoneRatio: total === 0 ? 0 : Math.round(tombstones / total * 1000) / 1000,
+    trailingSeparatorMissing,
     invalid,
     hasDocHead,
     types,
@@ -104,22 +120,35 @@ export async function run(ctx = {}) {
       continue
     }
     const r = validateRecordText(text)
-    report.push({ name: f.name, records: r.total, docHead: r.hasDocHead, types: r.types })
+    report.push({
+      name: f.name, records: r.total, entities: r.entities, tombstones: r.tombstones,
+      tombstoneRatio: r.tombstoneRatio, docHead: r.hasDocHead, types: r.types,
+    })
     if (!r.hasDocHead) {
       findings.push({ level: 'error', message: `${f.name}：缺少 DOCHEAD（不是合法工程文件）`, detail: f.name })
     }
     for (const bad of r.invalid.slice(0, 20)) {
       findings.push({ level: 'error', message: `${f.name}:${bad.line} ${bad.reason}`, detail: bad.snippet })
     }
+    // 墓碑占比过高：日志被反复增量保存，文件可以 compaction（不阻断）
+    if (r.tombstoneRatio > 0.5) {
+      findings.push({
+        level: 'info',
+        message: `${f.name}：${Math.round(r.tombstoneRatio * 100)}% 记录是墓碑（${r.tombstones}/${r.total}）——文件被反复增量保存，可在编辑器内整理`,
+        detail: f.name,
+      })
+    }
   }
 
   const errors = findings.filter((x) => x.level === 'error').length
+  const totalRecords = report.reduce((n, r) => n + r.records, 0)
+  const totalEntities = report.reduce((n, r) => n + r.entities, 0)
   return {
     id: ID,
     title: TITLE,
     status: errors === 0 ? 'pass' : 'fail',
     summary: errors === 0
-      ? `${files.length} 个工程文件格式合法（共 ${report.reduce((n, r) => n + r.records, 0)} 条记录）`
+      ? `${files.length} 个工程文件格式合法（${totalRecords} 条记录 / ${totalEntities} 个实体）`
       : `${errors} 处格式问题（${files.length} 个文件）`,
     findings,
     evidence: { files: report, officialValidator: false },

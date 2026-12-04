@@ -8,29 +8,24 @@
  *
  * 判定：任意两个 .DRL 文件的坐标集合**交集 > 0 → FAIL**，并列出重复数量与样例坐标。
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, extname } from 'node:path'
+import { readFileSync, statSync } from 'node:fs'
+import { extname } from 'node:path'
 import { parseExcellon, coordSet, intersect } from '../format/excellon.js'
+import { scanFiles } from './deliverable.js'
 
 export const ID = 'drill-dedup'
 export const TITLE = '钻孔文件去重（防重复钻孔）'
 export const kind = 'file'
 
-/** 递归查找 .DRL / .drl 文件（最多 3 层，避免扫爆大工程）。 */
-export function findDrillFiles(dir, depth = 0) {
-  const out = []
-  if (depth > 3) return out
-  let entries = []
-  try { entries = readdirSync(dir, { withFileTypes: true }) } catch { return out }
-  for (const e of entries) {
-    const p = join(dir, e.name)
-    if (e.isDirectory()) {
-      out.push(...findDrillFiles(p, depth + 1))
-    } else if (e.isFile() && extname(e.name).toLowerCase() === '.drl') {
-      out.push(p)
-    }
-  }
-  return out
+/**
+ * 递归查找 .DRL / .drl 文件（含自动展开的 Gerber zip）。
+ * @param {string} dir
+ * @returns {string[]}
+ */
+export function findDrillFiles(dir) {
+  return scanFiles(dir)
+    .filter((f) => extname(f.name).toLowerCase() === '.drl')
+    .map((f) => f.path)
 }
 
 export async function run(ctx = {}) {

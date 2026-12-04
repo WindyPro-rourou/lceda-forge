@@ -28,12 +28,19 @@ test('case-09b: 缺 DOCHEAD → 不合法并点名', () => {
   assert.equal(r.hasDocHead, false)
 })
 
-test('case-09c: 行尾缺 | → 报行号', () => {
-  const text = '{"type":"DOCHEAD","ticket":0,"id":""}||{"docType":"PCB"}|\n{"type":"META","ticket":1,"id":""}||{"a":1}'
+test('case-09c: 行尾缺 | → 报行号（中间行；末行缺分隔符是官方常态）', () => {
+  const text = '{"type":"DOCHEAD","ticket":0,"id":""}||{"docType":"PCB"}|\n{"type":"META","ticket":1,"id":""}||{"a":1}\n{"type":"META","ticket":2,"id":""}||{"b":2}|\n'
   const r = fmt.validateRecordText(text)
   assert.equal(r.ok, false)
   assert.equal(r.invalid[0].line, 2)
   assert.match(r.invalid[0].reason, /行尾缺少/)
+})
+
+test('case-09c2: 末行缺 `|` → 合法（`|` 是分隔符不是终止符）', () => {
+  const text = '{"type":"DOCHEAD","ticket":0,"id":""}||{"docType":"PCB"}|\n{"type":"META","ticket":1,"id":""}||{"a":1}'
+  const r = fmt.validateRecordText(text)
+  assert.equal(r.ok, true, JSON.stringify(r.invalid))
+  assert.equal(r.trailingSeparatorMissing, true)
 })
 
 test('case-09d: UTF-8 BOM → 报错（官方要求纯 UTF-8）', () => {

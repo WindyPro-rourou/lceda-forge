@@ -13,7 +13,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { extname } from 'node:path'
-import { parseProtelNetlist } from '../format/netlist.js'
+import { parseNetlistAuto } from '../format/netlist.js'
 import { scanFiles } from './deliverable.js'
 
 export const ID = 'erc'
@@ -32,14 +32,30 @@ export async function run(ctx = {}) {
   const findings = []
   let totalNets = 0
   let totalPins = 0
+  const formats = []
   for (const f of files) {
-    let nets = []
-    try { nets = parseProtelNetlist(readFileSync(f.path, 'utf8')) } catch (error) {
+    let parsed
+    try { parsed = parseNetlistAuto(readFileSync(f.path, 'utf8')) } catch (error) {
       findings.push({ level: 'error', message: `${f.name}: 解析失败（${error?.message ?? error}）` })
+      continue
+    }
+    formats.push(`${f.name}:${parsed.format}`)
+    const nets = parsed.nets
+    if (nets.length === 0) {
+      findings.push({ level: 'warn', message: `${f.name}: 未解析出任何网络（格式 ${parsed.format}）`, detail: f.name })
       continue
     }
     totalNets += nets.length
     totalPins += nets.reduce((n, x) => n + x.pins.length, 0)
+
+    // 空网络引脚（仅 JLCEDA JSON 能拿到）—— 真实案例：U2 第 7 脚悬空
+    for (const p of parsed.emptyPins ?? []) {
+      findings.push({
+        level: 'warn',
+        message: `空网络引脚：${p.ref}-${p.pin}（未接任何网络）`,
+        detail: f.name,
+      })
+    }
 
     const seen = new Map()
     for (const n of nets) {
@@ -84,6 +100,6 @@ export async function run(ctx = {}) {
       ? `网表 ${totalNets} 网络 / ${totalPins} 引脚${warns > 0 ? ` · ${warns} 条提示` : ''}`
       : `${errors} 个电气问题${warns > 0 ? ` · ${warns} 条提示` : ''}`,
     findings,
-    evidence: { files: files.map((f) => f.name), nets: totalNets, pins: totalPins },
+    evidence: { files: files.map((f) => f.name), formats, nets: totalNets, pins: totalPins },
   }
 }

@@ -17,10 +17,11 @@ import * as drillCount from './drill-count.js'
 import * as bomPnp from './bom-pnp.js'
 import * as bomFile from './bom-file.js'
 import * as erc from './erc.js'
+import * as designRule from './design-rule.js'
 import * as preflight from './preflight.js'
 import * as netPcb from './net-pcb.js'
 
-export const CHECKS = [preflight, drc, netlist, netPcb, bom, bomFile, stackup, drillDedup, drillCount, deliverable, gerberGeom, dfm, formatCheck, bomPnp, erc]
+export const CHECKS = [preflight, drc, netlist, netPcb, bom, bomFile, stackup, drillDedup, drillCount, deliverable, gerberGeom, dfm, formatCheck, bomPnp, erc, designRule]
 
 /** 需要同时拿到 connector 与 cwd 的 api 类检查（其余 api 类只吃 connector）。 */
 const NEEDS_CONTEXT = new Set(['net-pcb'])

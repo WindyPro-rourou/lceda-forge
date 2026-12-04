@@ -56,3 +56,100 @@ export function refToNets(nets) {
   }
   return map
 }
+
+/**
+ * 解析 JLCEDA JSON 网表（编辑器导出的 `.net` 默认格式，version 2.0.0）。
+ *
+ * 结构（实测）：
+ *   { version, projectId,
+ *     components: { "<key>": { props: {...}, pinInfoMap: { "1": { net, number, ... } } } },
+ *     designRule: { trackPhysics: { copperThickness1oz: { strokeValue: { "1": { default, min, max } } } },
+ *                   netRule: { "<net>": { ruleMap: {...} } } },
+ *     netClass, differentialPair, ... }
+ *
+ * 连接性**不在顶层 nets 里**，要从每个器件的 `pinInfoMap[].net` 重建。
+ *
+ * @param {string} text
+ * @returns {{nets:Array, components:Array, designRule:object, emptyPins:Array, raw:object}|null}
+ */
+export function parseJlcedaJson(text) {
+  let j = null
+  try { j = JSON.parse(String(text ?? '')) } catch { return null }
+  if (j === null || typeof j !== 'object') return null
+  if (j.components === undefined || typeof j.components !== 'object') return null
+
+  const netMap = new Map()
+  const components = []
+  const emptyPins = []
+  for (const [key, comp] of Object.entries(j.components)) {
+    const props = comp?.props ?? {}
+    const designator = String(props.Designator ?? key)
+    components.push({
+      key,
+      designator,
+      name: String(props.Name ?? ''),
+      value: String(props.Value ?? ''),
+      footprint: String(props.Footprint ?? ''),
+      supplierPart: String(props['Supplier Part'] ?? ''),
+      manufacturerPart: String(props['Manufacturer Part'] ?? ''),
+      manufacturer: String(props.Manufacturer ?? ''),
+      partClass: String(props['JLCPCB Part Class'] ?? ''),
+      addIntoBom: String(props['Add into BOM'] ?? ''),
+      type: String(props.Type ?? ''),
+      pins: Object.keys(comp?.pinInfoMap ?? {}).length,
+    })
+    for (const [pinNo, pin] of Object.entries(comp?.pinInfoMap ?? {})) {
+      const net = String(pin?.net ?? '')
+      if (net === '') { emptyPins.push({ ref: designator, pin: String(pin?.number ?? pinNo) }); continue }
+      if (!netMap.has(net)) netMap.set(net, [])
+      netMap.get(net).push({ ref: designator, pin: String(pin?.number ?? pinNo), raw: `${designator}-${pinNo}` })
+    }
+  }
+
+  const nets = [...netMap.entries()].map(([net, pins]) => ({ net, pins }))
+  return {
+    nets,
+    components,
+    designRule: j.designRule ?? {},
+    emptyPins,
+    raw: { version: j.version, projectId: j.projectId, netClass: j.netClass ?? null },
+  }
+}
+
+/**
+ * 自动识别网表格式并解析。
+ * @param {string} text
+ * @returns {{format:'protel2'|'jlceda-json'|'unknown', nets:Array, components?:Array, designRule?:object, emptyPins?:Array}}
+ */
+export function parseNetlistAuto(text) {
+  const t = String(text ?? '').trim()
+  if (t.startsWith('{')) {
+    const j = parseJlcedaJson(t)
+    if (j !== null) return { format: 'jlceda-json', ...j }
+  }
+  const nets = parseProtelNetlist(t)
+  if (nets.length > 0) return { format: 'protel2', nets }
+  return { format: 'unknown', nets: [] }
+}
+
+/**
+ * 从 designRule.trackPhysics 提取线宽规则（单位 mm）。
+ * @param {object} designRule
+ * @returns {{min:number|null, default:number|null, max:number|null, source:string}}
+ */
+export function trackRuleOf(designRule) {
+  const tp = designRule?.trackPhysics ?? {}
+  for (const [name, spec] of Object.entries(tp)) {
+    if (spec?.isDefault !== true) continue
+    const sv = spec?.strokeValue ?? {}
+    const first = Object.values(sv)[0]
+    if (first === undefined) continue
+    return {
+      min: Number(first.min ?? NaN),
+      default: Number(first.default ?? NaN),
+      max: Number(first.max ?? NaN),
+      source: name,
+    }
+  }
+  return { min: null, default: null, max: null, source: '' }
+}
