@@ -158,20 +158,41 @@ export async function run(connector) {
 
   const findings = []
   let checked = 0
+  let skipped = 0
   for (const [i, row] of rows.entries()) {
     const lineNo = i + 2 // 含表头
     const designator = cols.designator === null ? '' : String(row[cols.designator] ?? '')
     const qtyRaw = cols.quantity === null ? '' : String(row[cols.quantity] ?? '')
     const supplier = String(row[cols.supplierPart] ?? '')
     const label = designator !== '' ? designator : `第 ${lineNo} 行`
+
+    // **评审 C6**：与 `bom-file.js`（离线检查）保持同一套规则，否则同一份 BOM
+    // 走 api 与走文件会得到相反结论。实测差异：
+    //   | | bom.js（旧） | bom-file.js |
+    //   | 编号校验 | LCSC_RE（不支持组合） | isValidLcsc（支持 C17414(100)+C2907219(5)） |
+    //   | DNP（数量 0） | 判 error | 跳过 |
+    //   | 合计行（位号/编号/名称全空） | 判 error | 跳过 |
+    // 真实采购版 BOM 同时含合计行、DNP 行与组合编号 → bom.js 报 3 处 error（FAIL），
+    // bom-file.js 报 0 处（PASS）。
+
+    // 合计行：位号与编号都为空 → 跳过（不是缺陷）
+    if (designator === '' && supplier === '') { skipped += 1; continue }
+
     checked += 1
-    if (designator === '') findings.push({ level: 'error', message: `第 ${lineNo} 行缺位号（Designator）` })
+
+    // DNP 行（数量 0 / 空）：不报错（设计意图就是不贴）
     const qty = Number(qtyRaw)
-    if (!Number.isFinite(qty) || qty <= 0) findings.push({ level: 'error', message: `${label}：数量无效（"${qtyRaw}"）` })
+    const isDnp = qtyRaw.trim() === '' || (Number.isFinite(qty) && qty === 0)
+    if (!isDnp && (!Number.isFinite(qty) || qty < 0)) {
+      findings.push({ level: 'error', message: `${label}：数量无效（"${qtyRaw}"）` })
+    }
+
+    if (designator === '') findings.push({ level: 'error', message: `第 ${lineNo} 行缺位号（Designator）` })
     if (supplier === '') {
       findings.push({ level: 'error', message: `${label}：缺立创编号（Supplier Part）` })
-    } else if (!LCSC_RE.test(supplier)) {
-      findings.push({ level: 'error', message: `${label}：立创编号格式不对（"${supplier}"，应为 C+数字）` })
+    } else if (!isValidLcsc(supplier)) {
+      // 用 isValidLcsc（支持组合编号），与 bom-file.js 一致
+      findings.push({ level: 'error', message: `${label}：立创编号格式不对（"${supplier}"，应为 C+数字 或 C123(数量)+C456(数量)）` })
     }
   }
 
@@ -180,8 +201,10 @@ export async function run(connector) {
     id: ID,
     title: TITLE,
     status: bad === 0 ? 'pass' : 'fail',
-    summary: bad === 0 ? `BOM ${checked} 行全部有立创编号` : `BOM 有 ${bad} 处问题（共 ${checked} 行）`,
+    summary: bad === 0
+      ? `BOM ${checked} 行全部有立创编号${skipped > 0 ? `（跳过 ${skipped} 行合计/空行）` : ''}`
+      : `BOM 有 ${bad} 处问题（共 ${checked} 行）`,
     findings,
-    evidence: { rows: checked, columns: cols },
+    evidence: { rows: checked, skipped, columns: cols },
   }
 }
