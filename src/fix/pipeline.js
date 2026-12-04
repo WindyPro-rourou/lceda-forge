@@ -24,8 +24,23 @@ export const STAGES = [
   { id: 'order', title: '生成下单链接', skippable: true },
 ]
 
-/** 交付前必须清零的检查项（其余只作为警告）。 */
-export const BLOCKING = new Set(['drc', 'netlist', 'net-pcb', 'drill-dedup', 'drill-count', 'deliverable', 'bom-pnp', 'format'])
+/**
+ * 交付前必须清零的检查项（其余只作为警告）。
+ *
+ * **评审（第 8 轮）发现的严重问题**：`connectivity` 不在阻断集，导致
+ * 样本 A 有**真实 GND 断网**（9 个焊盘不在任何实际铜皮内）时，
+ * pipeline 仍判「可以提交制造 ✔」—— 这是安全性缺陷：
+ * 断网 = 虚焊/开路，板子做出来就是坏的。
+ *
+ * 补进阻断集：`connectivity`（物理连通性）、`erc`（电气规则）、
+ * `version`（交付版本唯一性 —— 两份内容不同的源工程是真实事故）。
+ */
+export const BLOCKING = new Set([
+  'drc', 'netlist', 'net-pcb', 'drill-dedup', 'drill-count', 'deliverable', 'bom-pnp', 'format',
+  'connectivity', // 物理连通性：断网 = 虚焊/开路，必须阻断
+  'erc', // 电气规则：电源短路、LED 无限流
+  'version', // 交付版本唯一性：两份内容不同的源工程
+])
 
 /**
  * @param {object} opts
@@ -107,7 +122,12 @@ export async function runPipeline(opts = {}) {
       const target = join(merged, basename(f.path))
       try { copyFileSync(f.path, target) } catch { /* ignore */ }
     }
-    const results = await runChecks({ connector: undefined, cwd: merged, config: opts.config ?? {}, only: ['drill-dedup', 'bom-pnp', 'version'] })
+    // **评审（第 8 轮）**：复检原先只跑 3 项（drill-dedup / bom-pnp / version），
+    // 而 `connectivity` 压根不在其中 —— 初次检查发现的真实断网在复检里「消失」，
+    // pipeline 判「可以提交制造」✔。这是安全性缺陷。
+    // → 复检跑全部**阻断项**（BLOCKING），确保交付前真的清零。
+    const recheckIds = [...BLOCKING].filter((id) => !['drc', 'netlist', 'net-pcb', 'bom'].includes(id))
+    const results = await runChecks({ connector: undefined, cwd: merged, config: opts.config ?? {}, only: recheckIds })
     const summary = summarize(results)
     const blocking = results.filter((r) => BLOCKING.has(r.id) && (r.status === 'fail' || r.status === 'error'))
     stages.push({

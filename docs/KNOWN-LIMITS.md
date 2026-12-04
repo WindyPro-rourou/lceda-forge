@@ -122,7 +122,7 @@ etlist` |
 
 | 限制 | 说明 |
 |---|---|
-| 可提交性以**复检**为准 | 复检只跑 drill-dedup / bom-pnp / version 三项，不是全量 |
+| 可提交性以**复检**为准 | 复检跑全部**阻断项**（BLOCKING：drc / netlist / net-pcb / drill-dedup / drill-count / deliverable / bom-pnp / format / connectivity / erc / version），不是全量 25 项 |
 | `version` 不算阻断 | 需要人工判断，工具无法决定 |
 | 离线时跳过 export / order | 需要连接编辑器 |
 | 复检视图是副本 | 产物在 `<out>/recheck-view/`，原目录不动 |

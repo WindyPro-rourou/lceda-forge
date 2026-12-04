@@ -131,7 +131,12 @@ test('case-24g: STAGES / BLOCKING / MANUAL_REVIEW 定义完整', () => {
   for (const id of ['drc', 'netlist', 'drill-dedup', 'bom-pnp', 'deliverable']) {
     assert.ok(BLOCKING.has(id), `${id} 应为阻断项`)
   }
-  // version 需要人工判断，不算阻断
-  assert.equal(BLOCKING.has('version'), false)
-  assert.equal(MANUAL_REVIEW.has('version'), true)
+  // **评审（第 8 轮）发现的严重问题**：`connectivity` 原先不在阻断集，
+  // 导致样本 A 有真实 GND 断网（9 个焊盘不在任何实际铜皮内）时
+  // pipeline 仍判「可以提交制造 ✔」—— 断网 = 虚焊/开路，板子做出来就是坏的。
+  assert.ok(BLOCKING.has('connectivity'), 'connectivity（物理连通性）必须是阻断项')
+  assert.ok(BLOCKING.has('erc'), 'erc（电气规则）必须是阻断项')
+  // version：两份内容不同的源工程是真实交付事故 → 也阻断
+  assert.ok(BLOCKING.has('version'), 'version（交付版本唯一性）应是阻断项')
+  assert.equal(MANUAL_REVIEW.has('version'), true, 'version 同时需要人工确认保留哪份')
 })

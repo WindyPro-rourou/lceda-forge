@@ -22,7 +22,7 @@
 
 | 痛点 | 本工具 |
 |---|---|
-| Gerber 里两个钻孔文件有 **110 个相同坐标** → 板厂重复钻孔 | `check --only drill-dedup` 精确报出坐标；`fix` 合并去重 |
+| Gerber 里两个钻孔文件有 **111 个相同坐标** → 板厂重复钻孔 | `check --only drill-dedup` 精确报出坐标；`fix` 合并去重 |
 | PnP 的 Device 与 BOM 的 MPN 不一致 → SMT 厂拒收/贴错 | `check --only bom-pnp`；`fix` 以 BOM 为准改写 |
 | 板框 GKO 实测 59.995mm，PCBInfo 写 57.44mm | `check --only gerber-geom` |
 | 交付目录里两个 `.epcb2` **同大小不同 SHA256** → 不知道哪个是最终版 | `check --only version` |

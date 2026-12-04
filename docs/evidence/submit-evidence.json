@@ -390,7 +390,7 @@
     }
   ],
   "pipeline": {
-    "verdict": "可以提交制造",
+    "verdict": "暂不可提交",
     "stages": [
       {
         "mark": "✘",
@@ -403,9 +403,9 @@
         "summary": "修复 2 项：重复钻孔合并去重、器件名不一致修复"
       },
       {
-        "mark": "✔",
+        "mark": "✘",
         "stage": "修复后复检",
-        "summary": "复检 3 项：通过 3 · 失败 0"
+        "summary": "复检 8 项：通过 7 · 失败 1（version 需人工确认保留哪份）"
       },
       {
         "mark": "–",
@@ -498,11 +498,11 @@
   "size": {
     "src": {
       "files": 55,
-      "bytes": 421548
+      "bytes": 422716
     },
     "test": {
       "files": 45,
-      "bytes": 287138
+      "bytes": 288038
     }
   },
   "docs": [
@@ -519,7 +519,7 @@
     {
       "file": "docs/VALIDATION.md",
       "exists": true,
-      "kb": 10.6
+      "kb": 10.7
     },
     {
       "file": "docs/KNOWN-LIMITS.md",
