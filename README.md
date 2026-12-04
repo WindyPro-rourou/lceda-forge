@@ -10,7 +10,7 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Tests](https://img.shields.io/badge/tests-516%20assertions-brightgreen)
 
-`#嘉立创EDA AI生态热身赛`
+`#嘉立创EDA CLI API AI硬件开发工具生态热身赛（活动页简称 #嘉立创EDA AI生态热身赛）`
 
 > 📄 **赛事提交报告**：[docs/SUBMISSION.md](docs/SUBMISSION.md) —— 全部数字由脚本真实运行采集，原始数据见 `docs/evidence/submit-evidence.json`
 

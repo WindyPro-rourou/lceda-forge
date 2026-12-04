@@ -1,6 +1,6 @@
 # lceda-forge · 赛事提交报告
 
-> `#嘉立创EDA AI生态热身赛`
+> `#嘉立创EDA CLI API AI硬件开发工具生态热身赛（活动页简称 #嘉立创EDA AI生态热身赛）`
 
 **项目**：lceda-forge —— 嘉立创 EDA 工程锻造厂
 **仓库**：https://github.com/WindyPro-rourou/lceda-forge
@@ -8,6 +8,61 @@
 
 > 本报告所有数字均由 `scratch/collect-evidence.mjs` **真实运行采集**，
 > 原始数据见 `docs/evidence/submit-evidence.json`。§4 缺陷表 / §4.1 / §10 / §14 为人工归纳，其余数字均为实测。
+
+---
+
+## 0. 赛事规则逐条核对
+
+> 规则来源：[活动页](https://oshwhub.com/activities/ai-hardware-tool-ecosystem) /
+> [灵感库](https://oshwhub.com/article/article_lmecuseu)（2026-12-05 核对）
+> 赛道：**工具生态赛道**（CLI / SDK / MCP / CI 脚本 / 转换器）
+
+### 0.1 赛道与选题匹配
+
+灵感库「工具生态赛道」第 7 项几乎就是本项目：
+
+> **制造几何反向提取与生产包全等价核验引擎**：直接解析发给板厂和贴片厂的底层 Gerber、
+> 钻孔、钢网、坐标与 BOM 文件，从图形层反向重建真实物理连接网表与芯片一脚基准，
+> 交叉核验与原工程原理图是否 100% 等价、贴片旋转角是否偏置……彻底拦截废板事故。
+
+对应实现：`connectivity`（从铜皮几何重建连通性）+ `drill-dedup` + `bom-pnp` + `gerber-geom`。
+
+### 0.2 硬性要求核对
+
+| 规则要求 | 本项目 | 状态 |
+|---|---|---|
+| GitHub 公开仓库 + 中文 README | `WindyPro-rourou/lceda-forge` | ✅ |
+| 目标验收表 | README §4（45 个测试案例逐条列预期结果） | ✅ |
+| 真实连续 Commit 记录 | 单日 14 轮交叉评审，几十个连续 commit | ✅ |
+| ≥3 个可运行测试案例 + 预期结果 | **45 个案例 / 516 断言**（fail 0） | ✅ 远超 |
+| 安装步骤 + 运行命令 | README §1（零依赖，`git clone` 即可跑） | ✅ |
+| 实际功能 + 可验证价值 | 3 套真实交付包命中 **7 类真实缺陷** | ✅ |
+| 统一参赛话题 | `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`（README + 视频简介） | ✅ |
+| 项目演示视频 | `docs/VIDEO-SCRIPT.md` 分镜脚本 + 可复现命令序列 | ⚠️ **待录制** |
+| 模型兼容性实测 | `docs/COMPATIBILITY.md`（T1–T5 × 多厂商） | ⚠️ **持续补测中** |
+| 赛事期间新立项 | 2026-12-04 启动，仓库从零建起 | ✅ |
+
+### 0.3 「不予立项」6 条自查
+
+| 不予立项情形 | 自查 |
+|---|---|
+| 只换界面加按钮，未解决新工程问题 | ❌ 不适用 —— 补 DRC 盲区（焊盘是否真连上铜），是新的检查维度 |
+| 缺乏实际使用场景 | ❌ 不适用 —— 打样前拦截废板事故，用户是硬件工程师 |
+| 简单复刻已有工具，无明显提升 | ❌ 不适用 —— 官方 DRC 不查物理连通性；本工具从铜皮几何重建网表 |
+| **未实质接入嘉立创 EDA** | ✅ 接入 —— 解析 `.epcb2` 专业版工程文件 + 5 项走官方连接器（见 §0.4） |
+| 预设假结果代替实际运行 | ❌ 不适用 —— 全部数字由脚本实跑采集（`docs/evidence/`） |
+| 与其他项目高度雷同 | ❌ 不适用 —— 定位在「生产包反向核验」，非通用 ERC/DRC |
+
+### 0.4 「实质接入嘉立创 EDA」的证据
+
+| 接入方式 | 检查器 | 说明 |
+|---|---|---|
+| **`.epcb2` 工程文件解析** | 20 项 | 自研解析器读 POLY / POUR / POURED / PAD / VIA / LINE / RULE / LAYER / ATTR 记录（格式经 v4.1.97 实测校准，见 `docs/WIKI-INDEX.md`） |
+| **官方连接器（`eda.*` API）** | 5 项 | `preflight` / `drc` / `netlist` / `net-pcb` / `bom` —— 走官方扩展桥 |
+| **生产包文件** | 6 项 | Gerber（RS-274X）/ Excellon / xlsx / csv —— 板厂与 SMT 厂实际收的文件 |
+
+> `.epcb2` 是嘉立创 EDA 专业版的工程文件格式；本工具的解析器覆盖了连通性判定所需的
+> 全部记录类型，并经 3 套真实量产板（4 层 / 2 层 / 5 套采购版）交叉验证。
 
 ---
 
@@ -264,12 +319,12 @@ node src/cli.js check --demo --scenario fail   # 注入缺陷
 | 文档 | 大小 | 用途 |
 |---|---|---|
 | `README.md` | 34.5KB | 功能全景 / 目标验收表 / 45 个测试案例表 / 已知限制 |
-| `skill/SKILL.md` | 9.8KB | Agent 技能说明：30+ 行决策表 / 退出码 / 已知陷阱 / 官方阈值速查 |
-| `docs/VALIDATION.md` | 10.7KB | 真实项目验证报告（4 个样本 / 7 类缺陷 / 安全间距实测） |
-| `docs/KNOWN-LIMITS.md` | 11.2KB | 逐功能限制表（含 fix/pipeline/generate/diff/cost/clearance） |
+| `skill/SKILL.md` | 9.9KB | Agent 技能说明：30+ 行决策表 / 退出码 / 已知陷阱 / 官方阈值速查 |
+| `docs/VALIDATION.md` | 10.8KB | 真实项目验证报告（4 个样本 / 7 类缺陷 / 安全间距实测） |
+| `docs/KNOWN-LIMITS.md` | 11.3KB | 逐功能限制表（含 fix/pipeline/generate/diff/cost/clearance） |
 | `docs/WIKI-INDEX.md` | 12.4KB | 官方 wiki 索引 + 已实现的 11 条规则 + 官方阈值 + 实测纠正 |
-| `docs/VIDEO-SCRIPT.md` | 5.5KB | 4 分钟 8 分镜演示脚本 |
-| `docs/COMPATIBILITY.md` | 4.6KB | 多模型兼容性记录（T1–T5 验证协议） |
+| `docs/VIDEO-SCRIPT.md` | 5.8KB | 4 分钟 8 分镜演示脚本 |
+| `docs/COMPATIBILITY.md` | 4.7KB | 多模型兼容性记录（T1–T5 验证协议） |
 
 ---
 
@@ -342,4 +397,4 @@ node src/cli.js check --offline --dir <dir> --html report.html
 - **修复闭环**：`check → fix → recheck` 实测通过，给出可提交性判定
 - **本地三条发布命令全绿**（516/515/0/1 · 链接失效 0 · 残留 0）
 
-`#嘉立创EDA AI生态热身赛`
+`#嘉立创EDA CLI API AI硬件开发工具生态热身赛（活动页简称 #嘉立创EDA AI生态热身赛）`

@@ -1,6 +1,6 @@
 # 嘉立创 EDA Wiki 知识索引（可持续收集）
 
-> `#嘉立创EDA AI生态热身赛`
+> `#嘉立创EDA CLI API AI硬件开发工具生态热身赛（活动页简称 #嘉立创EDA AI生态热身赛）`
 
 > 官方知识库：<https://wiki.lceda.cn/zh-hans/>（嘉立创EDA教育与文档中心）
 > 本文件是**可自动化规则**的索引：每条注明「能否变成 lceda-forge 的检查器」。
