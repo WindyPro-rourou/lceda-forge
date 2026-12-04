@@ -35,6 +35,8 @@ const HELP = `lceda-forge v${VERSION} — 嘉立创 EDA 工程锻造厂
   cart                  BOM CSV → 立创购物车导入 CSV（两列：商品编号,购买数量）
   fix                   自动修复能确定修对的问题（重复钻孔 / 器件名 / 版本冲突）
   pipeline              一条龙：check → fix → 复检 → export → cart → order，给可提交性判定
+  generate              电路描述 JSON → 布局 + 官方 API 代码（不接触 EDA）
+  apply                 把 generate 的代码写入画板（需连接编辑器）
   list                  列出所有检查项
   help                  显示本帮助
 
@@ -314,6 +316,97 @@ async function cmdPipeline(flags) {
     connector?.close?.()
   }
 }
+async function cmdGenerate(flags) {
+  const spec = typeof flags.spec === 'string' ? resolve(flags.spec) : null
+  if (spec === null) {
+    console.error('✘ 缺少 --spec <circuit.json>（电路描述文件）')
+    return 2
+  }
+  try {
+    const { readFileSync, writeFileSync, mkdirSync } = await import('node:fs')
+    const { dirname } = await import('node:path')
+    const raw = JSON.parse(readFileSync(spec, 'utf8'))
+    const { planSchematic } = await import('./generate/index.js')
+    const plan = planSchematic(raw)
+
+    console.log('')
+    console.log(`  lceda-forge · 电路生成：${plan.circuit.name}`)
+    console.log('  ────────────────────────────────────────────────────────')
+    console.log(`  器件 ${plan.circuit.parts.length} 个 · 网络 ${Object.keys(plan.circuit.nets).length} 个`)
+    for (const w of plan.validation.warnings) console.log(`  ⚠ ${w}`)
+    for (const e of plan.validation.errors) console.log(`  ✘ ${e}`)
+    for (const e of plan.placement.errors) console.log(`  ✘ ${e}`)
+    if (!plan.ready) {
+      console.log('  ────────────────────────────────────────────────────────')
+      console.log('  结论：前置校验未通过，未生成代码 ✘')
+      return 1
+    }
+    console.log('  ────────────────────────────────────────────────────────')
+    const outDir = typeof flags.out === 'string' ? resolve(flags.out) : join(dirname(spec), 'generated')
+    if (flags.dry !== true && flags['dry-run'] !== true) mkdirSync(outDir, { recursive: true })
+    const files = { 'place.js': plan.code.place, 'wire.js': plan.code.wire, 'flags.js': plan.code.flags }
+    if (flags.dry !== true && flags['dry-run'] !== true) {
+      for (const [name, code] of Object.entries(files)) writeFileSync(join(outDir, name), code, 'utf8')
+      writeFileSync(join(outDir, 'plan.json'), JSON.stringify({ circuit: plan.circuit, placed: plan.placed }, null, 2), 'utf8')
+    }
+    console.log(`  布局（${plan.placed.length} 个器件）：`)
+    for (const p of plan.placed.slice(0, 12)) console.log(`    ${p.ref.padEnd(8)} (${p.x}, ${p.y})`)
+    if (plan.placed.length > 12) console.log(`    … 共 ${plan.placed.length} 个`)
+    console.log(`  生成代码：${Object.keys(files).join(' / ')}${flags.dry === true ? '（预演）' : ` → ${outDir}`}`)
+    console.log('  ────────────────────────────────────────────────────────')
+    console.log('  结论：方案就绪 ✔（用 `lceda-forge apply --dir <generated>` 写入画板）')
+    return 0
+  } catch (error) {
+    console.error(`✘ ${error?.message ?? error}`)
+    return 1
+  }
+}
+
+async function cmdApply(flags) {
+  const dir = typeof flags.dir === 'string' ? resolve(flags.dir) : process.cwd()
+  try {
+    const { readFileSync, existsSync } = await import('node:fs')
+    const { createConnector } = await import('./connector/index.js')
+    const connector = createConnector({
+      prefer: typeof flags.backend === 'string' ? flags.backend : 'auto',
+      exe: typeof flags.exe === 'string' ? flags.exe : undefined,
+    })
+    try {
+      let d = await connector.doctor()
+      if (!d.ok && d.recoverable === true && flags['no-open'] !== true) await connector.openSession()
+      d = await connector.doctor()
+      if (!d.ok) {
+        console.error(`✘ EDA 未连接：${d.error ?? ''}`)
+        return 2
+      }
+      const steps = ['place', 'wire', 'flags'].filter((s) => flags.only === undefined || String(flags.only).split(',').includes(s))
+      const results = []
+      for (const step of steps) {
+        const file = join(dir, `${step}.js`)
+        if (!existsSync(file)) { results.push({ step, ok: false, reason: `缺少 ${file}` }); continue }
+        const code = readFileSync(file, 'utf8')
+        const r = await connector.invoke(code, Number(flags.timeout ?? 180000))
+        results.push({ step, ok: r.ok === true, result: r.result ?? '', error: r.error ?? '' })
+      }
+      console.log('')
+      console.log('  lceda-forge · 写入画板')
+      console.log('  ────────────────────────────────────────────────────────')
+      for (const r of results) {
+        console.log(`  ${r.ok ? '✔' : '✘'} ${r.step.padEnd(6)} ${r.ok ? (String(r.result).slice(0, 100)) : (r.error ?? r.reason ?? '')}`)
+      }
+      const failed = results.filter((r) => !r.ok)
+      console.log('  ────────────────────────────────────────────────────────')
+      console.log(failed.length === 0 ? '  结论：已写入画板 ✔（请在编辑器里核对并保存）' : `  结论：${failed.length} 步失败 ✘`)
+      return failed.length === 0 ? 0 : 1
+    } finally {
+      connector.close?.()
+    }
+  } catch (error) {
+    console.error(`✘ ${error?.message ?? error}`)
+    return 1
+  }
+}
+
 async function cmdDoctor(flags) {
   if (flags.demo === true) {
     console.log('✔ demo 档位可用（内置演示数据）')
@@ -354,6 +447,8 @@ async function main() {
     case 'cart': return cmdCart(flags)
     case 'fix': return cmdFix(flags)
     case 'pipeline': return cmdPipeline(flags)
+    case 'generate': return cmdGenerate(flags)
+    case 'apply': return cmdApply(flags)
     case 'verify': {
       const c = await cmdCheck(flags)
       if (c !== 0) return c

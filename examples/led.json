@@ -1,0 +1,9 @@
+{
+  "name": "LED 点亮（带限流电阻）",
+  "parts": [
+    { "ref": "R1", "lib": "R0603", "value": "1k", "pins": { "1": "VCC", "2": "LED_A" } },
+    { "ref": "D1", "lib": "LED0603", "value": "RED", "pins": { "1": "LED_A", "2": "GND" } }
+  ],
+  "flags": { "VCC": "power", "GND": "ground" },
+  "notes": "最简 LED 电路：VCC → R1(1k) → D1 → GND"
+}
