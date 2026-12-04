@@ -1,3 +1,4 @@
+{"type":"DOCHEAD","ticket":0,"id":""}||{"docType":"PCB","uuid":"pcb0000000000001"}|
 {"type":"LAYER","ticket":1,"id":"l00000000000001"}||{"layerId":1,"name":"TopLayer","type":"SIGNAL"}|
 {"type":"LAYER","ticket":2,"id":"l00000000000002"}||{"layerId":2,"name":"BottomLayer","type":"SIGNAL"}|
 {"type":"LAYER","ticket":3,"id":"l00000000000003"}||{"layerId":15,"name":"Inner1","type":"PLANE"}|

@@ -12,8 +12,9 @@ import * as drillDedup from './drill-dedup.js'
 import * as deliverable from './deliverable.js'
 import * as gerberGeom from './gerber-geom.js'
 import * as dfm from './dfm.js'
+import * as formatCheck from './format.js'
 
-export const CHECKS = [drc, netlist, bom, stackup, drillDedup, deliverable, gerberGeom, dfm]
+export const CHECKS = [drc, netlist, bom, stackup, drillDedup, deliverable, gerberGeom, dfm, formatCheck]
 
 export function listChecks() {
   return CHECKS.map((c) => ({ id: c.ID, title: c.TITLE, kind: c.kind ?? 'api' }))

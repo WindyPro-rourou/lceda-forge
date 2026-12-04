@@ -15,6 +15,7 @@ import { createConnector } from './connector/index.js'
 import { DemoConnector } from './demo.js'
 import { runChecks, summarize, listChecks } from './checks/index.js'
 import { exportPackage } from './export/index.js'
+import { getOrderUrl, ORDER_KINDS } from './order.js'
 import { renderText, renderMarkdown, renderJUnit, renderJson } from './report/index.js'
 
 const VERSION = '0.1.0'
@@ -29,6 +30,7 @@ const HELP = `lceda-forge v${VERSION} — 嘉立创 EDA 工程锻造厂
   check                 跑设计校验（DRC / 网表 / BOM / 叠层）
   export                导出制造交付包（Gerber / BOM / 坐标 / 板信息）
   verify                check + export 一步到位
+  order                 生成下单链接（pcb/components/smt/layout/shell），只返回不打开
   list                  列出所有检查项
   help                  显示本帮助
 
@@ -43,6 +45,7 @@ const HELP = `lceda-forge v${VERSION} — 嘉立创 EDA 工程锻造厂
   --md <path>           写 Markdown 报告
   --junit <path>        写 JUnit XML 报告（GitHub Actions 可直读）
   --out <path>          导出目录（export/verify 用，默认 dist）
+  --kind <k>            下单类型：pcb|components|smt|layout|shell（默认 pcb）
   --backend <tier>      auto | mcp | cli | bridge（默认 auto）
   --exe <path>          指定 lceda-pro / easyeda-pro 可执行文件
   --quiet               只输出结论行
@@ -179,6 +182,31 @@ async function cmdExport(flags) {
   }
 }
 
+async function cmdOrder(flags) {
+  if (flags.demo === true) {
+    console.log(`✔ [demo] ${ORDER_KINDS[flags.kind ?? 'pcb']?.title ?? flags.kind} 链接：https://example.invalid/order/demo`)
+    return 0
+  }
+  const connector = makeConnector(flags)
+  try {
+    const d = await connector.doctor()
+    if (!d.ok) {
+      console.error(`✘ EDA 未连接：${d.error ?? '未知错误'}`)
+      return 2
+    }
+    const r = await getOrderUrl({ connector, kind: typeof flags.kind === 'string' ? flags.kind : 'pcb' })
+    if (!r.ok) {
+      console.error(`✘ ${r.title || r.kind}：${r.error}`)
+      if (r.note) console.error(`  ${r.note}`)
+      return 1
+    }
+    console.log(`✔ ${r.title}：${r.url}`)
+    console.log(`  ${r.note}`)
+    return 0
+  } finally {
+    connector.close?.()
+  }
+}
 async function cmdDoctor(flags) {
   if (flags.demo === true) {
     console.log('✔ demo 档位可用（内置演示数据）')
@@ -215,6 +243,7 @@ async function main() {
     case 'check': return cmdCheck(flags)
     case 'export': return cmdExport(flags)
     case 'doctor': return cmdDoctor(flags)
+    case 'order': return cmdOrder(flags)
     case 'verify': {
       const c = await cmdCheck(flags)
       if (c !== 0) return c

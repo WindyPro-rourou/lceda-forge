@@ -24,7 +24,7 @@ description: >
 | BOM 每颗料都有立创编号吗？ | `lceda-forge check --only bom` |
 | 板框尺寸/层数对不对？ | `lceda-forge check --only stackup`（**不需要开编辑器**） |
 | 全都查一遍 + 出报告 | `lceda-forge check --md report.md --junit report.xml` |
-| 出打样文件 | `lceda-forge export --out dist` |`n| 钻孔会不会重复钻？ | `lceda-forge check --only drill-dedup` |`n| 交付包缺不缺件？ | `lceda-forge check --only deliverable` |`n| 板框尺寸和 PCBInfo 对得上吗？ | `lceda-forge check --only gerber-geom` |
+| 出打样文件 | `lceda-forge export --out dist` |`n| 钻孔会不会重复钻？ | `lceda-forge check --only drill-dedup` |`n| 交付包缺不缺件？ | `lceda-forge check --only deliverable` |`n| 板框尺寸和 PCBInfo 对得上吗？ | `lceda-forge check --only gerber-geom` |`n| 工程文件有没有被改坏？ | `lceda-forge check --only format` |`n| 拿下单链接 | `lceda-forge order --kind pcb\\|components\\|smt`（只返回 URL） |
 | 没有 EDA 也想看效果 | `lceda-forge check --demo` |
 
 ## 1. 前置：连接

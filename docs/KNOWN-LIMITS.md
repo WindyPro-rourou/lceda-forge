@@ -1,29 +1,47 @@
 # 已知限制与「不可能清单」
 
-> 来源：`F:\GPT-goal` 真实项目 64 个会话（31.6 万事件）+ 三套交付包的复核。
+> 来源：`F:\GPT-goal` 真实项目 64 个会话（31.6 万事件）+ 三套交付包复核 + 官方文档 2026-12 版。
 > 目的：让使用者和 AI Agent **一开始就选对路径**，不要在不可能的事情上烧 token。
 
-## 1. 官方 CLI / API 层面做不到的事
+## ⚠️ 0. 版本差异警告（2026-12 官方文档新增能力）
+
+官方 `cli-for-ai.md` 已大幅更新。**下表「新能力」在旧客户端上不存在**，使用时先 `lceda-pro --help` 确认：
+
+| 能力 | 状态 | 影响 |
+|---|---|---|
+| **Source API**（`sch_SourcePrimitiveComponent.add` / `sch_SourcePrimitiveWire.add` / `sch_SourcePin.getGeometry`） | ✅ 新版官方推荐 | **修掉了第 2 节 P5「原理图导线不落盘」**：Source 写入是持久的，且不合并/不吸附端点 |
+| `lceda-pro format validate --file` | ✅ 新版（4.1.115+） | 官方静态校验 `.eprj3`；本机 4.1.97 尚未提供，`format` 检查器自带等价实现 |
+| **下单 URL API**（`getPcbOrderUrl` / `getComponentsOrderUrl` / `getSmtComponentsOrderUrl` / `getLayoutOrderUrl` / `get3DShellOrderUrl`） | ✅ v4.1.115+ | **修掉「没有下单 API」**：现在能拿到下单链接（本工具只返回 URL，不自动打开/付款） |
+| `invoke --code-file <path>` | ✅ 新版 | 绕开 Windows ~32KB 命令行限制 |
+| `invoke --timeout` 上限 | ✅ 86400000ms（24h） | 旧文档写 1800000 |
+| 四种等待屏障 | ✅ 新版 | `waitForPersistReady`（磁盘）/ `waitForAllDocsConsistent`（画布）/ `waitForReady`（工程树）/ `waitForDocumentReady`（标签页） |
+| `saveFileToFileSystem(uri, fileData, fileName?)` | ⚠️ **没有 force 参数** | 旧文档/旧代码里的第 4 参 `force` 不存在；重名文件会返回 false，需先 `deleteFileInFileSystem` |
+
+> 本仓库的 `format` / `drill-dedup` / `deliverable` / `gerber-geom` / `dfm` 都是**纯文件检查**，
+> 不依赖上述新 API，因此在旧客户端上同样可用。
+
+## 1. 官方 CLI / API 层面做不到的事（截至 4.1.97 实测）
 
 | 能力 | 状态 | 说明 |
 |---|---|---|
-| 经 API 重建铺铜 | **不可能** | 只能删掉重画，或回到编辑器手动重建 |
-| 经 API 建**持久**的原理图导线 | **不可能** | `sch_PrimitiveWire.create` 返回成功但不落盘 |
-| 经 API 给 PCB 焊盘赋网（持久） | **不可能** | `setState_Net` 返回 ok，实际不保存 |
-| 自动布线在密集 4 层板出可用结果 | **不可靠** | 900s 硬上限；routability 可能为 0，超时不保留中间结果 |
-| headless 模式在 JS 侧写文件 | **不可能** | 必须通过 stdout 回传 |
+| 经 API 重建铺铜 | **不可能** | 只能删掉重画，或回编辑器手动重建 |
+| 经旧「图元 API」建**持久**原理图导线 | **不可能**（旧 API） | `sch_PrimitiveWire.create` 返回成功但不落盘；**改用 Source API** |
+| 经旧 API 给 PCB 焊盘赋网（持久） | **不可能**（旧 API） | `setState_Net` 返回 ok，实际不保存 |
+| 自动布线在密集 4 层板出可用结果 | **不可靠** | 900s 硬上限；routability 可能为 0；超时不保留中间结果 |
+| headless 模式在 JS 侧写文件 | **不可能** | `saveFileToFileSystem` 抛 FileReader 错误；必须经 stdout 回传 |
 | 布局被 `importChanges` 毁掉后经 API 恢复 | **不可能** | 只能从磁盘备份回退 |
 
 ## 2. 「返回值骗人」清单（必须写后回读）
 
 | 调用 | 返回值 | 实际行为 |
 |---|---|---|
-| `importChanges()` | `true` | **不导入任何元件**（实测 0 件） |
+| `importChanges()` | `true` | **不导入任何元件**（不传 force 时被确认框阻断） |
+| `importChanges(undefined, true)` | `true` | 会导入，但**摧毁布局**（元件归位默认网格 + 层翻转） |
 | `setState_Net()` | ok | 不落盘 |
-| `sch_PrimitiveWire.create()` | 成功 | 不持久 |
+| `sch_PrimitiveWire.create()` | 成功 | 不持久（旧 API） |
 | `pcb_PrimitiveComponent.create()` | 成功 | 坐标是元件原点，封装可能偏移 |
 
-**规则**：所有写操作必须 `save()` → 重新打开/重读 → 校验实际值。
+**规则**：所有写操作必须 `save()` → 重新打开/重读 → 校验实际值；优先用 **Source API**。
 
 ## 3. 必须先做的前置检查
 
@@ -52,6 +70,8 @@
 | BOM 缺立创编号 / 编号停产 | SMT 下不了单 | `bom` |
 | 原理图与 PCB 网表漂移 | 打样回来错板 | `netlist` |
 | 交付目录缺 PnP / 板信息 | 下单前反复核对 | `deliverable` |
+| 线宽 0.08mm / 钻孔 0.15mm 低于工艺 | 加工不出来 | `dfm` |
+| 脚本手改坏 `.epcb2`（BOM/缺竖线） | 编辑器打不开 / 丢图元 | `format` |
 
 ## 6. 环境建议
 
@@ -63,4 +83,4 @@
 
 - 不做 SPICE 仿真（官方 CLI 没有该命令）
 - 不做 3D 光追导出（需在客户端手动打开）
-- 不做下单/支付（嘉立创没有开放下单 API）
+- **不自动下单/付款**：`order` 只返回下单 URL，打开与付款由人确认
