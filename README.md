@@ -8,7 +8,7 @@
 [![CI](https://github.com/WindyPro-rourou/lceda-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/WindyPro-rourou/lceda-forge/actions/workflows/ci.yml)
 ![Node](https://img.shields.io/badge/node-%E2%89%A520-informational)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Tests](https://img.shields.io/badge/tests-234%20assertions-brightgreen)
+![Tests](https://img.shields.io/badge/tests-303%20assertions-brightgreen)
 
 `#嘉立创EDA AI生态热身赛`
 
@@ -57,7 +57,7 @@ lceda-forge verify --dir ./project --out ./dist
 
 ## 3. 功能全景
 
-### 3.1 二十一项设计校验（`check`）
+### 3.1 二十五项设计校验（`check`）
 
 | 检查项 | 查什么 | 手段 |
 |---|---|---|
@@ -82,6 +82,10 @@ lceda-forge verify --dir ./project --out ./dist
 | **courtyard** | 元件封装本体重叠（COMPONENT→DEVICE→FOOTPRINT 链路） | 坐标变换 + 两两求交 |
 | **connectivity** | **焊盘级物理连通性**（补 DRC 盲区：DRC 只比对网表，不查焊盘是否真连上铜） | 并查集 + 铺铜多边形 + 线段求交 |
 | **clearance** | **安全间距**（官方 wiki 阈值：线宽 4mil 极限 / 免费打样过孔 >11.8mil / 非标钻头 / 铺铜到板框 / 20H 内缩） | Gerber 光圈 + VIA/POUR 记录 |
+| **silkscreen** | 丝印可读性（位号缺失 / 字号过小 / 层不匹配 / 字号不统一 / 与相邻元件重叠） | ATTR + STRING + COMPONENT |
+| **island** | **孤铜检测**（铺铜连通分量：三角形是三角剖分不是孤铜） | POURED.pourFill 并查集 |
+| **three-w** | **3W 规则**（高速信号中心距 ≥3 倍线宽；差分对豁免） | LINE 平行对分析 |
+| **stackup-quality** | 叠层质量（参考平面 / 信号层相邻 / 与官方 4/6 层方案比对） | LAYER + POUR + LINE |
 
 ### 3.2 三档官方连接（自动择优 + 失败转移）
 
@@ -266,14 +270,14 @@ lceda-forge check --dir ./delivery --html report.html
 | A3 | 零运行时依赖（Node 内置模块；含自研 xlsx 读取与 ZIP 展开） | ✅ |
 | A4 | 纯文件检查可进 CI（不需要装 EDA） | ✅ |
 | A5 | 每条结论可追溯到文件/坐标/位号 | ✅ |
-| A6 | 二十一项校验覆盖设计→制造全链路 | ✅ |
+| A6 | 二十五项校验覆盖设计→制造全链路 | ✅ |
 | A7 | 自动修复 + 修复后复检（闭环验证） | ✅ |
 | A8 | 一条龙流水线给出可提交性判定 | ✅ |
 | A9 | 电路生成（IR → 布局 → 官方 API 代码） | ✅ |
 | A10 | 交付包五层对比 + 风险分级 | ✅ |
 | A11 | 成本估算（物料/板费/贴片，按 MPN 细化） | ✅ |
 | A12 | 四种报告格式（JSON/Markdown/JUnit/HTML） | ✅ |
-| A13 | 234 个测试断言（29 个测试案例），CI 三版本矩阵全绿 | ✅ |
+| A13 | 303 个测试断言（33 个测试案例），CI 三版本矩阵全绿 | ✅ |
 | A14 | 真实交付包验证（3 个样本，命中 8 类真实缺陷） | ✅ |
 
 ---
@@ -281,7 +285,7 @@ lceda-forge check --dir ./delivery --html report.html
 ## 5. 测试
 
 ```bash
-node --test        # 234 个断言，29 个测试案例
+node --test        # 303 个断言，33 个测试案例
 npm run check      # 语法 + 链接检查
 npm run demo       # 演示模式（不需要装 EDA）
 ```
@@ -316,6 +320,10 @@ npm run demo       # 演示模式（不需要装 EDA）
 | **Case 26 · 交付对比** | `test/case-26-diff.test.mjs` | 文件差异 / 钻孔增删 / 板信息变化 / 网表新增 / 换料vs换编号 / 风险评估 / 相同无风险 / 文本渲染 / 优雅降级 | 9 |
 | **Case 27 · 成本估算** | `test/case-27-cost.test.mjs` | 位号分类 / MPN 细化 / 区间收窄 / DNP 跳过 / 单价覆盖 / 面积层数 / 沉金 / 缺尺寸 / 焊点计费 / 扩展库 / 元件数估算 / 完整估算 / 无 BOM / 渲染 / 价格表 | 14 |
 | **Case 28 · HTML 报告** | `test/case-28-html.test.mjs` | 转义 / 完整文档 / 单文件无外链 / 统计卡 / 结论着色 / findings 着色 / XSS 防护 / 截断 / 流水线 / 不可提交 | 10 |
+| **Case 30 · 丝印** | `test/case-30-silkscreen.test.mjs` | 层 ID / textBox / 旋转 / 多行 / 齐全 / 缺失 / 字号 / 层不匹配 / 底层 / **遮挡只给 info（回归）** / 远离 / 字号不统一 / 自由文字 / 无文件 / 阈值覆盖 | 15 |
+| **Case 31 · 孤铜** | `test/case-31-island.test.mjs` | 阈值 / 单位转 mil / 首尾去重 / 退化判定 / **共享顶点合并（三角剖分不误报）** / 独立分量 / 大铜皮 / 极小残留 / 疑似 / keepIsland / 关联 POUR / POUR 已删 / 多个 / 描边 / pourFill 空 / 无 POURED / 无文件 / 阈值覆盖 | 17 |
+| **Case 32 · 3W 规则** | `test/case-32-three-w.test.mjs` | 阈值 / 高速识别 / 电源排除 / 差分对识别 / 非差分对 / ≥3W / <3W / **官方示例 5mil+15mil** / 14mil 违规 / 差分对豁免 / 同网络 / 不同层 / 垂直 / 投影不重叠 / 短平行 / 普通信号 / 无文件 / 阈值覆盖 / 违规明细 | 19 |
+| **Case 33 · 叠层质量** | `test/case-33-stackup-quality.test.mjs` | 官方方案表 / 纯信号层 / **带参考铺铜的信号层（回归）** / 地平面 / 电源平面 / 空层 / 方案匹配 / 部分匹配 / 层数不符 / 四层标准无 warn / 全信号 warn / **S-G-P-S 电源参考只 info（回归）** / 2 层跳过 / 正交 / 无文件 / 证据完整 | 17 |
 | **Case 29 · 安全间距** | `test/case-29-clearance.test.mjs` | wiki 阈值表 / 线宽低于极限 / 极限区 warn / 达标 / 过孔低于免费打样下限 / 标准 12mil / 非标钻头 / 达标非标 / 铺铜贴边 / **12mil 不误报（回归）** / 20H info / 20H 达标 / 空目录 / 阈值覆盖 / 证据完整 | 15 |
 
 > **真实项目验证报告**（3 个真实样本，命中 8 类真实缺陷）：
@@ -358,7 +366,7 @@ lceda-forge/
 │   ├── cart.js             立创购物车 CSV
 │   ├── order.js            下单链接
 │   └── demo.js             演示模式连接器
-├── test/                   28 个测试案例（219 断言）
+├── test/                   33 个测试案例（303 断言）
 ├── test-fixtures/          夹具（含真实 xlsx）
 ├── examples/               电路描述示例
 ├── docs/                   SUBMISSION（赛事提交报告）/ VALIDATION / KNOWN-LIMITS / COMPATIBILITY / WIKI-INDEX / VIDEO-SCRIPT

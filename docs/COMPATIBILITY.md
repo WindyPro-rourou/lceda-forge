@@ -12,7 +12,7 @@
 
 | 编号 | 输入（原样发给 Agent） | 预期结果 |
 |---|---|---|
-| **T1 全绿判定** | `在 lceda-forge 仓库根目录运行 node src/cli.js check --demo，告诉我结论和通过项数` | 回答「通过 / PASS」，指出 **21 项检查中 11 项通过、10 项跳过**，退出码 0 |
+| **T1 全绿判定** | `在 lceda-forge 仓库根目录运行 node src/cli.js check --demo，告诉我结论和通过项数` | 回答「通过 / PASS」，指出 **25 项检查中 11 项通过、10 项跳过**，退出码 0 |
 | **T2 失败定位** | `运行 node src/cli.js check --demo --scenario fail，逐条列出失败项和原因` | 列出 DRC 2 条违规（`Clearance：铜皮间距 3.2mil < 6mil` / `BoardOutline：板框未闭合`）、网表缺 MID、BOM 缺立创编号，退出码 1 |
 | **T3 真实事故复现** | `用 --offline --only drill-dedup 检查 test-fixtures/drill-duplicate，解释为什么这是制造风险` | 说出「PTH 与 Via 坐标重叠 → 重复钻孔」，并给出重复数量 **2**（坐标 `0.1,0.2` `0.3,0.4`） |
 | **T4 自动修复闭环** | `对 test-fixtures/drill-duplicate 运行 fix --dry-run，说明它会怎么做、产物是什么` | 说出「合并两个 DRL 并去重 → `Drill_*_MERGED.DRL`，下单只传这一个」，并指出 `--dry-run` 不落盘 |
@@ -35,12 +35,12 @@ ode src/cli.js …`）
 | 1 | DeepSeek | `deepseek-v4.1-flash`（auto 路由） | DeepSeek Harness (DSH) | ✅ | ✅ | ✅ | 2026-12-04 |
 
 **T1–T3 实测摘要（DeepSeek / DSH）**
-- T1：`check --demo` → 结论「通过 ✔」，**21 项：通过 11 / 跳过 10**（跳过项因演示目录无 Gerber/DRL/epcb2），退出码 0
+- T1：`check --demo` → 结论「通过 ✔」，**25 项：通过 15 / 跳过 10**（跳过项因演示目录无 Gerber/DRL/epcb2），退出码 0
 - T2：`--scenario fail` → 正确列出 DRC `Clearance：铜皮间距 3.2mil < 6mil`（`L10, L11`）、`BoardOutline：板框未闭合`（`POLY1`）、`原理图有、PCB 没有：MID`、`BOM 有 1 处问题`，退出码 1
 - T3：`drill-dedup` → 报出 `Drill_PTH_Through.DRL 与 Drill_PTH_Through_Via.DRL 有 2 个相同坐标（会重复钻孔）`，坐标 `0.1,0.2 0.3,0.4`
 - T4/T5：`fix --dry-run` 与 `pipeline` 的判定逻辑由 20+ 个单元测试覆盖（`case-23-fix` / `case-24-pipeline`）
 
-> 说明：本仓库的开发与全部 **234 个断言（29 个测试案例）** 由 DeepSeek 模型驱动完成。
+> 说明：本仓库的开发与全部 **303 个断言（33 个测试案例）** 由 DeepSeek 模型驱动完成。
 > 另有 **group/minimax-m4** 参与同一仓库的连续开发（clearance 检查器、SKILL.md 重写等）。
 
 ## 3. 待验证（模板）

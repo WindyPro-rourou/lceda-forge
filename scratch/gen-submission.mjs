@@ -48,7 +48,7 @@ L.push('---')
 L.push('')
 L.push('## 3. 功能矩阵')
 L.push('')
-L.push('### 3.1 二十一项校验')
+L.push('### 3.1 ' + e.checks.length + ' 项校验')
 L.push('')
 L.push('| 检查项 | 类型 | 查什么 |')
 L.push('|---|---|---|')
@@ -74,6 +74,10 @@ const DESC = {
   courtyard: '元件封装本体重叠（COMPONENT→DEVICE→FOOTPRINT 链路）',
   connectivity: '**焊盘级物理连通性**（补 DRC 盲区：并查集 + 铺铜建模）',
   clearance: '**安全间距**（官方 wiki 阈值：线宽 4mil 极限 / 免费打样过孔 / 非标钻头 / 铺铜到板框 / 20H）',
+  silkscreen: '丝印可读性（位号缺失 / 字号过小 / 层不匹配 / 字号不统一 / 与相邻元件重叠）',
+  island: '**孤铜检测**（铺铜连通分量：三角形是三角剖分不是孤铜）',
+  'three-w': '**3W 规则**（高速信号中心距 ≥3 倍线宽；差分对豁免）',
+  'stackup-quality': '叠层质量（参考平面 / 信号层相邻 / 与官方 4/6 层方案比对）',
 }
 for (const c of e.checks) L.push(`| \`${c.id}\` | ${c.kind} | ${DESC[c.id] ?? c.title} |`)
 L.push('')
@@ -102,6 +106,17 @@ L.push('| 8 | STAT 网络 LED1↔U2 直连无限流电阻 | A | `erc` | LED 过�
 L.push('')
 L.push('> **第 2 类是本轮新增**：`drill-dedup` 原先只查跨文件重复，漏了两个 DRL 各自内部的 1 个重复坐标')
 L.push('> （`Drill_PTH_Through.DRL` 160 孔 / 159 唯一）。')
+L.push('')
+L.push('### 4.1 新增 4 个检查器时发现的真实问题')
+L.push('')
+L.push('| 检查器 | 发现的真实问题 | 处理 |')
+L.push('|---|---|---|')
+L.push('| `silkscreen` | 14 个位号与相邻元件本体轮廓重叠（样本 A） | **误报**：丝印印在阻焊层、贴装前完成，器件盖住丝印不影响焊接 → 改为只给 info |')
+L.push('| `island` | 162 个「孤铜」（样本 B） | **误报**：三角形是同一铜皮的三角剖分 → 改用并查集按共享顶点合并（612 三角形 → 9 连通分量） |')
+L.push('| `three-w` | 173 对「3W 违规」（样本 A） | **误报**：3W 是中心距不是边缘间距、只适用高速信号、差分对豁免 → 修正后 22 对真实违规 |')
+L.push('| `stackup-quality` | 18 条「无参考平面」（样本 A） | **误报**：内层「走线+铺铜」是正常的带参考信号层 → 记录 hasRef 后归零 |')
+L.push('')
+L.push('**四处在真实量产板（DRC 全绿）上都曾误报，全部基于实测数据修正。**')
 L.push('')
 L.push('---')
 L.push('')
@@ -232,7 +247,7 @@ L.push('')
 L.push('| 文档 | 大小 | 用途 |')
 L.push('|---|---|---|')
 const DOC_USE = {
-  'README.md': '功能全景 / 目标验收表 / 28 个测试案例表 / 已知限制',
+  'README.md': '功能全景 / 目标验收表 / ' + e.tests.files + ' 个测试案例表 / 已知限制',
   'skill/SKILL.md': 'Agent 技能说明：30+ 行决策表 / 退出码 / 已知陷阱 / 官方阈值速查',
   'docs/VALIDATION.md': '真实项目验证报告（4 个样本 / 8 类缺陷 / 安全间距实测）',
   'docs/KNOWN-LIMITS.md': '逐功能限制表（含 fix/pipeline/generate/diff/cost/clearance）',

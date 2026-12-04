@@ -39,6 +39,10 @@ description: >
 | 过孔孔径 / 环宽够不够？ | `check --only via-dfm` |
 | **元件有没有叠在一起？** | `check --only courtyard` |
 | **焊盘有没有真的连上铜？**（DRC 不查这个） | `check --only connectivity` |
+| 位号丝印看得清吗？ | `check --only silkscreen` |
+| 铺铜有没有留下孤铜？ | `check --only island` |
+| 高速信号线距够不够（3W）？ | `check --only three-w` |
+| 叠层有没有参考平面？ | `check --only stackup-quality` |
 | 电气规则（单脚网络 / LED 无限流 / 空网络引脚） | `check --only erc` |
 | 交付包缺不缺件？ | `check --only deliverable` |
 | 目录里有几份源工程、哪个是最终版？ | `check --only version` |
@@ -184,7 +188,7 @@ delivery/
 
 ## 10. 规模
 
-- **21 项校验**（其中 16 项纯文件、不需要连接 EDA）
-- **234 个测试断言 / 29 个测试案例**
+- **25 项校验**（其中 20 项纯文件、不需要连接 EDA）
+- **303 个测试断言 / 33 个测试案例**
 - **3 个真实交付包验证**，命中 **8 类真实缺陷**
 - 14 个 CLI 命令
