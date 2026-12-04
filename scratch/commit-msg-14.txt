@@ -1,0 +1,21 @@
+docs: 签核后的 5 项 LOW 收尾（gen-submission 模板串同步）
+
+minimax-M4 第 14 轮签核「无异议」，但建议顺手修 5 项 LOW ——
+根因是 fix-round10/13 只 patch 了 docs/SUBMISSION.md 的当前内容，
+没同步 scratch/gen-submission.mjs 的模板串 → 只要重跑 gen-submission
+（自愈链的一环），这些修正就全部回退。
+
+LOW-1 · island 612→9 应为 624→20（样本 B 实测）
+  SUBMISSION.md + gen-submission.mjs + src/checks/island.js 注释三处同步。
+LOW-2 · silkscreen 14 → 实测 7（样本 A findings=7）
+  与 §16「silkscreen 带 7 条提示」原本自相矛盾，现统一。
+INFO-3 · §16「CI 持续全绿，29 次连续提交」不可核实（本机无 git）
+  → 「本地三条发布命令全绿（516/515/0/1 · 链接失效 0 · 残留 0）」，与 §2 表口径统一。
+INFO-4 · 「无任何手工填写或估算」与实际不符
+  §4 缺陷表 / §4.1 / §10 / §14 确实是人工归纳 → 改为明示。
+LOW-5 · VALIDATION.md:63 样本 D「45 行」→ 实测 46 行。
+
+8 项验证全通过（SUBMISSION + gen 模板 + island.js + VALIDATION 四处同步）。
+三条发布命令全绿：516/515/0/1 skipped · 链接失效 0 · 残留 0
+
+#嘉立创EDA AI生态热身赛
