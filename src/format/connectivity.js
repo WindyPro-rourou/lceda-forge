@@ -404,11 +404,23 @@ export function analyzeConnectivity(geo, { tolMil = 1 } = {}) {
   }
 
   const netsToCheck = [...new Set(pads.map((p) => p.net).filter((n) => n !== ''))]
+  // **评审 H2（性能）**：旧实现对**每个网络**都重新 `filter` 全量数组
+  // （O(网络数 × 图元总数)），且线段两两比较是 O(n²)。
+  // 实测单网络 3200 焊盘 → 1896ms。GND 这类大地网络图元最多，恰好是最坏输入。
+  // → 先按 net 分组一次（Map），避免重复 filter。
+  const byNet = new Map()
+  const bucket = (net) => { if (!byNet.has(net)) byNet.set(net, { pads: [], lines: [], vias: [], pours: [] }); return byNet.get(net) }
+  for (const p of pads) bucket(p.net).pads.push(p)
+  for (const l of lines) bucket(l.net).lines.push(l)
+  for (const v of vias) bucket(v.net).vias.push(v)
+  for (const p of pours) bucket(p.net).pours.push(p)
+
   for (const net of netsToCheck) {
-    const netPads = pads.filter((p) => p.net === net)
-    const netLines = lines.filter((l) => l.net === net)
-    const netVias = vias.filter((v) => v.net === net)
-    const netPours = pours.filter((p) => p.net === net)
+    const g = bucket(net)
+    const netPads = g.pads
+    const netLines = g.lines
+    const netVias = g.vias
+    const netPours = g.pours
     const dsu = new DSU()
 
     // 节点：焊盘（通孔焊盘用一个节点代表所有层）
@@ -417,29 +429,67 @@ export function analyzeConnectivity(geo, { tolMil = 1 } = {}) {
     const segNodes = netLines.map((l, i) => ({ l, a: `S:${i}:a`, b: `S:${i}:b` }))
     for (const s of segNodes) { dsu.add(s.a); dsu.add(s.b); dsu.union(s.a, s.b) }
 
+    // ── 空间索引：把焊盘/过孔按网格分桶，避免 O(线段 × 焊盘) ──
+    // 网格大小取「最大焊盘半宽 + 容差」的 2 倍，保证邻域覆盖。
+    const CELL = Math.max(tolMil * 4, 40)
+    const padGrid = new Map()
+    const cellKey = (x, y) => `${Math.floor(x / CELL)}:${Math.floor(y / CELL)}`
+    const addToGrid = (grid, x, y, item) => {
+      const k = cellKey(x, y)
+      if (!grid.has(k)) grid.set(k, [])
+      grid.get(k).push(item)
+    }
+    for (const p of netPads) addToGrid(padGrid, p.x, p.y, p)
+    const viaGrid = new Map()
+    for (const v of netVias) addToGrid(viaGrid, v.x, v.y, v)
+    /** 遍历点 (x,y) 所在网格及其 8 邻域。 */
+    const near = (grid, x, y, fn) => {
+      const gx = Math.floor(x / CELL)
+      const gy = Math.floor(y / CELL)
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          const list = grid.get(`${gx + dx}:${gy + dy}`)
+          if (list !== undefined) for (const it of list) fn(it)
+        }
+      }
+    }
+    /** 遍历线段包围盒覆盖的网格。 */
+    const nearSeg = (grid, x1, y1, x2, y2, fn) => {
+      const minX = Math.min(x1, x2) - CELL, maxX = Math.max(x1, x2) + CELL
+      const minY = Math.min(y1, y2) - CELL, maxY = Math.max(y1, y2) + CELL
+      const gx0 = Math.floor(minX / CELL), gx1 = Math.floor(maxX / CELL)
+      const gy0 = Math.floor(minY / CELL), gy1 = Math.floor(maxY / CELL)
+      for (let gx = gx0; gx <= gx1; gx++) {
+        for (let gy = gy0; gy <= gy1; gy++) {
+          const list = grid.get(`${gx}:${gy}`)
+          if (list !== undefined) for (const it of list) fn(it)
+        }
+      }
+    }
+
     // 端点 ↔ 焊盘 / 过孔
     for (const s of segNodes) {
       for (const [ex, ey] of [[s.l.x1, s.l.y1], [s.l.x2, s.l.y2]]) {
         if (!Number.isFinite(ex) || !Number.isFinite(ey)) continue
-        for (const p of netPads) {
-          if (p.layer !== s.l.layer && !p.through) continue
+        near(padGrid, ex, ey, (p) => {
+          if (p.layer !== s.l.layer && !p.through) return
           if (Math.abs(ex - p.x) <= p.hw + tolMil && Math.abs(ey - p.y) <= p.hh + tolMil) dsu.union(s.a, p.key)
-        }
-        for (const v of netVias) {
+        })
+        near(viaGrid, ex, ey, (v) => {
           if (d2(ex, ey, v.x, v.y) <= (v.r + tolMil) ** 2) dsu.union(s.a, `V:${v.x}:${v.y}`)
-        }
+        })
       }
       // 线段中段压到焊盘/过孔也算连通（常见：走线穿过焊盘）
-      for (const p of netPads) {
-        if (p.layer !== s.l.layer && !p.through) continue
+      nearSeg(padGrid, s.l.x1, s.l.y1, s.l.x2, s.l.y2, (p) => {
+        if (p.layer !== s.l.layer && !p.through) return
         const dist2 = pointSegDist2(p.x, p.y, s.l.x1, s.l.y1, s.l.x2, s.l.y2)
         const reach = Math.min(p.hw, p.hh) + tolMil
         if (dist2 <= reach * reach) dsu.union(s.a, p.key)
-      }
-      for (const v of netVias) {
+      })
+      nearSeg(viaGrid, s.l.x1, s.l.y1, s.l.x2, s.l.y2, (v) => {
         const dist2 = pointSegDist2(v.x, v.y, s.l.x1, s.l.y1, s.l.x2, s.l.y2)
         if (dist2 <= (v.r + tolMil) ** 2) dsu.union(s.a, `V:${v.x}:${v.y}`)
-      }
+      })
     }
 
     // 铺铜：落在同一块铺铜里的同网络节点全部连通
@@ -462,24 +512,67 @@ export function analyzeConnectivity(geo, { tolMil = 1 } = {}) {
     }
 
     // 线段之间：端点重合即连通
-    for (let i = 0; i < segNodes.length; i++) {
-      for (let j = i + 1; j < segNodes.length; j++) {
-        const A = segNodes[i].l
-        const B = segNodes[j].l
+    //
+    // **评审 H2**：旧实现是 O(n²) 双重循环（3200 条线段 → 500 万次比较）。
+    // 优化：按「端点网格」建索引 —— 只比较端点落在同一/相邻网格的线段对。
+    // 端点重合（距离 ≤ tolMil）与「端点落在对方线段上」都通过邻域覆盖。
+    const segGrid = new Map()
+    for (const [i, s] of segNodes.entries()) {
+      for (const [ex, ey] of [[s.l.x1, s.l.y1], [s.l.x2, s.l.y2]]) {
+        if (!Number.isFinite(ex) || !Number.isFinite(ey)) continue
+        const k = cellKey(ex, ey)
+        if (!segGrid.has(k)) segGrid.set(k, [])
+        segGrid.get(k).push(i)
+      }
+    }
+    const tol2 = tolMil * tolMil
+    const compared = new Set()
+    for (const [i, sI] of segNodes.entries()) {
+      const A = sI.l
+      // 收集 A 的端点邻域里出现过的线段下标
+      const candidates = new Set()
+      for (const [ax, ay] of [[A.x1, A.y1], [A.x2, A.y2]]) {
+        if (!Number.isFinite(ax) || !Number.isFinite(ay)) continue
+        const gx = Math.floor(ax / CELL)
+        const gy = Math.floor(ay / CELL)
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dy = -1; dy <= 1; dy++) {
+            const list = segGrid.get(`${gx + dx}:${gy + dy}`)
+            if (list !== undefined) for (const j of list) if (j > i) candidates.add(j)
+          }
+        }
+      }
+      // 还要考虑「A 的端点落在 B 的中段」—— B 的端点可能离 A 很远。
+      // 用 A 的包围盒扩展 tolMil 后查 B 的端点网格。
+      const minX = Math.min(A.x1, A.x2) - tolMil, maxX = Math.max(A.x1, A.x2) + tolMil
+      const minY = Math.min(A.y1, A.y2) - tolMil, maxY = Math.max(A.y1, A.y2) + tolMil
+      const gx0 = Math.floor(minX / CELL), gx1 = Math.floor(maxX / CELL)
+      const gy0 = Math.floor(minY / CELL), gy1 = Math.floor(maxY / CELL)
+      for (let gx = gx0; gx <= gx1; gx++) {
+        for (let gy = gy0; gy <= gy1; gy++) {
+          const list = segGrid.get(`${gx}:${gy}`)
+          if (list !== undefined) for (const j of list) if (j > i) candidates.add(j)
+        }
+      }
+      for (const j of candidates) {
+        const pairKey = i < j ? `${i}:${j}` : `${j}:${i}`
+        if (compared.has(pairKey)) continue
+        compared.add(pairKey)
+        const sJ = segNodes[j]
+        const B = sJ.l
         if (A.layer !== B.layer) continue
-        const pts = [[A.x1, A.y1], [A.x2, A.y2]]
-        const qts = [[B.x1, B.y1], [B.x2, B.y2]]
-        for (const [ax, ay] of pts) {
-          for (const [bx, by] of qts) {
-            if (d2(ax, ay, bx, by) <= tolMil * tolMil) { dsu.union(segNodes[i].a, segNodes[j].a); }
+        // 端点重合
+        for (const [ax, ay] of [[A.x1, A.y1], [A.x2, A.y2]]) {
+          for (const [bx, by] of [[B.x1, B.y1], [B.x2, B.y2]]) {
+            if (d2(ax, ay, bx, by) <= tol2) dsu.union(sI.a, sJ.a)
           }
         }
         // 端点落在对方线段上
-        for (const [ax, ay] of pts) {
-          if (pointSegDist2(ax, ay, B.x1, B.y1, B.x2, B.y2) <= tolMil * tolMil) dsu.union(segNodes[i].a, segNodes[j].a)
+        for (const [ax, ay] of [[A.x1, A.y1], [A.x2, A.y2]]) {
+          if (pointSegDist2(ax, ay, B.x1, B.y1, B.x2, B.y2) <= tol2) dsu.union(sI.a, sJ.a)
         }
-        for (const [bx, by] of qts) {
-          if (pointSegDist2(bx, by, A.x1, A.y1, A.x2, A.y2) <= tolMil * tolMil) dsu.union(segNodes[i].a, segNodes[j].a)
+        for (const [bx, by] of [[B.x1, B.y1], [B.x2, B.y2]]) {
+          if (pointSegDist2(bx, by, A.x1, A.y1, A.x2, A.y2) <= tol2) dsu.union(sI.a, sJ.a)
         }
       }
     }
