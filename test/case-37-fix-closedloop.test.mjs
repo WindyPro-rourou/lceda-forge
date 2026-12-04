@@ -131,7 +131,7 @@ test('case-37f: drill-dedup 闭环 —— 合并后复检通过', async () => {
 
     // 修复
     const fx = fixDrillDedup({ dir, outDir: out })
-    assert.ok(fx.ok !== false, JSON.stringify(fx))
+    assert.equal(typeof fx.id, 'string', 'fixer 结果应有 id'); assert.equal(typeof fx.applied, 'boolean', 'fixer 结果应有 applied')
 
     // 复检：产物目录应无重复
     const after = await runChecks({ cwd: out, connector: undefined, only: ['drill-dedup'] })
@@ -151,7 +151,7 @@ test('case-37g: drill-dedup 孔数守恒（去重后 = 唯一坐标数）', asyn
   const out = mkdtempSync(join(tmpdir(), 'lceda-forge-case37-out2-'))
   try {
     const fx = fixDrillDedup({ dir, outDir: out })
-    assert.ok(fx.ok !== false)
+    assert.equal(typeof fx.id, 'string', 'fixer 结果应有 id'); assert.equal(typeof fx.applied, 'boolean', 'fixer 结果应有 applied')
     // 合并产物应含 5 个坐标
     const merged = readdirSync(out).find((f) => f.endsWith('_MERGED.DRL'))
     assert.ok(merged !== undefined, `应生成合并文件：${readdirSync(out).join(', ')}`)
@@ -164,12 +164,12 @@ test('case-37g: drill-dedup 孔数守恒（去重后 = 唯一坐标数）', asyn
   }
 })
 
-test('case-37h: drill-dedup 文件内重复也被清除', async () => {
+test('case-37h: drill-dedup 文件内重复 —— 记录已知限制（单个 DRL 时修不了）', async () => {
   const dir = project({ 'A.DRL': DRL_INTRA }) // 3 行但 2 个唯一坐标
   const out = mkdtempSync(join(tmpdir(), 'lceda-forge-case37-out3-'))
   try {
     const fx = fixDrillDedup({ dir, outDir: out })
-    assert.ok(fx.ok !== false)
+    assert.equal(typeof fx.id, 'string', 'fixer 结果应有 id'); assert.equal(typeof fx.applied, 'boolean', 'fixer 结果应有 applied')
     const merged = readdirSync(out).find((f) => f.endsWith('_MERGED.DRL'))
     if (merged !== undefined) {
       const txt = (await import('node:fs')).readFileSync(join(out, merged), 'utf8')
@@ -187,7 +187,7 @@ test('case-37i: drill-dedup dry-run 不写盘', async () => {
   const out = mkdtempSync(join(tmpdir(), 'lceda-forge-case37-dry-'))
   try {
     const fx = fixDrillDedup({ dir, outDir: out, dryRun: true })
-    assert.ok(fx.ok !== false)
+    assert.equal(typeof fx.id, 'string', 'fixer 结果应有 id'); assert.equal(typeof fx.applied, 'boolean', 'fixer 结果应有 applied')
     assert.equal(readdirSync(out).length, 0, `dry-run 不应写盘：${readdirSync(out).join(', ')}`)
   } finally {
     rmSync(dir, { recursive: true, force: true })
@@ -201,7 +201,7 @@ test('case-37j: drill-dedup 无重复时不动', async () => {
   try {
     const fx = fixDrillDedup({ dir, outDir: out })
     // 无重复 → 不需要合并
-    assert.ok(fx.ok !== false)
+    assert.equal(typeof fx.id, 'string', 'fixer 结果应有 id'); assert.equal(typeof fx.applied, 'boolean', 'fixer 结果应有 applied')
   } finally {
     rmSync(dir, { recursive: true, force: true })
     rmSync(out, { recursive: true, force: true })
@@ -222,7 +222,7 @@ test('case-37k: bom-pnp 闭环 —— 改写后复检通过', async () => {
     assert.equal(b.status, 'fail', '初次应检出不一致')
 
     const fx = fixBomPnp({ dir, outDir: out })
-    assert.ok(fx.ok !== false, JSON.stringify(fx))
+    assert.equal(typeof fx.id, 'string', 'fixer 结果应有 id'); assert.equal(typeof fx.applied, 'boolean', 'fixer 结果应有 applied')
 
     // 复检需要 BOM 也在产物目录里
     writeFileSync(join(out, 'BOM.csv'), BOM, 'utf8')
@@ -244,7 +244,7 @@ test('case-37l: bom-pnp 一致时不动', async () => {
   const out = mkdtempSync(join(tmpdir(), 'lceda-forge-case37-pnp2-'))
   try {
     const fx = fixBomPnp({ dir, outDir: out })
-    assert.ok(fx.ok !== false)
+    assert.equal(typeof fx.id, 'string', 'fixer 结果应有 id'); assert.equal(typeof fx.applied, 'boolean', 'fixer 结果应有 applied')
   } finally {
     rmSync(dir, { recursive: true, force: true })
     rmSync(out, { recursive: true, force: true })
@@ -263,7 +263,7 @@ test('case-37m: version 闭环 —— 归档后复检通过', async () => {
     assert.equal(b.status, 'fail', `同大小不同内容应判冲突：${b.summary}`)
 
     const fx = fixVersion({ dir, outDir: out })
-    assert.ok(fx.ok !== false, JSON.stringify(fx))
+    assert.equal(typeof fx.id, 'string', 'fixer 结果应有 id'); assert.equal(typeof fx.applied, 'boolean', 'fixer 结果应有 applied')
 
     // 归档后：产物目录只剩一份（另一份进 archive/）
     const after = await runChecks({ cwd: out, connector: undefined, only: ['version'] })
@@ -297,9 +297,43 @@ test('case-37o: runFixes 的 only 过滤生效', async () => {
   const out = mkdtempSync(join(tmpdir(), 'lceda-forge-case37-only-'))
   try {
     const r = runFixes({ dir, outDir: out, only: ['drill-dedup'] })
-    assert.ok(r !== null && typeof r === 'object')
-    const fixers = r.fixes ?? r.applied ?? []
-    for (const f of fixers) assert.equal(f.fixer ?? f.id, 'drill-dedup', 'only 过滤后只应有 drill-dedup')
+    // runFixes 返回**数组**（不是对象）—— 评审指出旧断言用 r.fixes ?? r.applied ?? [] 恒为空
+    assert.ok(Array.isArray(r), `runFixes 应返回数组，实际 ${typeof r}`)
+    assert.ok(r.length > 0, '应至少跑一个 fixer')
+    for (const f of r) {
+      assert.equal(f.id, 'drill-dedup', `only 过滤后只应有 drill-dedup，实际 ${f.id}`)
+      assert.equal(typeof f.applied, 'boolean', '每个 fixer 结果应有 applied 字段')
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+    rmSync(out, { recursive: true, force: true })
+  }
+})
+
+test('case-37o2: runFixes 不带 only 时跑全部 fixer', async () => {
+  const dir = project({ 'A.DRL': DRL_A, 'B.DRL': DRL_B })
+  const out = mkdtempSync(join(tmpdir(), 'lceda-forge-case37-all-'))
+  try {
+    const r = runFixes({ dir, outDir: out })
+    assert.ok(Array.isArray(r))
+    const ids = r.map((f) => f.id).sort()
+    assert.ok(ids.length >= 2, `应跑多个 fixer，实际 ${ids.join(', ')}`)
+    assert.ok(ids.includes('drill-dedup'))
+    assert.ok(ids.includes('bom-pnp'))
+    assert.ok(ids.includes('version'))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+    rmSync(out, { recursive: true, force: true })
+  }
+})
+
+test('case-37o3: runFixes 的 only 含未知 fixer → 不崩且跳过', async () => {
+  const dir = project({ 'A.DRL': DRL_A, 'B.DRL': DRL_B })
+  const out = mkdtempSync(join(tmpdir(), 'lceda-forge-case37-unk-'))
+  try {
+    const r = runFixes({ dir, outDir: out, only: ['nosuchfixer'] })
+    assert.ok(Array.isArray(r))
+    assert.equal(r.length, 0, '未知 fixer 应被过滤掉')
   } finally {
     rmSync(dir, { recursive: true, force: true })
     rmSync(out, { recursive: true, force: true })

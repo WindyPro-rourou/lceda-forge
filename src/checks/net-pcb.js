@@ -44,8 +44,10 @@ export async function run(ctx = {}) {
   if (netFiles.length === 0) {
     return { id: ID, title: TITLE, status: 'skip', summary: '没有 .net 网表文件', findings: [], evidence: {} }
   }
-  if (connector === undefined || typeof connector.invoke !== 'function') {
-    return { id: ID, title: TITLE, status: 'skip', summary: '需要连接编辑器才能读取 PCB 网络（离线模式跳过）', findings: [], evidence: {} }
+  // 鲁棒性：connector 可能为 null / undefined / 缺 invoke（外部直接调用时）→ 安全 skip。
+  // **必须先于任何 connector.invoke 调用**（旧实现漏了 null，目录里有 .net 时会抛 TypeError）
+  if (connector === null || connector === undefined || typeof connector.invoke !== 'function') {
+    return { id: ID, title: TITLE, status: 'skip', summary: '需要连接编辑器才能读取 PCB 网络（无连接器，跳过）', findings: [], evidence: {} }
   }
 
   const fileNets = []

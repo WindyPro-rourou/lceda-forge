@@ -30,15 +30,29 @@ import { existsSync } from 'node:fs'
 import { runChecks } from '../src/checks/index.js'
 
 const PKGS = [
-  { label: 'A', name: 'WORDO_4L_LOWCOST_FINAL_20261122', failIds: ['drill-dedup', 'version', 'bom-pnp'] },
-  { label: 'B', name: 'USB_LIGHT_SENSOR_DELIVERY', failIds: ['drill-dedup', 'gerber-geom', 'bom-pnp'] },
-  { label: 'D', name: 'WORDO_最终交付_5套_20261204', failIds: ['drill-dedup'] },
+  {
+    label: 'A', name: 'WORDO_4L_LOWCOST_FINAL_20261122',
+    failIds: ['drill-dedup', 'version', 'bom-pnp'],
+    // 评审指出：MUST_PASS 里的 `skip → continue` 会让「检查器退化成永远 skip」测不出来。
+    // 所以 skip 项也做精确快照断言。
+    skipIds: ['preflight', 'drc', 'netlist', 'net-pcb', 'bom', 'design-rule'],
+  },
+  {
+    label: 'B', name: 'USB_LIGHT_SENSOR_DELIVERY',
+    failIds: ['drill-dedup', 'gerber-geom', 'bom-pnp'],
+    skipIds: ['preflight', 'drc', 'netlist', 'net-pcb', 'bom'],
+  },
+  {
+    label: 'D', name: 'WORDO_最终交付_5套_20261204',
+    failIds: ['drill-dedup'],
+    skipIds: ['bom', 'connectivity', 'courtyard', 'design-rule', 'drc', 'format', 'island', 'net-pcb', 'netlist', 'preflight', 'silkscreen', 'stackup', 'stackup-quality', 'three-w', 'via-dfm'],
+  },
 ]
 
 /** 检查器在真实板上的结论快照：必须 PASS 的（零误报证据）。 */
 const MUST_PASS = [
   'courtyard', 'connectivity', 'clearance', 'silkscreen', 'island', 'three-w', 'stackup-quality',
-  'stackup', 'format', 'dfm', 'via-dfm', 'design-rule', 'erc', 'drill-count', 'deliverable',
+  'stackup', 'format', 'dfm', 'via-dfm', 'erc', 'drill-count', 'deliverable', 'bom-file',
 ]
 
 for (const pkg of PKGS) {
@@ -55,7 +69,7 @@ for (const pkg of PKGS) {
     const byId = new Map(results.map((r) => [r.id, r]))
     const failed = results.filter((r) => r.status === 'fail').map((r) => r.id).sort()
     const errored = results.filter((r) => r.status === 'error').map((r) => r.id)
-    const skipped = results.filter((r) => r.status === 'skip').map((r) => r.id)
+    const skipped = results.filter((r) => r.status === 'skip').map((r) => r.id).sort()
 
     // 1) 不能有 error（真实板不该让检查器崩）
     assert.deepEqual(errored, [], `${pkg.label}: 不应有 error：${errored.join(', ')}`)
@@ -64,11 +78,16 @@ for (const pkg of PKGS) {
     assert.deepEqual(failed, [...pkg.failIds].sort(),
       `${pkg.label}: 失败项漂移\n  实际: ${failed.join(', ')}\n  期望: ${pkg.failIds.join(', ')}\n  跳过: ${skipped.join(', ')}`)
 
-    // 3) 关键检查器必须 PASS（零误报）
+    // 3) skip 项也做精确快照（防止「检查器退化成永远 skip」—— 评审指出的漏网）
+    assert.deepEqual(skipped, [...pkg.skipIds].sort(),
+      `${pkg.label}: 跳过项漂移（检查器可能退化成永远 skip）\n  实际: ${skipped.join(', ')}\n  期望: ${pkg.skipIds.join(', ')}`)
+
+    // 4) 关键检查器必须 PASS（零误报）
     for (const id of MUST_PASS) {
       const r = byId.get(id)
-      if (r === undefined) continue // 该包没有对应文件时检查器不存在
-      if (r.status === 'skip') continue // 无数据可查时 skip 是正确行为
+      if (r === undefined) continue // 该包没有这个检查器
+      // 只有在快照里明确记为 skip 的才放过；否则必须 pass
+      if (pkg.skipIds.includes(id)) continue
       assert.equal(r.status, 'pass',
         `${pkg.label}/${id} 应 PASS，实际 ${r.status}：${r.summary}\n  ${JSON.stringify(r.findings?.slice(0, 3) ?? [])}`)
     }

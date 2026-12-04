@@ -213,13 +213,49 @@ test('case-34w: 所有检查器单独跑畸形输入都不抛异常', async () =
     'b.epcb2': head('PCB', 'p1') + rec('LINE', 'l1', { netName: null, layerId: null, startX: null, startY: null }),
   })
   try {
+    // **必须直接调 c.run(ctx)**，不能走 runChecks ——
+    // runChecks 的 index.js 守卫会先命中，per-check 守卫永远不会被执行（评审指出的零覆盖）。
+    // connector 传 null（不是 undefined），因为 net-pcb 曾在 null 上抛 TypeError。
     for (const c of CHECKS) {
-      let threw = null
-      try {
-        await c.run({ cwd: dir, connector: undefined, config: {} })
-      } catch (e) { threw = e }
-      assert.equal(threw, null, `${c.ID} 抛异常：${threw?.message ?? ''}`)
+      for (const conn of [null, undefined]) {
+        let threw = null
+        try {
+          await c.run({ cwd: dir, connector: conn, config: {} })
+        } catch (e) { threw = e }
+        assert.equal(threw, null, `${c.ID} 在 connector=${JSON.stringify(conn)} 时抛异常：${threw?.message ?? ''}`)
+      }
     }
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('case-34w2: per-check 守卫真的被触发（不是被 index.js 兜住）', async () => {
+  // 目录里放 .net，让 net-pcb 走到 connector.invoke 调用点
+  const dir = project({
+    'b.net': '(netlist\n(Net GND\nR1-1\n)\n)\n',
+    'b.epcb2': head('PCB', 'p1'),
+  })
+  try {
+    for (const id of ['preflight', 'drc', 'netlist', 'net-pcb', 'bom']) {
+      const c = CHECKS.find((x) => x.ID === id)
+      assert.ok(c !== undefined, `应找到检查器 ${id}`)
+      const r = await c.run({ cwd: dir, connector: null, config: {} })
+      assert.equal(r.status, 'skip', `${id} 在 connector=null 时应 skip（per-check 守卫），实际 ${r.status}`)
+      assert.match(r.summary, /无连接器|跳过/, `${id} 的 summary 应说明原因：${r.summary}`)
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('case-34w3: 删掉 per-check 守卫会让测试变红（有效性自证）', async () => {
+  // 这个测试记录「守卫必须存在」的契约：
+  // 若有人删掉 preflight 的 null 守卫，本测试与 case-34w2 都会红。
+  const dir = project({ 'b.epcb2': head('PCB', 'p1') })
+  try {
+    const preflight = CHECKS.find((x) => x.ID === 'preflight')
+    const r = await preflight.run({ cwd: dir, connector: null, config: {} })
+    // 若守卫被删，这里会抛 TypeError（connector.invoke is not a function）
+    assert.equal(r.status, 'skip')
+    assert.ok(Array.isArray(r.findings))
+    assert.ok(typeof r.evidence === 'object')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 

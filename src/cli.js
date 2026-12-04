@@ -87,20 +87,22 @@ const KNOWN_FLAGS = {
   // scenario 由 makeConnector(flags) 读取，不在 cmdCheck 里出现
   check: ['dir', 'demo', 'scenario', 'offline', 'only', 'config', 'md', 'junit', 'html', ...COMMON],
   doctor: ['demo', ...COMMON],
-  // export 只读 out；--dir 由 verify 用
   export: ['out', 'demo', ...COMMON],
-  verify: ['dir', 'out', ...COMMON],
+  // verify 的实现是 cmdCheck(flags) + cmdExport(flags)，继承两者**全部**选项
+  verify: ['dir', 'out', 'demo', 'scenario', 'offline', 'only', 'config', 'md', 'junit', 'html', ...COMMON],
   order: ['kind', 'demo', ...COMMON],
-  cart: ['bom', 'sets', 'out', 'json'],
+  cart: ['bom', 'sets', 'out'],
   // dry 是 dry-run 的别名（cli.js:338）
-  fix: ['dir', 'out', 'dry-run', 'dry', 'only', 'keep', 'authority', 'json'],
-  pipeline: ['dir', 'out', 'sets', 'offline', 'demo', 'skip', 'strict', 'kind', 'allow-offline', ...COMMON],
-  generate: ['spec', 'out', 'dry', 'dry-run', 'js', 'json'],
-  apply: ['dir', 'only', 'timeout', 'js', ...COMMON],
+  fix: ['dir', 'out', 'dry-run', 'dry', 'only', 'keep', 'authority'],
+  pipeline: ['dir', 'out', 'sets', 'offline', 'demo', 'skip', 'strict', 'kind', ...COMMON],
+  generate: ['spec', 'out', 'dry', 'dry-run'],
+  apply: ['dir', 'only', 'timeout', ...COMMON],
   diff: ['a', 'b', 'json'],
   cost: ['dir', 'sets', 'finish', 'json'],
-  list: ['json'],
+  list: [],
 }
+/** `--help` / `-h` 对所有命令都合法（打印全局帮助）。 */
+for (const k of Object.keys(KNOWN_FLAGS)) KNOWN_FLAGS[k] = [...KNOWN_FLAGS[k], 'help']
 
 /**
  * 校验选项是否在白名单里。
@@ -191,12 +193,18 @@ async function cmdCheck(flags) {
       return 2
     }
   }
-  // 离线模式下 requested 全是 api 类 → 会得到「全部跳过」，这是用户意图但要提示
+  // 离线模式下 requested 全是 api 类 → 无法执行，退出 2（否则 only=[] 会退化成「跑全部」，
+  // 让 api 类真去连 EDA，--offline 语义失效并死等连接器超时）
   if (flags.offline === true && typeof flags.only === 'string') {
     const requestedIds = flags.only.split(',').map((s) => s.trim()).filter(Boolean)
-    const apiOnly = requestedIds.filter((id) => !listChecks().find((c) => c.id === id || c.kind === 'file'))
-    if (apiOnly.length === requestedIds.length && requestedIds.length > 0) {
+    const all = listChecks()
+    const apiOnly = requestedIds.filter((id) => {
+      const c = all.find((x) => x.id === id)
+      return c !== undefined && c.kind !== 'file'
+    })
+    if (requestedIds.length > 0 && apiOnly.length === requestedIds.length) {
       console.error(`✘ --offline 下这些检查器需要连接编辑器，无法执行：${requestedIds.join(', ')}`)
+      console.error(`可离线运行的检查器：${all.filter((c) => c.kind === 'file').map((c) => c.id).join(', ')}`)
       return 2
     }
   }
@@ -324,6 +332,16 @@ async function cmdCart(flags) {
     console.error('✘ 缺少 --bom <BOM.csv>')
     return 2
   }
+  // 文件不存在是用法错误 → 退出 2（ENOENT 归为环境错误而非业务失败）
+  if (!existsSync(bom)) {
+    console.error(`✘ BOM 文件不存在：${bom}`)
+    return 2
+  }
+  const cartSets = Number(flags.sets ?? 1)
+  if (!Number.isFinite(cartSets) || !Number.isInteger(cartSets) || cartSets < 1) {
+    console.error(`✘ --sets 必须是不小于 1 的整数（收到：${flags.sets}）`)
+    return 2
+  }
   const out = typeof flags.out === 'string' ? resolve(flags.out) : resolve('cart-import.csv')
   try {
     const r = await cartFromBom({ bomPath: bom, outPath: out, sets: flags.sets ?? 1 })
@@ -338,8 +356,32 @@ async function cmdCart(flags) {
 }
 async function cmdFix(flags) {
   const dir = typeof flags.dir === 'string' ? resolve(flags.dir) : process.cwd()
+  // 用法错误 → 退出码 2（目录不存在不能当「没有可修复的问题」exit 0）
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) {
+    console.error(`✘ 目录不存在或不是目录：${dir}`)
+    return 2
+  }
   const dryRun = flags['dry-run'] === true || flags.dry === true
   const only = typeof flags.only === 'string' ? flags.only.split(',').map((s) => s.trim()).filter(Boolean) : undefined
+  // --only 里的未知 fixer → 退出 2（否则跑 0 个 fixer 报「没有问题」误导用户）
+  if (only !== undefined && only.length > 0) {
+    const { ADVISORY } = await import('./fix/index.js')
+    const known = ['drill-dedup', 'bom-pnp', 'version', ...[...ADVISORY].map((a) => a.id ?? a)]
+    const unknown = only.filter((id) => !known.includes(id))
+    if (unknown.length > 0) {
+      console.error(`✘ 未知 fixer：${unknown.join(', ')}`)
+      console.error(`可用：${known.join(', ')}`)
+      return 2
+    }
+  }
+  if (typeof flags.keep === 'string' && !['newest', 'oldest'].includes(flags.keep)) {
+    console.error(`✘ --keep 只能是 newest 或 oldest（收到：${flags.keep}）`)
+    return 2
+  }
+  if (typeof flags.authority === 'string' && !['bom', 'pnp'].includes(flags.authority)) {
+    console.error(`✘ --authority 只能是 bom 或 pnp（收到：${flags.authority}）`)
+    return 2
+  }
   const outDir = typeof flags.out === 'string' ? resolve(flags.out) : join(dir, '.lceda-forge-fixed')
   try {
     const { runFixes, ADVISORY } = await import('./fix/index.js')
@@ -374,9 +416,31 @@ async function cmdFix(flags) {
 }
 async function cmdPipeline(flags) {
   const dir = typeof flags.dir === 'string' ? resolve(flags.dir) : process.cwd()
+  // 用法错误 → 退出码 2（目录不存在不能 mkdir 创建后当成功）
+  if (flags.demo !== true && (!existsSync(dir) || !statSync(dir).isDirectory())) {
+    console.error(`✘ 目录不存在或不是目录：${dir}`)
+    return 2
+  }
+  if (typeof flags.kind === 'string' && !Object.prototype.hasOwnProperty.call(ORDER_KINDS, flags.kind)) {
+    console.error(`✘ 未知下单类型：${flags.kind}（可用：${Object.keys(ORDER_KINDS).join(', ')}）`)
+    return 2
+  }
+  const sets = Number(flags.sets ?? 1)
+  if (!Number.isFinite(sets) || !Number.isInteger(sets) || sets < 1) {
+    console.error(`✘ --sets 必须是不小于 1 的整数（收到：${flags.sets}）`)
+    return 2
+  }
+  const skip = typeof flags.skip === 'string' ? flags.skip.split(',').map((s) => s.trim()).filter(Boolean) : []
+  if (skip.length > 0) {
+    const STAGES = ['check', 'fix', 'export', 'order', 'cart', 'report']
+    const unknown = skip.filter((s) => !STAGES.includes(s))
+    if (unknown.length > 0) {
+      console.error(`✘ 未知阶段：${unknown.join(', ')}（可用：${STAGES.join(', ')}）`)
+      return 2
+    }
+  }
   const out = typeof flags.out === 'string' ? resolve(flags.out) : join(dir, 'lceda-forge-out')
   const offline = flags.offline === true || flags.demo === true
-  const skip = typeof flags.skip === 'string' ? flags.skip.split(',').map((s) => s.trim()).filter(Boolean) : []
   let connector = null
   try {
     if (!offline) {
@@ -415,6 +479,11 @@ async function cmdGenerate(flags) {
   const spec = typeof flags.spec === 'string' ? resolve(flags.spec) : null
   if (spec === null) {
     console.error('✘ 缺少 --spec <circuit.json>（电路描述文件）')
+    return 2
+  }
+  // 文件不存在是用法错误 → 退出 2
+  if (!existsSync(spec)) {
+    console.error(`✘ 电路描述文件不存在：${spec}`)
     return 2
   }
   try {
@@ -520,6 +589,13 @@ async function cmdDiff(flags) {
     console.error('✘ 需要 --a <旧版目录> 与 --b <新版目录>')
     return 2
   }
+  // 路径不存在 → 退出 2（否则两个都不存在的目录会被判「同一版，无风险」exit 0，CI 误放行）
+  for (const [label, p] of [['--a', a], ['--b', b]]) {
+    if (!existsSync(p) || !statSync(p).isDirectory()) {
+      console.error(`✘ ${label} 目录不存在或不是目录：${p}`)
+      return 2
+    }
+  }
   try {
     const { diffPackages, renderDiffText } = await import('./diff/index.js')
     const d = diffPackages(a, b)
@@ -596,12 +672,24 @@ async function main() {
   const { flags, positional } = parseArgv(argv)
   const cmd = positional[0] ?? (flags.help === true ? 'help' : flags.version === true ? 'version' : 'help')
 
+  // 子命令的 --help / -h → 打印全局帮助 + 该命令的可用选项，退出 0
+  if (flags.help === true || flags.h === true || positional.includes('-h')) {
+    console.log(HELP)
+    const allowed = KNOWN_FLAGS[cmd]
+    if (allowed !== undefined && cmd !== 'help') {
+      console.log(`\n${cmd} 可用选项：`)
+      console.log(`  ${allowed.map((f) => '--' + f).join(' ')}`)
+    }
+    return 0
+  }
+
   // 未知选项 → 退出码 2（避免打错选项静默走错分支）
   const bad = unknownFlag(cmd, flags)
   if (bad !== null) {
     const allowed = KNOWN_FLAGS[cmd] ?? []
     console.error(`✘ ${cmd} 不认识选项 --${bad}`)
     if (allowed.length > 0) console.error(`可用：${allowed.map((f) => '--' + f).join(' ')}`)
+    console.error(`提示：${cmd} --help 查看该命令的选项`)
     return 2
   }
   // 多余的位置参数也提示（避免 `check 某目录` 被静默忽略）
