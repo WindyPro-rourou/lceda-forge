@@ -2,6 +2,12 @@
 
 > 目标：让评委在 4 分钟内看懂「这是什么 / 解决什么真问题 / 怎么用 / 怎么复现」。
 > 录制方式：OBS / Windows 录屏，1080p，命令窗口字号 ≥18pt。
+>
+> **配套素材（已生成）**：
+> - [VIDEO-COMMANDS.md](VIDEO-COMMANDS.md) —— 8 个镜头的**可复现命令 + 真实输出**（脚本实跑截取）
+> - [VIDEO-SUBTITLES.srt](VIDEO-SUBTITLES.srt) —— SRT 字幕（可直接导入 OBS / 剪映）
+> - 重新生成素材：`node scratch/gen-video-commands.mjs` / `node scratch/gen-subtitles.mjs`
+>
 > **视频简介必须包含**：`#嘉立创EDA CLI API AI硬件开发工具生态热身赛（活动页简称 #嘉立创EDA AI生态热身赛）`
 > 建议简介文案：`lceda-forge —— 嘉立创 EDA 工程锻造厂：检查→修复→生成→导出→成本→下单 一条龙。25 项校验 / 533 个断言 / 7 类真实缺陷命中。 #嘉立创EDA CLI API AI硬件开发工具生态热身赛（活动页简称 #嘉立创EDA AI生态热身赛）`
 

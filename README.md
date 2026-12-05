@@ -288,8 +288,27 @@ lceda-forge check --dir ./delivery --html report.html
 | A10 | 交付包五层对比 + 风险分级 | ✅ |
 | A11 | 成本估算（物料/板费/贴片，按 MPN 细化） | ✅ |
 | A12 | 四种报告格式（JSON/Markdown/JUnit/HTML） | ✅ |
-| A13 | 533 个测试断言（46 个测试案例），CI 三版本矩阵全绿 | ✅ |
+| A13 | 533 个测试断言（46 个测试案例），本地三条发布命令全绿 | ✅ |
 | A14 | 真实交付包验证（3 个样本，命中 7 类真实缺陷） | ✅ |
+| A15 | **官方 `eda.*` API 契约测试**（case-46，锁定 5 个 api 类检查器确实调官方 API） | ✅ |
+| A16 | **多模型兼容性实测**（DeepSeek + MiniMax，T1–T5 全通过） | ✅ |
+
+### 4.1 赛事规则核对（2026-12-05）
+
+> 规则：[活动页](https://oshwhub.com/activities/ai-hardware-tool-ecosystem) /
+> [灵感库](https://oshwhub.com/article/article_lmecuseu) · 赛道：**工具生态赛道**
+> 详细逐条核对见 [docs/SUBMISSION.md §0](docs/SUBMISSION.md)
+
+| 规则要求 | 本项目 |
+|---|---|
+| GitHub 公开仓库 + 中文 README + 目标验收表 | ✅ 本文件 §4 |
+| ≥3 个可运行测试案例 + 预期结果 | ✅ **46 个案例 / 533 断言**（远超）；3 个案例的完整预期见 §5.1 |
+| 真实连续 Commit 记录 | ✅ 单日 14 轮交叉评审，几十个连续 commit |
+| 实际功能 + 可验证价值 | ✅ 3 套真实交付包命中 7 类真实缺陷 |
+| 统一参赛话题 | ✅ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛` |
+| 项目演示视频 | ⚠️ 素材已备（[docs/VIDEO-COMMANDS.md](docs/VIDEO-COMMANDS.md) + [VIDEO-SUBTITLES.srt](docs/VIDEO-SUBTITLES.srt)），待录制 |
+| 模型兼容性实测 | ✅ 2 家（见 [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md)），持续补测中 |
+| 实质接入嘉立创 EDA | ✅ `.epcb2` 解析 20 项 + 官方连接器 5 项（case-46 契约测试锁定） |
 
 ---
 
@@ -300,6 +319,89 @@ node --test        # 533 个断言，46 个测试案例
 npm run check      # 语法 + 链接检查
 npm run demo       # 演示模式（不需要装 EDA）
 ```
+
+### 5.1 三个可运行案例的预期结果（规则要求）
+
+> 规则：「仓库须包含至少 3 个可运行的测试案例。README 中写明安装步骤、运行命令和各案例的预期结果。」
+> 下面 3 个案例**不依赖 EDA 环境**，`git clone` 后直接可跑。
+
+#### 案例 1 · 全绿判定（`check --demo`）
+
+```bash
+node src/cli.js check --demo
+```
+
+**预期结果**（exit code 0）：
+
+```
+  合计 25 项：通过 15 · 失败 0 · 跳过 10 · 错误 0
+  结论：通过 ✔
+```
+
+- 通过 15 项（纯文件检查 + 内置夹具）
+- 跳过 10 项（需要连接编辑器或真实 Gerber/DRL/epcb2 —— 演示目录没有）
+- **退出码 0**（全部通过或跳过 = 成功）
+
+#### 案例 2 · 失败定位（`check --demo --scenario fail`）
+
+```bash
+node src/cli.js check --demo --scenario fail
+```
+
+**预期结果**（exit code 1）：
+
+```
+  ✘ DRC 0 违规                 PCB DRC 有 2 条违规
+      × Clearance：铜皮间距 3.2mil < 6mil  [L10, L11]
+      × BoardOutline：板框未闭合  [POLY1]
+  ✘ 网表一致性（原理图 ↔ PCB）         网表不一致：缺 1 个 / 多 1 个
+      × 原理图有、PCB 没有：MID
+  ✘ BOM 可采购性（立创编号）           BOM 有 1 处问题（共 2 行）
+  合计 25 项：通过 12 · 失败 3 · 跳过 10 · 错误 0
+  结论：不通过 ✘
+```
+
+- 3 项失败，每条都能定位到**具体图元 / 网络名 / 位号**
+- **退出码 1**（有业务失败 = 不可提交）
+
+#### 案例 3 · 真实制造事故复现（重复钻孔）
+
+```bash
+node src/cli.js check --offline --only drill-dedup --dir test-fixtures/drill-duplicate
+```
+
+**预期结果**（exit code 1）：
+
+```
+  ✘ 钻孔文件去重（防重复钻孔）            1 处钻孔坐标重复
+      × Drill_PTH_Through.DRL 与 Drill_PTH_Through_Via.DRL 有 2 个相同坐标（会重复钻孔）  [0.1,0.2 0.3,0.4]
+  合计 1 项：通过 0 · 失败 1 · 跳过 0 · 错误 0
+  结论：不通过 ✘
+```
+
+**为什么这是制造风险**：同一物理位置在两个钻孔文件里各出现一次，板厂按各文件分别下钻 →
+同一孔被钻两次 → 孔径扩大/偏心、破坏焊盘环宽与孔壁镀铜，重则钻穿断裂、焊盘剥离（批量报废级）。
+
+**配套的自动修复**（`--dry-run` 不落盘）：
+
+```bash
+node src/cli.js fix --dry-run --dir test-fixtures/drill-duplicate --out ./out
+```
+
+预期：`修复 3 项 · 生效 1 项` —— 合并两个 DRL 为 `Drill_PTH_Through_MERGED.DRL` 并跨文件去重
+（去掉重复 2 个 → 合并后 3 孔唯一坐标），另 2 项因前置条件不满足跳过（器件名修复需 BOM+PnP、版本归档需多份源工程）。
+
+#### 退出码契约
+
+| 退出码 | 含义 | 场景 |
+|---|---|---|
+| `0` | 成功 / 全部通过或跳过 | `check --demo` 全绿 |
+| `1` | 业务失败（有检查项 fail） | `--scenario fail`、真实缺陷 |
+| `2` | 环境或用法错误 | 目录不存在、未知选项、`--offline --only drc`（需连接） |
+
+---
+
+### 5.2 全部测试案例
 
 | 案例 | 文件 | 覆盖 | 测试数 |
 |---|---|---|---|

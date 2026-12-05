@@ -318,12 +318,12 @@ node src/cli.js check --demo --scenario fail   # 注入缺陷
 
 | 文档 | 大小 | 用途 |
 |---|---|---|
-| `README.md` | 34.5KB | 功能全景 / 目标验收表 / 46 个测试案例表 / 已知限制 |
+| `README.md` | 38.9KB | 功能全景 / 目标验收表 / 46 个测试案例表 / 已知限制 |
 | `skill/SKILL.md` | 9.9KB | Agent 技能说明：30+ 行决策表 / 退出码 / 已知陷阱 / 官方阈值速查 |
 | `docs/VALIDATION.md` | 10.8KB | 真实项目验证报告（4 个样本 / 7 类缺陷 / 安全间距实测） |
 | `docs/KNOWN-LIMITS.md` | 11.3KB | 逐功能限制表（含 fix/pipeline/generate/diff/cost/clearance） |
 | `docs/WIKI-INDEX.md` | 12.4KB | 官方 wiki 索引 + 已实现的 11 条规则 + 官方阈值 + 实测纠正 |
-| `docs/VIDEO-SCRIPT.md` | 5.8KB | 4 分钟 8 分镜演示脚本 |
+| `docs/VIDEO-SCRIPT.md` | 6.2KB | 4 分钟 8 分镜演示脚本 |
 | `docs/COMPATIBILITY.md` | 7.5KB | 多模型兼容性记录（T1–T5 验证协议） |
 
 ---
