@@ -400,6 +400,27 @@ USB 灯 POUR 是 `["R",75,1550,2220,1535,0,0]`，板框 bbox `x=57.86..2319.20�
 
 已在 `docs/COMPATIBILITY.md` §6 如实披露，并给出补测路径（工具侧无需改动）。
 
+### 16.4 CI 三次失败与修复（2026-12-05）
+
+用户发现 GitHub CI 没过。**三次失败，三个不同根因**：
+
+| # | 根因 | 修复 |
+|---|---|---|
+| 1 | `node --test "test/*.test.mjs"` —— **Node 20 不支持 glob**（Node 21+ 才支持），Node 把带引号的 glob 当字面路径 → `Could not find '.../test/*.test.mjs'` | 新增 `scripts/run-tests.mjs`：fs 枚举文件后传**显式列表**（Node 18/20/22/24 都支持）；统一改造 package.json / collect-evidence / sync-doc-numbers / gen-video-shots 4 处 |
+| 2 | `case-47` 硬编码 `ROOT = 'F:/lceda-forge'` —— CI 在 ubuntu，该路径不存在 → `execFileSync` **静默失败**（输出空 + exit 1）→ 12 个测试全红且失败信息看不出原因 | 改用 `join(dirname(fileURLToPath(import.meta.url)), '..')` 推导 |
+| 3 | `case-47f` 断言 `apply` 缺文件时 exit 1 —— 本机有 easyeda-bridge 走到「缺文件」分支（exit 1），CI 无 bridge 先撞连接器检查（exit 2） | 改为环境无关：接受 1 或 2，断言「有明确提示 + 不崩溃」 |
+
+**run 0f9ab4b：node 20 / 22 / 24 全部 success。**
+
+**教训（三次叠加）**：
+1. 「本机跑通」≠「CI 跑通」—— CI 在 ubuntu + Node 20/22/24
+2. **测试文件里的绝对路径是跨平台陷阱** —— 必须用 `import.meta.url` 推导
+3. 测试断言不能绑定**本机才有的环境**（bridge / 真实交付包 / Windows 路径）
+4. `execFileSync` 找不到命令时**静默失败**（输出空），断言信息看不出根因
+
+前两条是我在第 11 轮（排除 scratch/test-quant.mjs）和第 15 轮（加 case-47）引入的，
+当时只在本机 Node 24 + Windows 验证。
+
 ---
 
 ## 待评审角度（按优先级）
