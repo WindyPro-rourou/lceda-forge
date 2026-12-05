@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lceda-forge 流水线报告</title>
+<style>
+:root { --ok:#16a34a; --bad:#dc2626; --warn:#d97706; --info:#2563eb; --skip:#94a3b8;
+        --bg:#f8fafc; --fg:#0f172a; --card:#fff; --line:#e2e8f0; --accent:#0ea5e9; }
+* { box-sizing: border-box; }
+body { margin:0; padding:24px; background:var(--bg); color:var(--fg);
+       font:14px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+.wrap { max-width:1180px; margin:0 auto; }
+header { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--accent);
+         border-radius:10px; padding:20px 24px; margin-bottom:20px; }
+h1 { margin:0 0 6px; font-size:20px; }
+h2 { margin:24px 0 12px; font-size:16px; }
+.meta { color:#64748b; font-size:13px; }
+.meta code { background:#f1f5f9; padding:2px 6px; border-radius:4px; }
+.verdict { margin-top:14px; padding:12px 16px; border-radius:8px; font-weight:600; }
+.verdict.ok { background:#dcfce7; color:#14532d; border:1px solid #86efac; }
+.verdict.bad { background:#fee2e2; color:#7f1d1d; border:1px solid #fca5a5; }
+.verdict .why { display:block; font-weight:400; font-size:13px; margin-top:4px; opacity:.9; }
+table { width:100%; border-collapse:collapse; background:var(--card);
+        border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+th, td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; }
+th { background:#f1f5f9; font-size:12px; text-transform:uppercase; color:#475569; letter-spacing:.04em; }
+tr:last-child td { border-bottom:none; }
+td.id { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; white-space:nowrap; color:#334155; }
+td.st { width:92px; }
+.badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; white-space:nowrap; }
+.badge.ok { background:#dcfce7; color:#166534; }
+.badge.bad { background:#fee2e2; color:#991b1b; }
+.badge.skip { background:#f1f5f9; color:#64748b; }
+footer { margin-top:24px; color:#94a3b8; font-size:12px; text-align:center; }
+@media print { body { padding:0; background:#fff; } table, header { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>lceda-forge · 流水线报告</h1>
+  <div class="meta">
+    工程：<code>F:\GPT-goal\WORDO_4L_LOWCOST_FINAL_20261122</code>
+    · 输出：<code>F:\lceda-forge\out</code>
+    · 模式：<code>离线（纯文件）</code>
+    · 套数：<code>5</code>
+  </div>
+  <div class="verdict bad">
+    ✘ 暂不可提交
+    <span class="why">还有 1 个阻断项未清零：connectivity</span>
+  </div>
+</header>
+
+<h2>阶段</h2>
+<table>
+<thead><tr><th>阶段</th><th>结果</th><th>说明</th></tr></thead>
+<tbody>
+<tr class="bad">
+  <td class="id">check</td>
+  <td class="st"><span class="badge bad">✘ 失败</span></td>
+  <td class="sum">通过 17 · 失败 3 · 跳过 5 · 错误 0</td>
+</tr>
+<tr class="ok">
+  <td class="id">fix</td>
+  <td class="st"><span class="badge ok">✔ 成功</span></td>
+  <td class="sum">修复 2 项：重复钻孔合并去重、器件名不一致修复</td>
+</tr>
+<tr class="bad">
+  <td class="id">recheck</td>
+  <td class="st"><span class="badge bad">✘ 失败</span></td>
+  <td class="sum">复检 8 项：通过 7 · 失败 1（connectivity 未清零）</td>
+</tr>
+<tr class="skip">
+  <td class="id">export</td>
+  <td class="st"><span class="badge skip">– 跳过</span></td>
+  <td class="sum">离线/无连接，跳过</td>
+</tr>
+<tr class="ok">
+  <td class="id">cart</td>
+  <td class="st"><span class="badge ok">✔ 成功</span></td>
+  <td class="sum">45 个料号 · 合计 505 pcs · 跳过 1 行</td>
+</tr>
+<tr class="skip">
+  <td class="id">order</td>
+  <td class="st"><span class="badge skip">– 跳过</span></td>
+  <td class="sum">离线/无连接，跳过</td>
+</tr>
+</tbody>
+</table>
+
+<h2>校验明细</h2>
+<table>
+<thead><tr><th>检查项</th><th>状态</th><th>说明</th></tr></thead>
+<tbody>
+<tr class="skip">
+  <td class="id">preflight</td>
+  <td class="st"><span class="badge skip">– 跳过</span></td>
+  <td class="sum">需要连接编辑器（离线模式跳过）</td>
+</tr>
+<tr class="skip">
+  <td class="id">drc</td>
+  <td class="st"><span class="badge skip">– 跳过</span></td>
+  <td class="sum">需要连接编辑器（离线模式跳过）</td>
+</tr>
+<tr class="skip">
+  <td class="id">netlist</td>
+  <td class="st"><span class="badge skip">– 跳过</span></td>
+  <td class="sum">需要连接编辑器（离线模式跳过）</td>
+</tr>
+<tr class="skip">
+  <td class="id">net-pcb</td>
+  <td class="st"><span class="badge skip">– 跳过</span></td>
+  <td class="sum">需要连接编辑器（离线模式跳过）</td>
+</tr>
+<tr class="skip">
+  <td class="id">bom</td>
+  <td class="st"><span class="badge skip">– 跳过</span></td>
+  <td class="sum">需要连接编辑器（离线模式跳过）</td>
+</tr>
+<tr class="ok">
+  <td class="id">bom-file</td>
+  <td class="st"><span class="badge ok">✔ 通过</span></td>
+  <td class="sum">BOM 45 行全部有立创编号（WORDO_4L_LOWCOST_BOMxlsx）</td>
+</tr>
+<tr class="ok">
+  <td class="id">stackup</td>
+  <td class="st"><span class="badge ok">✔ 通过</span></td>
+  <td class="sum">26 层在用（铜箔 4） · 板框 100×100mm（3937×3937mil）</td>
+</tr>
+<tr class="bad">
+  <td class="id">drill-dedup</td>
+  <td class="st"><span class="badge bad">✘ 失败</span></td>
+  <td class="sum">1 处钻孔坐标重复</td>
+</tr>
+<tr class="ok">
+  <td class="id">drill-count</td>
+  <td class="st"><span class="badge ok">✔ 通过</span></td>
+  <td class="sum">PTH 160（含过孔 111）/ NPTH 12 / 槽 6 —— 与 PCBInfo 对得上</td>
+</tr>
+<tr class="ok">
+  <td class="id">deliverable</td>
+  <td class="st"><span class="badge ok">✔ 通过</span></td>
+  <td class="sum">四类交付物齐全（gerber 12 · bom 1 · pnp 1 · info 1）</td>
+</tr>
+<tr class="ok">
+  <td class="id">version</td>
+  <td class="st"><span class="badge ok">✔ 通过</span></td>
+  <td class="sum">1 条版本提示</td>
+</tr>
+<tr class="ok">
+  <td class="id">gerber-geom</td>
+  <td class="st"><span class="badge ok">✔ 通过</span></td>
+  <td class="sum">板框 100×100mm 与 PCBInfo 一致</td>
+</tr>
+<tr class="ok">
+  <td class="id">dfm</td>
+  <td class="st"><span class="badge ok">✔ 通过</span></td>
+  <td class="sum">线宽 ≥0.203mm · 钻孔 ≥0.305mm</td>
+</tr>
+<tr class="ok">
+  <td class="id">format</td>
+  <td class="st"><span class="badge ok">✔ 通过</span></td>
+  <td class="sum">2 个工程文件格式合法（72526 条记录 / 12621 个实体）</td>
+</tr>
+<tr class="bad">
+  <td class="id">bom-pnp</td>
+  <td class="st"><span class="badge bad">✘ 失败</span></td>
+  <td class="sum">3 个位号器件名不一致</td>
+</tr>
+<tr class="ok">
+  <td class="id">erc</td>
+  <td class="st"><span class="badge ok">✔ 通过</span></td>
+  <td class="sum">网表 72 网络 / 336 引脚 · 1 条提示</td>
+</tr>
+<tr class="ok">
+  <td class="id">design-rule</td>
+  <td class="st"><span class="badge ok">✔ 通过</span></td>
+  <td class="sum">声明线宽 min 0.127 / 默认 0.254mm · 实际最小 0.203mm</td>
+</tr>
+<tr class="ok">
+  <td class="id">via-dfm</td>
+  <td class="st"><span class="badge ok">✔ 通过</span></td>
+  <td class="sum">过孔 111 个（最小孔 0.305mm/12mil · 最小环宽 0.152mm）· 安装孔 5 个</td>
+</tr>
+<tr class="ok">
+  <td class="id">courtyard</td>
+  <td class="st"><span class="badge ok">✔ 通过</span></td>
+  <td class="sum">元件 102 个（102 个有本体轮廓）· 3846 对同层 · 重叠 0</td>
+</tr>
+<tr class="bad">
+  <td class="id">connectivity</td>
+  <td class="st"><span class="badge bad">✘ 失败</span></td>
+  <td class="sum">1 个网络物理未连通</td>
+</tr>
+<tr class="ok">
+  <td class="id">clearance</td>
+  <td class="st"><span class="badge ok">✔ 通过</span></td>
+  <td class="sum">线宽 7.99mil · 过孔 111 个（最小孔 12mil） · 铜皮到板框 12mil · 电源内缩 12mil</td>
+</tr>
+<tr class="ok">
+  <td class="id">silkscreen</td>
+  <td class="st"><span class="badge ok">✔ 通过</span></td>
+  <td class="sum">位号 102/102 个 · 自由文字 11 个</td>
+</tr>
+<tr class="ok">
+  <td class="id">island</td>
+  <td class="st"><span class="badge ok">✔ 通过</span></td>
+  <td class="sum">铜皮 401 个三角形 → 401 个连通分量（共 46790.21mm²）· 孤铜 40 个 · 35 条提示</td>
+</tr>
+<tr class="ok">
+  <td class="id">three-w</td>
+  <td class="st"><span class="badge ok">✔ 通过</span></td>
+  <td class="sum">走线 1193 条 / 4 层 · 高速网络 13 个 · 高速平行对 890 · 3W 违规 20（见明细）</td>
+</tr>
+<tr class="ok">
+  <td class="id">stackup-quality</td>
+  <td class="st"><span class="badge ok">✔ 通过</span></td>
+  <td class="sum">S-S-S-S（1:S 15:S 16:S 2:S）</td>
+</tr>
+</tbody>
+</table>
+
+<footer>由 lceda-forge 生成</footer>
+</div>
+</body>
+</html>

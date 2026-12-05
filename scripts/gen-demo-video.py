@@ -5,6 +5,8 @@
 所有命令输出由 Node 侧实跑采集（见 scripts/gen-video-commands.mjs），本脚本只负责渲染。
 """
 import json
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -13,7 +15,7 @@ import av
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = Path("F:/lceda-forge")
+ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "demo.mp4"
 W, H, FPS = 1920, 1080, 30
 MAX_LINES = 20  # 终端可见行数（超出则滚动显示最后 N 行，保证结论可见）
@@ -47,12 +49,16 @@ def find_font(size, bold=False):
     return ImageFont.load_default()
 
 
-# 符号替换表：msyh 不含 ✔✘– 的字形，用等价 ASCII 符号避免显示成方框
+# 符号替换表：msyh 缺这些字形，不替换会显示成方框（豆腐块）
+# 实测 msyh.ttc 缺：U+2714 ✔ / U+2718 ✘ / U+26A0 ⚠ / U+2194 ↔ / U+2139 ℹ / U+2713 ✓
 SYMBOL_MAP = str.maketrans({
-    "✔": "√",   # ✔ → √（msyh 有）
+    "✔": "√",   # ✔ → √
+    "✓": "√",   # ✓ → √
     "✘": "×",   # ✘ → ×
     "–": "-",   # – → -
     "⚠": "!",   # ⚠ → !
+    "↔": "<->",  # ↔ → <->
+    "ℹ": "i",   # ℹ → i
     "·": "·",
 })
 
@@ -60,6 +66,25 @@ SYMBOL_MAP = str.maketrans({
 def safe(text):
     """把字体缺字形的符号换成等价符号。"""
     return str(text).translate(SYMBOL_MAP)
+
+
+def wrap_line(draw, line, max_width, indent="    "):
+    """超宽行折行（**评审 P0-2**：镜头③两行尾部被右边界裁切，
+    丢了 ` 70,34.803]` 和 `cb2]`）。返回折行后的行列表。"""
+    if draw.textlength(safe(line), font=FONT) <= max_width:
+        return [line]
+    out = []
+    cur = ""
+    for ch in line:
+        trial = cur + ch
+        if draw.textlength(safe(trial), font=FONT) > max_width and cur:
+            out.append(cur)
+            cur = indent + ch
+        else:
+            cur = trial
+    if cur:
+        out.append(cur)
+    return out
 
 
 FONT = find_font(26)
@@ -142,9 +167,13 @@ def terminal_frame(lines, cmd, subtitle="", progress=None):
 
     # 输出行：只显示最后 N 行（终端滚动效果），保证关键结论可见
     visible = lines[-MAX_LINES:] if len(lines) > MAX_LINES else lines
+    max_w = W - 120  # 左右各留 60px
     for line in visible:
-        d.text((60, y), safe(line), font=FONT, fill=colorize(line))
-        y += 38
+        for piece in wrap_line(d, line, max_w):
+            d.text((60, y), safe(piece), font=FONT, fill=colorize(line))
+            y += 38
+            if y > H - 190:
+                break
         if y > H - 190:
             break
 
@@ -161,8 +190,19 @@ def terminal_frame(lines, cmd, subtitle="", progress=None):
 
 
 def run_cmd(args):
-    """实跑命令，返回输出行。"""
-    node = "F:/dsh-admited/data/dsh-home/dsh-runtimes/dsh-primary-runtime/dependencies/node/bin/node.exe"
+    """实跑命令，返回输出行。node 用环境变量或当前进程推断（换机可跑）。"""
+    node = os.environ.get("LCEDA_NODE") or shutil.which("node")
+    if not node:
+        # 兜底：DSH 自带 runtime（仅本机）
+        for c in [
+            "F:/dsh-admited/data/dsh-home/dsh-runtimes/dsh-primary-runtime/dependencies/node/bin/node.exe",
+            "F:/dsh-admited/resources/runtime/primary-runtime/dependencies/node/bin/node.exe",
+        ]:
+            if Path(c).exists():
+                node = c
+                break
+    if not node:
+        return ["✘ 找不到 node（设 LCEDA_NODE 环境变量或把 node 加进 PATH）"]
     try:
         out = subprocess.run(
             [node] + args, cwd=str(ROOT), capture_output=True, text=True,
@@ -176,9 +216,10 @@ def run_cmd(args):
 
 
 def main():
-    shots_file = ROOT / "scratch" / "video-shots.json"
+    # shots.json 在 docs/（**评审 P6**：scratch/ 被 gitignore，clone 出来的仓库没有）
+    shots_file = ROOT / "docs" / "video-shots.json"
     if not shots_file.exists():
-        print("✘ 缺 scratch/video-shots.json（由 scripts/gen-video-commands.mjs 生成）")
+        print("✘ 缺 docs/video-shots.json —— 先跑 `npm run video:shots`")
         sys.exit(1)
     shots = json.loads(shots_file.read_text(encoding="utf-8"))
 
@@ -219,12 +260,25 @@ def main():
         for _ in range(FPS):
             r.write(terminal_frame(lines, cmd, subtitle, progress=idx / total))
 
-    # 结尾卡（3s）
-    for _ in range(3 * FPS):
-        img = blank_frame(
-            "lceda-forge",
-            "github.com/WindyPro-rourou/lceda-forge  ·  #嘉立创EDA AI生态热身赛",
-        )
+    # 结尾卡（4s）：仓库地址 + 参赛话题（双标签）+ 现有限制 + 复现说明
+    for _ in range(4 * FPS):
+        img = Image.new("RGB", (W, H), BG)
+        d = ImageDraw.Draw(img)
+        d.rectangle([0, 0, W, 120], fill=BANNER)
+        d.text((60, 34), "lceda-forge", font=FONT_TITLE, fill=FG)
+        y = 170
+        for line, col in [
+            ("github.com/WindyPro-rourou/lceda-forge", BLUE),
+            ("", FG),
+            ("#嘉立创EDA AI生态热身赛", CYAN),
+            ("#嘉立创EDA CLI API AI硬件开发工具生态热身赛", CYAN),
+            ("", FG),
+            ("复现：git clone → npm test（547 断言）→ node src/cli.js check --demo", FG),
+            ("现有限制：离线模式跳过 export / 下单链接；drc / netlist / bom 需连 EDA 编辑器", YELLOW),
+            ("真实交付包因含客户数据未公开 —— 可用 test-fixtures/ 夹具验证同类逻辑", YELLOW),
+        ]:
+            d.text((60, y), safe(line), font=FONT, fill=col)
+            y += 46
         r.write(img)
 
     r.close()
