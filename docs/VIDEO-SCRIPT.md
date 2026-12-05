@@ -8,15 +8,15 @@
 > - [VIDEO-SUBTITLES.srt](VIDEO-SUBTITLES.srt) —— SRT 字幕（可直接导入 OBS / 剪映）
 > - 重新生成素材：`node scratch/gen-video-commands.mjs` / `node scratch/gen-subtitles.mjs`
 >
-> **视频简介必须包含**：`#嘉立创EDA CLI API AI硬件开发工具生态热身赛（活动页简称 #嘉立创EDA AI生态热身赛）`
-> 建议简介文案：`lceda-forge —— 嘉立创 EDA 工程锻造厂：检查→修复→生成→导出→成本→下单 一条龙。25 项校验 / 533 个断言 / 7 类真实缺陷命中。 #嘉立创EDA CLI API AI硬件开发工具生态热身赛（活动页简称 #嘉立创EDA AI生态热身赛）`
+> **视频简介必须包含**：`#嘉立创EDA AI生态热身赛（活动页正文） / #嘉立创EDA CLI API AI硬件开发工具生态热身赛（灵感库参赛速查）`
+> 建议简介文案：`lceda-forge —— 嘉立创 EDA 工程锻造厂：检查→修复→生成→导出→成本→下单 一条龙。25 项校验 / 533 个断言 / 7 类真实缺陷命中。 #嘉立创EDA AI生态热身赛（活动页正文） / #嘉立创EDA CLI API AI硬件开发工具生态热身赛（灵感库参赛速查）`
 
 ## 拍摄前准备（5 分钟）
 
 ```bash
 git clone https://github.com/WindyPro-rourou/lceda-forge.git
 cd lceda-forge
-node --test                                   # 确认 516 断言全绿
+node --test                                   # 确认 533 断言全绿
 node src/cli.js check --demo                  # 预跑一遍
 ```
 
@@ -164,7 +164,7 @@ node --test
 > 「533 个断言、46 个测试案例、3 个真实交付包验证、7 类真实缺陷命中。
 > 全部代码开源，MIT 许可，欢迎复现。」
 
-**字幕**：`#嘉立创EDA CLI API AI硬件开发工具生态热身赛（活动页简称 #嘉立创EDA AI生态热身赛）`
+**字幕**：`#嘉立创EDA AI生态热身赛（活动页正文） / #嘉立创EDA CLI API AI硬件开发工具生态热身赛（灵感库参赛速查）`
 
 ---
 
@@ -173,7 +173,7 @@ node --test
 - [ ] 终端字号 ≥18pt，1080p
 - [ ] 每条命令执行前清屏（`clear` / `cls`）
 - [ ] 真实交付包目录名脱敏（不要露出客户名）
-- [ ] 视频简介含 `#嘉立创EDA CLI API AI硬件开发工具生态热身赛（活动页简称 #嘉立创EDA AI生态热身赛）`
+- [ ] 视频简介含 `#嘉立创EDA AI生态热身赛（活动页正文） / #嘉立创EDA CLI API AI硬件开发工具生态热身赛（灵感库参赛速查）`
 - [ ] 结尾定格 3 秒在仓库地址
 - [ ] 旁白音量正常，字幕不遮挡命令输出
 

@@ -158,7 +158,7 @@ node src/cli.js pipeline --offline --dir ./real-delivery --out ./out --sets 5
   ────────────────────────────────────────────────────────
   结论：暂不可提交 ✘
   原因：还有 1 个阻断项未清零：connectivity
-  产物：F:\dsh-admited\data\tmp\lceda-video-RpTEEg\pl
+  产物：<临时目录>\pl
 ```
 
 **旁白**
@@ -233,7 +233,7 @@ node src/cli.js generate --spec examples/led.json --out ./generated
   布局（2 个器件）：
     D1       (80, 545)
     R1       (330, 545)
-  生成代码：place.js / wire.js / flags.js → F:\dsh-admited\data\tmp\lceda-video-RpTEEg\gen
+  生成代码：place.js / wire.js / flags.js → <临时目录>\gen
   ────────────────────────────────────────────────────────
   结论：方案就绪 ✔（用 `lceda-forge apply --dir <generated>` 写入画板）
 ```
@@ -296,7 +296,7 @@ node --test
 **旁白**
 > 全部代码开源，MIT 许可，欢迎复现。
 
-**字幕**：`#嘉立创EDA CLI API AI硬件开发工具生态热身赛`
+**字幕**：`#嘉立创EDA AI生态热身赛`（活动页正文） / `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`（灵感库参赛速查）
 
 ---
 
@@ -305,7 +305,7 @@ node --test
 - [ ] 终端字号 ≥18pt，1080p
 - [ ] 每条命令执行前清屏（`cls`）
 - [ ] 真实交付包目录名脱敏（不要露出客户名）
-- [ ] 视频简介含 `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`
+- [ ] 视频简介含 `#嘉立创EDA AI生态热身赛`（活动页正文） / `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`（灵感库参赛速查）
 - [ ] 镜头 4 必须演示「暂不可提交 ✘」的阻断场景（异常处理）
 - [ ] 结尾定格 3 秒在仓库地址
 - [ ] 旁白音量正常，字幕不遮挡命令输出

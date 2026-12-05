@@ -1,0 +1,30 @@
+fix: 合规审查 3 项必修 —— 证据快照过期 + 话题定性 + 数字矛盾
+
+## 必修 1（高）· 证据文件是过期快照
+docs/evidence/submit-evidence.json 里是 516/515/45 的旧数据，
+与当前代码（533/532/46）对不上 —— 直接冲击「数字由脚本真实运行采集」的承诺。
+→ 重跑 scratch/collect-evidence.mjs 覆盖。现为 533/532/0/46。
+
+## 必修 2（高）· 话题定性反了
+两个官方页面对「统一参赛话题」要求不一致：
+  活动页「统一参赛话题」正文：#嘉立创EDA AI生态热身赛
+  灵感库「参赛速查」：#嘉立创EDA CLI API AI硬件开发工具生态热身赛
+本项目最初把长标签当「规则原文」、把活动页标签当「简称」—— 反了。
+→ 9 份文档改为**双标签并列**，不称任何一方为「规则原文」。
+→ GitHub 仓库 About 描述同步（原先只有短标签）。
+
+## 必修 3（高）· 516 vs 533 数字矛盾
+README L497 / SUBMISSION §16 / VALIDATION §5 / VIDEO-SCRIPT L19 仍写 516。
+→ 统一为 533。
+
+## 建议项（一并处理）
+- npm i -g lceda-forge 是 404（registry 无此包）→ 改为 git clone
+- README §7 目录结构补 action/（GitHub Action，工具生态赛道的交付物）与 scratch/
+- README §9「DeepSeek/Claude/GPT ✅」是推论非实测 → 改为「已实测 DeepSeek + MiniMax」
+- VIDEO-COMMANDS 镜头 4/6 的本机临时路径脱敏（录屏会露馅）
+- VIDEO-SUBTITLES.srt 字幕改双标签
+
+三条发布命令全绿：533/532/0/1 skipped · 链接失效 0 · 残留 0
+合规自查 8 项：证据 533/532/46 · 双标签 · 无 npm i -g · 无本机路径 · README 有 action/
+
+#嘉立创EDA AI生态热身赛 #嘉立创EDA CLI API AI硬件开发工具生态热身赛

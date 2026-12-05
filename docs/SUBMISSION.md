@@ -1,6 +1,6 @@
 # lceda-forge · 赛事提交报告
 
-> `#嘉立创EDA CLI API AI硬件开发工具生态热身赛（活动页简称 #嘉立创EDA AI生态热身赛）`
+> `#嘉立创EDA AI生态热身赛（活动页正文） / #嘉立创EDA CLI API AI硬件开发工具生态热身赛（灵感库参赛速查）`
 
 **项目**：lceda-forge —— 嘉立创 EDA 工程锻造厂
 **仓库**：https://github.com/WindyPro-rourou/lceda-forge
@@ -34,7 +34,7 @@
 | GitHub 公开仓库 + 中文 README | `WindyPro-rourou/lceda-forge` | ✅ |
 | 目标验收表 | README §4（46 个测试案例逐条列预期结果） | ✅ |
 | 真实连续 Commit 记录 | 单日 14 轮交叉评审，几十个连续 commit | ✅ |
-| ≥3 个可运行测试案例 + 预期结果 | **46 个案例 / 516 断言**（fail 0） | ✅ 远超 |
+| ≥3 个可运行测试案例 + 预期结果 | **46 个案例 / 533 断言**（fail 0） | ✅ 远超 |
 | 安装步骤 + 运行命令 | README §1（零依赖，`git clone` 即可跑） | ✅ |
 | 实际功能 + 可验证价值 | 3 套真实交付包命中 **7 类真实缺陷** | ✅ |
 | 统一参赛话题 | `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`（README + 视频简介） | ✅ |
@@ -288,7 +288,7 @@ help
 ```bash
 git clone https://github.com/WindyPro-rourou/lceda-forge.git
 cd lceda-forge
-node --test                              # 516 断言全绿
+node --test                              # 533 断言全绿
 node src/cli.js check --demo             # 25 项检查：15 通过 / 10 跳过
 node src/cli.js check --demo --scenario fail   # 注入缺陷
 ```
@@ -318,12 +318,12 @@ node src/cli.js check --demo --scenario fail   # 注入缺陷
 
 | 文档 | 大小 | 用途 |
 |---|---|---|
-| `README.md` | 38.9KB | 功能全景 / 目标验收表 / 46 个测试案例表 / 已知限制 |
+| `README.md` | 39.2KB | 功能全景 / 目标验收表 / 46 个测试案例表 / 已知限制 |
 | `skill/SKILL.md` | 9.9KB | Agent 技能说明：30+ 行决策表 / 退出码 / 已知陷阱 / 官方阈值速查 |
 | `docs/VALIDATION.md` | 10.8KB | 真实项目验证报告（4 个样本 / 7 类缺陷 / 安全间距实测） |
 | `docs/KNOWN-LIMITS.md` | 11.3KB | 逐功能限制表（含 fix/pipeline/generate/diff/cost/clearance） |
-| `docs/WIKI-INDEX.md` | 12.4KB | 官方 wiki 索引 + 已实现的 11 条规则 + 官方阈值 + 实测纠正 |
-| `docs/VIDEO-SCRIPT.md` | 6.2KB | 4 分钟 8 分镜演示脚本 |
+| `docs/WIKI-INDEX.md` | 12.5KB | 官方 wiki 索引 + 已实现的 11 条规则 + 官方阈值 + 实测纠正 |
+| `docs/VIDEO-SCRIPT.md` | 6.3KB | 4 分钟 8 分镜演示脚本 |
 | `docs/COMPATIBILITY.md` | 7.5KB | 多模型兼容性记录（T1–T5 验证协议） |
 
 ---
@@ -333,7 +333,7 @@ node src/cli.js check --demo --scenario fail   # 注入缺陷
 | 部分 | 文件数 | 大小 |
 |---|---|---|
 | `src/` | 55 | 415KB |
-| `test/` | 45 | 283KB |
+| `test/` | 46 | 293KB |
 
 **零运行时依赖**：含自研 xlsx 读取（ZIP central directory + `zlib.inflateRawSync`）与 Gerber ZIP 展开。
 
@@ -395,6 +395,6 @@ node src/cli.js check --offline --dir <dir> --html report.html
 - **25 项校验 / 533 个断言 / 14 个命令 / 7 份文档**
 - **3 个真实交付包验证**，命中 **7 类真实缺陷**；`courtyard` / `clearance` / `silkscreen` / `three-w` / `stackup-quality` / `island` 等**几何与规则类检查器零误报**（样本 A/B 的 DRC 全绿板上全部 pass —— 注：`island` 带 40 个孤铜 warn、`three-w` 带 20 条 3W 违规 warn、`silkscreen` 带 7 条提示，这些都是**真实提示**不是误报）。`connectivity` 报出的样本 A 断网是**真实缺陷**（9 个 GND 焊盘不在任何实际铜皮内），不是误报
 - **修复闭环**：`check → fix → recheck` 实测通过，给出可提交性判定
-- **本地三条发布命令全绿**（516/515/0/1 · 链接失效 0 · 残留 0）
+- **本地三条发布命令全绿**（533/532/0/1 · 链接失效 0 · 残留 0）
 
-`#嘉立创EDA CLI API AI硬件开发工具生态热身赛（活动页简称 #嘉立创EDA AI生态热身赛）`
+`#嘉立创EDA AI生态热身赛（活动页正文） / #嘉立创EDA CLI API AI硬件开发工具生态热身赛（灵感库参赛速查）`

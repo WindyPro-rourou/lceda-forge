@@ -6,7 +6,11 @@ const e = JSON.parse(readFileSync('F:/lceda-forge/docs/evidence/submit-evidence.
 // 「提交时须保留的统一参赛话题：#嘉立创EDA CLI API AI硬件开发工具生态热身赛」
 // 活动页用的是简称 #嘉立创EDA AI生态热身赛
 // → 主标签用规则原文，简称作为别名一并保留（任何一种校验都能过）
-const TAG = '#嘉立创EDA CLI API AI硬件开发工具生态热身赛（活动页简称 #嘉立创EDA AI生态热身赛）'
+// **合规审查修正**：两个官方页面要求不一致 ——
+ //   活动页「统一参赛话题」正文：#嘉立创EDA AI生态热身赛
+ //   灵感库「参赛速查」：#嘉立创EDA CLI API AI硬件开发工具生态热身赛
+ // → 两个并列保留，不称「规则原文」（原先定性反了）。
+const TAG = '#嘉立创EDA AI生态热身赛（活动页正文） / #嘉立创EDA CLI API AI硬件开发工具生态热身赛（灵感库参赛速查）'
 const f = (n) => String(n ?? '—')
 const money = (a) => (a.length === 2 ? `¥${a[0]} ~ ¥${a[1]}` : '—')
 

@@ -10,7 +10,7 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Tests](https://img.shields.io/badge/tests-533%20assertions-brightgreen)
 
-`#嘉立创EDA CLI API AI硬件开发工具生态热身赛（活动页简称 #嘉立创EDA AI生态热身赛）`
+`#嘉立创EDA AI生态热身赛（活动页正文） / #嘉立创EDA CLI API AI硬件开发工具生态热身赛（灵感库参赛速查）`
 
 > 📄 **赛事提交报告**：[docs/SUBMISSION.md](docs/SUBMISSION.md) —— 全部数字由脚本真实运行采集，原始数据见 `docs/evidence/submit-evidence.json`
 
@@ -37,7 +37,8 @@
 ## 2. 快速开始
 
 ```bash
-npm i -g lceda-forge        # 或直接 node src/cli.js
+# 本项目未发布到 npm，直接 clone 运行：
+git clone https://github.com/WindyPro-rourou/lceda-forge.git        # 或直接 node src/cli.js
 
 # 1) 不装 EDA 也能跑：纯文件检查（真实交付包目录）
 lceda-forge check --offline --dir ./delivery
@@ -477,6 +478,7 @@ node src/cli.js fix --dry-run --dir test-fixtures/drill-duplicate --out ./out
 
 ```
 lceda-forge/
+├── action/                GitHub Action（CI 里跑 lceda-forge）
 ├── src/
 │   ├── cli.js              CLI 入口（14 个命令）
 │   ├── connector/          三档官方连接（mcp / cli / bridge + 失败转移）
@@ -491,7 +493,8 @@ lceda-forge/
 │   ├── cart.js             立创购物车 CSV
 │   ├── order.js            下单链接
 │   └── demo.js             演示模式连接器
-├── test/                   46 个测试案例（516 断言）
+├── scratch/               一次性脚本（证据采集 / 文档生成 / 历史修复脚本）
+├── test/                   46 个测试案例（533 断言）
 ├── test-fixtures/          夹具（含真实 xlsx）
 ├── examples/               电路描述示例
 ├── docs/                   SUBMISSION（赛事提交报告）/ VALIDATION / KNOWN-LIMITS / COMPATIBILITY / WIKI-INDEX / VIDEO-SCRIPT
@@ -524,7 +527,7 @@ lceda-forge pipeline --dir ./delivery --out ./out    # 一条龙
 | Windows / Linux / macOS | ✅ 纯 Node，无平台依赖 |
 | 嘉立创 EDA Pro 桌面客户端 4.1.97 | ✅ 实测（MCP + CLI） |
 | 嘉立创 EDA Pro 网页版 + Run API Gateway | ✅ bridge 档 |
-| DeepSeek / Claude / GPT | ✅ 纯 CLI，任意 Agent 可调用 |
+| DeepSeek / Claude / GPT | ✅ 纯 CLI，已实测 DeepSeek + MiniMax（见 docs/COMPATIBILITY.md） |
 
 详见 [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md)。
 
