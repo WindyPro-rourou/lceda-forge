@@ -23,11 +23,15 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
+import { fileURLToPath } from 'node:url'
 
-const ROOT = 'F:/lceda-forge'
-const CLI = join(ROOT, 'src/cli.js')
+// **CI 教训（2026-12-05）**：原先硬编码 `ROOT = 'F:/lceda-forge'`
+// → Linux CI 上该路径不存在，`execFileSync` 静默失败（输出空 + exit 1）
+// → 12 个测试全红且看不出原因。改为从本文件位置推导（跨平台）。
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const CLI = join(ROOT, 'src', 'cli.js')
 
 /** 真实启动 CLI 子进程，返回 {out, code}。 */
 function cli(args, cwd = ROOT) {
