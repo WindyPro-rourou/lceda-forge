@@ -14,10 +14,12 @@ function run(args, cwd = ROOT) {
 }
 
 // 1) 测试
-// **评审（第 12 轮）**：裸 `--test` 会自动发现 `scripts/test-quant.mjs`（零断言的实验脚本），
-// 让断言数虚高 1（517 vs 真值 516）→ 文档每次自愈都写回 517，与 `npm test` 的 516 永久矛盾。
-// 限定到 test/*.test.mjs，与 package.json 的 test 脚本一致。
-const testOut = run(['--test', 'test/*.test.mjs'])
+// **评审（第 12 轮）**：裸 `--test` 会自动发现 `scripts/quant-probe.mjs`（零断言的实验脚本），
+// 让断言数虚高 → 文档每次自愈都写回错值，与 `npm test` 永久矛盾。
+// **CI 教训（2026-12-05）**：`node --test test/*.test.mjs` 在 Node 20 **不支持 glob**
+// （Node 21+ 才支持）→ CI 报 `Could not find '.../test/*.test.mjs'` → exit 1。
+// → 统一走 scripts/run-tests.mjs（枚举文件后传显式列表，Node 18/20/22/24 都能跑）。
+const testOut = run(['scripts/run-tests.mjs'])
 out.tests = {
   total: Number(/tests (\d+)/.exec(testOut)?.[1] ?? 0),
   pass: Number(/pass (\d+)/.exec(testOut)?.[1] ?? 0),

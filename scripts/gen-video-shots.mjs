@@ -64,7 +64,8 @@ const shots = [
     title: '⑥ 质量保证与现有限制',
     desc: '547 个断言 · 15 轮交叉评审 · 46+ 个真实缺陷',
     cmd: 'npm run release:gate   # test + check + sync:docs',
-    args: ['--test', 'test/*.test.mjs'],
+    // **CI 教训**：Node 20 不支持 glob → 走 run-tests.mjs
+    args: ['scripts/run-tests.mjs'],
     tail: 8,
     subtitle: '现有限制：离线模式跳过 export/下单；drc/netlist/bom 需连 EDA；真实交付包因含客户数据未公开',
     duration: 10,

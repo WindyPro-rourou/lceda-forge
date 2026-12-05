@@ -502,18 +502,18 @@
   "size": {
     "src": {
       "files": 55,
-      "bytes": 425132
+      "bytes": 425022
     },
     "test": {
       "files": 47,
-      "bytes": 312582
+      "bytes": 312552
     }
   },
   "docs": [
     {
       "file": "README.md",
       "exists": true,
-      "kb": 39.2
+      "kb": 39.3
     },
     {
       "file": "skill/SKILL.md",
@@ -538,12 +538,12 @@
     {
       "file": "docs/VIDEO-SCRIPT.md",
       "exists": true,
-      "kb": 6.3
+      "kb": 6.8
     },
     {
       "file": "docs/COMPATIBILITY.md",
       "exists": true,
-      "kb": 7.5
+      "kb": 8.3
     }
   ]
 }
