@@ -195,7 +195,7 @@ test('case-40p: isHighSpeed 识别带后缀的高速网络（评审 H11）', () 
   assert.equal(isHighSpeed('USB_VBUS'), false, 'USB_VBUS 是电源')
 })
 
-test('case-40q: isTestNet 排除探测/测试网络（deepseek 评审）', () => {
+test('case-40q: isTestNet 排除探测/测试网络（M4 评审）', () => {
   for (const n of ['PROBE_DP', 'PROBE_DM', 'PROBE_ADC', 'TEST_CLK', 'TP_SCK', 'ADC_IN']) {
     assert.equal(isTestNet(n), true, `${n} 是测试网络`)
     assert.equal(isHighSpeedSignal(n), false, `${n} 不应套 3W`)

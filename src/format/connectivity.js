@@ -71,7 +71,7 @@ export function pointInPolygon(x, y, poly) {
  *   - `[["R", x, y, w, h, 0, 0]]` —— **矩形**（USB 灯的 POUR 就是这个格式）
  *   - `[["C", cx, cy, r, 0, 0]]` —— 圆（罕见）
  *
- * **评审（deepseek 2.2）**：旧实现 `inner.filter(v => typeof v === 'number')`
+ * **评审 M4 2.2）**：旧实现 `inner.filter(v => typeof v === 'number')`
  * 把 `["R",75,1550,2220,1535,0,0]` 解析成 3 个垃圾点 `(75,1550)(2220,1535)(0,0)`，
  * 这个「三角形」到板框 bbox 的距离恰好 15mil —— **纯属巧合**，
  * 真实区域是 x=75..2295、y=15..1550（R = x, y, width, height，单位 10mil）。
@@ -323,7 +323,7 @@ export function collectGeometry(records) {
     } else if (r.type === 'POURED' && r.body !== null) {
       // **实际铜皮**（POURED.pourFill）—— 比 POUR 的设计区域准确得多。
       //
-      // 评审（deepseek-v4.1-flash）指出：旧实现用 POUR.path（设计区域，
+      // 评审 M4 ）指出：旧实现用 POUR.path（设计区域，
       // 整板内缩 12mil 的多边形），导致「落在该多边形内的同网络焊盘全部 union」
       // → GND 永远连通，与实际铜皮是否被走线割裂无关（结构性漏报）。
       // 实测：去掉所有 GND 走线+过孔仅保留铺铜 → GND 仍是 1 组；

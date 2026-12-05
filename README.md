@@ -292,7 +292,7 @@ lceda-forge check --dir ./delivery --html report.html
 | A13 | 547 个测试断言（47 个测试案例），本地三条发布命令全绿 | ✅ |
 | A14 | 真实交付包验证（3 个样本，命中 7 类真实缺陷） | ✅ |
 | A15 | **官方 `eda.*` API 契约测试**（case-46，锁定 5 个 api 类检查器确实调官方 API） | ✅ |
-| A16 | **多模型兼容性实测**（DeepSeek + MiniMax，T1–T5 全通过） | ✅ |
+| A16 | **模型兼容性实测**（MiniMax M4，T1–T5 全通过；其它厂商待补测） | ✅ |
 | A17 | **演示视频**（`docs/demo.mp4`，6 镜头真实命令输出 + 字幕） | ✅ |
 
 ### 4.1 赛事规则核对（2026-12-05）
@@ -528,7 +528,7 @@ lceda-forge pipeline --dir ./delivery --out ./out    # 一条龙
 | Windows / Linux / macOS | ✅ 纯 Node，无平台依赖 |
 | 嘉立创 EDA Pro 桌面客户端 4.1.97 | ✅ 实测（MCP + CLI） |
 | 嘉立创 EDA Pro 网页版 + Run API Gateway | ✅ bridge 档 |
-| DeepSeek / Claude / GPT | ✅ 纯 CLI，已实测 DeepSeek + MiniMax（见 docs/COMPATIBILITY.md） |
+| MiniMax M4（已实测）| ✅ 纯 CLI，不绑定模型；其它厂商待补测（见 docs/COMPATIBILITY.md） |
 
 详见 [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md)。
 

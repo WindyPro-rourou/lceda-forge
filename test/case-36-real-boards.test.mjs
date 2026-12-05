@@ -62,7 +62,7 @@ const PKGS = [
 const MUST_PASS = [
   'courtyard', 'clearance', 'silkscreen', 'island', 'three-w', 'stackup-quality',
   'stackup', 'format', 'dfm', 'via-dfm', 'erc', 'drill-count', 'deliverable', 'bom-file',
-  'design-rule', // 已修：从 .epcb2 的 RULE 记录读线宽规则（deepseek 4.1）
+  'design-rule', // 已修：从 .epcb2 的 RULE 记录读线宽规则（M4 4.1）
   // 注：connectivity 不在 MUST_PASS —— 评审 CRITICAL-2 修复后，样本 A 暴露了
   // 真实的 GND 断网（9 个焊盘不在实际铜皮内）。旧实现用 POUR 设计区域判定 → 假 PASS。
 ]

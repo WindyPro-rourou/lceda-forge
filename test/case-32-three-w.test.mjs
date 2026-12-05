@@ -48,7 +48,7 @@ test('case-32b: isHighSpeed 识别官方列举的高速信号', () => {
   }
 })
 
-test('case-32b2: isTestNet 排除测试/探测网络（deepseek 评审指出的误报）', () => {
+test('case-32b2: isTestNet 排除测试/探测网络（M4 评审指出的误报）', () => {
   // PROBE_DP / PROBE_DM 是 ADC 探测支线，不是高速信号
   for (const n of ['PROBE_DP', 'PROBE_DM', 'PROBE_ADC', 'TEST_CLK', 'TP_SCK', 'ADC_IN', 'SENSE_DP', 'DEBUG_SCK']) {
     assert.equal(isTestNet(n), true, `${n} 应识别为测试网络`)

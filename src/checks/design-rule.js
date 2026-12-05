@@ -30,7 +30,7 @@ const PROCESS_MIN_MM = 0.127
 /**
  * 从 `.epcb2` 的 RULE 记录提取线宽规则。
  *
- * **评审 deepseek 4.1**：`.epcb2` 里有 17 条 RULE 记录，其中
+ * **评审 M4 4.1**：`.epcb2` 里有 17 条 RULE 记录，其中
  * `["RULE","TRACK","copperThickness1oz"]` / `copperThickness2oz` 就是线宽规则：
  *   `{"unit":"mm","track":{"isOpen":true,"content":[{"layerId":1,"stroMin":7.9921,"stroDef":10,"stroMax":100}]}}`
  *

@@ -46,7 +46,7 @@ export async function run(ctx = {}) {
   const sources = files.filter((f) => SOURCE_EXT.has(extname(f.name).toLowerCase()))
   if (sources.length > 1) {
     const infos = sources.map((f) => ({ name: f.name, size: f.size, sha: sha256Of(f.path), mtime: mtimeOf(f.path) }))
-    // **评审（deepseek）**：旧实现用 `Math.round(size/1024)` 分桶，
+    // **评审 M4 ）**：旧实现用 `Math.round(size/1024)` 分桶，
     // 把差 31 字节的两份文件（4083561 vs 4083592）说成「大小相同」。
     // 改为**精确字节比较**；「同一交付目录有多份源工程」本身是 WARN 级
     // （无法判断哪份是最终版），不是阻断级缺陷。

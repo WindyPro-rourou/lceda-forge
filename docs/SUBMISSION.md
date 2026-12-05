@@ -324,7 +324,7 @@ node src/cli.js check --demo --scenario fail   # 注入缺陷
 | `docs/KNOWN-LIMITS.md` | 11.3KB | 逐功能限制表（含 fix/pipeline/generate/diff/cost/clearance） |
 | `docs/WIKI-INDEX.md` | 12.5KB | 官方 wiki 索引 + 已实现的 11 条规则 + 官方阈值 + 实测纠正 |
 | `docs/VIDEO-SCRIPT.md` | 6.8KB | 4 分钟 8 分镜演示脚本 |
-| `docs/COMPATIBILITY.md` | 7.5KB | 多模型兼容性记录（T1–T5 验证协议） |
+| `docs/COMPATIBILITY.md` | 8.3KB | 多模型兼容性记录（T1–T5 验证协议） |
 
 ---
 
@@ -347,7 +347,7 @@ node src/cli.js check --demo --scenario fail   # 注入缺陷
 | Windows / Linux / macOS | ✅ 纯 Node，无平台依赖 |
 | 嘉立创 EDA Pro 桌面客户端 4.1.97 | ✅ 实测（MCP + CLI） |
 | 嘉立创 EDA Pro 网页版 + Run API Gateway | ✅ bridge 档 |
-| DeepSeek / 任意 Agent | ✅ 纯 CLI，不绑定模型 |
+| MiniMax M4（已实测）| ✅ 纯 CLI，不绑定模型；其它厂商待补测 |
 
 ---
 

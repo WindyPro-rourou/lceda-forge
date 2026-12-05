@@ -77,7 +77,7 @@ export function isHighSpeed(net) {
 /**
  * 测试点 / 探测支线 / ADC 采样网络 —— **不是高速信号**。
  *
- * 实测（deepseek-v4.1-flash 评审）：WORDO 4L 的 `PROBE_DP` / `PROBE_DM` / `PROBE_ADC`
+ * 实测（M4 评审）：WORDO 4L 的 `PROBE_DP` / `PROBE_DM` / `PROBE_ADC`
  * 被 `DP|DM` 正则命中，产生 22 条 3W 告警里的多条误报（ADC 探测支线不是高速信号）。
  */
 const LOW_SPEED_OVERRIDE = /(^|_)(PROBE|TEST|TESTPOINT|TP|ADC|SENSE|MONITOR|DEBUG)(_|$)/i
@@ -163,7 +163,7 @@ export async function run(ctx = {}) {
   const cwd = ctx.cwd ?? process.cwd()
   const config = ctx.config ?? {}
   const limits = { ...DEFAULTS, ...(config.expect ?? {}) }
-  // **评审 deepseek 3.3**：目录里有多份 .epcb2 时若全部遍历，统计量会翻倍
+  // **评审 M4 3.3**：目录里有多份 .epcb2 时若全部遍历，统计量会翻倍
   // （实测 WORDO 报 144 网络/718 焊盘/2386 线段，真值 72/359/1193）。
   // 统一用 locatePcb 只分析主文件（标准工程布局优先，其次取最大文件）。
   const files = (() => {

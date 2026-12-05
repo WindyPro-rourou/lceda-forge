@@ -1,7 +1,7 @@
 /**
  * 定位「主」`.epcb2` 文件。
  *
- * ## 为什么需要（评审 deepseek 3.3）
+ * ## 为什么需要（评审 M4 3.3）
  *
  * 真实交付目录里常有**多份** `.epcb2`（如 `PCB_WORDO_4L_LOWCOST_FINAL.epcb2`
  * 与 `PCB_WORDO_4L_REDESIGN.epcb2`）。若检查器遍历所有 `.epcb2`，
