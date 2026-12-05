@@ -1,0 +1,31 @@
+refactor: 活脚本从 scratch/ 迁到 scripts/ + .gitignore 忽略 scratch/
+
+## 合规审查指出的问题
+scratch/ 有 118 个文件（27 个 fix-*.mjs / 9 个 commit-msg-*.txt /
+21 个 verify-bench 类 / 54 个其它），**未被 .gitignore 排除，会随仓库公开**：
+- 含旧标签 `#嘉立创EDA AI生态热身赛`
+- 含硬编码本机路径 `F:/GPT-goal`、`F:/dsh-admited`
+- README §7 目录结构没提 scratch/，评委会看到「历史草稿 + 本机路径」
+
+## 迁移（4 个活文件 → scripts/，成为正式工具）
+  scratch/collect-evidence.mjs    → scripts/collect-evidence.mjs（证据采集）
+  scratch/gen-subtitles.mjs       → scripts/gen-subtitles.mjs（SRT 字幕生成）
+  scratch/gen-video-commands.mjs  → scripts/gen-video-commands.mjs（视频命令素材）
+  scratch/quant-probe.mjs         → scripts/quant-probe.mjs（量化探针）
+
+引用同步更新 6 个文件（REVIEW-LOG / SUBMISSION / VIDEO-COMMANDS / VIDEO-SCRIPT /
+collect-evidence / sync-doc-numbers）。
+
+## .gitignore 加 scratch/
+一次性脚本与历史草稿不再公开。
+
+## package.json 新增 4 个 npm scripts（工具可发现）
+  npm run evidence          采集证据到 docs/evidence/
+  npm run video:commands    生成视频命令素材
+  npm run video:subtitles   生成 SRT 字幕
+  npm run release:gate      三条发布命令一次跑完
+
+三条发布命令全绿：547/546/0/1 skipped · 链接失效 0 · 残留 0
+迁移后脚本实跑验证：collect-evidence ✔ gen-subtitles ✔（9 条字幕）
+
+#嘉立创EDA AI生态热身赛 #嘉立创EDA CLI API AI硬件开发工具生态热身赛

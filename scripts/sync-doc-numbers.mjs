@@ -9,7 +9,7 @@ const NODE = process.execPath
 function realTestNumbers() {
   let out = ''
   try {
-    // **评审（第 12 轮）**：裸 `--test` 会抓 `scratch/test-quant.mjs`（零断言的实验脚本），
+    // **评审（第 12 轮）**：裸 `--test` 会抓 `scripts/test-quant.mjs`（零断言的实验脚本），
     // 让断言数虚高 1（517 vs 真值 516）→ 每次 sync 都把 517 写回文档，与 `npm test` 永久矛盾。
     // 限定到 test/*.test.mjs，与 package.json 的 test 脚本一致。
     out = execFileSync(NODE, ['--test', 'test/*.test.mjs'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] })

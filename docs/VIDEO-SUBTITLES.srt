@@ -32,4 +32,4 @@ check → fix → recheck → export → cart → order，给出可提交性判�
 
 9
 00:04:10,000 --> 00:04:14,000
-#嘉立创EDA AI生态热身赛  #嘉立创EDA CLI API AI硬件开发工具生态热身赛
+#嘉立创EDA CLI API AI硬件开发工具生态热身赛

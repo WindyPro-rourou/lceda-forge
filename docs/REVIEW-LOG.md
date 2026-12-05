@@ -215,7 +215,7 @@ USB 灯 POUR 是 `["R",75,1550,2220,1535,0,0]`，板框 bbox `x=57.86..2319.20�
 |---|---|---|
 | 7 | pipeline `BLOCKING` 不含 connectivity（**安全性**：样本 A 有真实 GND 断网仍判「可以提交制造」） | 补进 `connectivity`/`erc`/`version`；复检跑全部阻断项 |
 | 8 | `finish()` 只认 recheck → 在线模式 drc/netlist/net-pcb 阻断被静默丢弃（**安全性**） | verdict 取 check ∪ recheck 并集；新增 `RECHECK_RUNS` 导出 |
-| 9 | 裸 `--test` 抓 `scratch/test-quant.mjs`（零断言 + 硬编码 `F:/GPT-goal`）→ **CI 必挂** | `package.json` 限定 `test/*.test.mjs` |
+| 9 | 裸 `--test` 抓 `scripts/test-quant.mjs`（零断言 + 硬编码 `F:/GPT-goal`）→ **CI 必挂** | `package.json` 限定 `test/*.test.mjs` |
 | 9 | `pipeline.js` 复检失败原因写死成 version（**代码 bug**） | 改为列出实际失败项 |
 | 10 | §4 缺陷表 8 行 vs 标题「7 类」；缺陷 #2「内部重复」实测为 0 | 删除不存在的第 2 类，编号顺延为 1-7 |
 | 11 | 文档教的复现命令仍产出 517（与文档写的 516 矛盾） | `test-quant.mjs` → `quant-probe.mjs`（去掉 `test-` 前缀），裸 `--test` 回到 516 |

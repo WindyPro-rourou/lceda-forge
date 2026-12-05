@@ -6,7 +6,7 @@
 **仓库**：https://github.com/WindyPro-rourou/lceda-forge
 **定位**：从「画完」到「能提交制造」的完整闭环 —— 检查 → 修复 → 生成 → 导出 → 成本 → 下单
 
-> 本报告所有数字均由 `scratch/collect-evidence.mjs` **真实运行采集**，
+> 本报告所有数字均由 `scripts/collect-evidence.mjs` **真实运行采集**，
 > 原始数据见 `docs/evidence/submit-evidence.json`。§4 缺陷表 / §4.1 / §10 / §14 为人工归纳，其余数字均为实测。
 
 ---
@@ -201,7 +201,7 @@ help
 
 ### 5.2 关键检查器在真实板上的实测输出
 
-以下数字由 `scratch/collect-evidence.mjs` 实跑采集（不是手填）：
+以下数字由 `scripts/collect-evidence.mjs` 实跑采集（不是手填）：
 
 - **courtyard（样本 A）**：元件 102 个（102 个有本体轮廓）· 3846 对同层 · 重叠 0
 - **connectivity（样本 A）**：1 个网络物理未连通
