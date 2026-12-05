@@ -1,17 +1,32 @@
 # 演示视频脚本（约 4 分钟）
 
 > 目标：让评委在 4 分钟内看懂「这是什么 / 解决什么真问题 / 怎么用 / 怎么复现」。
-> 录制方式：OBS / Windows 录屏，1080p，命令窗口字号 ≥18pt。
 >
-> **配套素材（已生成）**：
+> ## ✅ 视频已生成：[demo.mp4](demo.mp4)（1920×1080 / 30fps / 67.9s / 2.75MB）
+>
+> **无需 OBS 手工录制** —— 视频由脚本**离屏渲染**（不干扰桌面），
+> 所有终端输出是 `scripts/gen-video-shots.mjs` **实跑命令**的真实结果。
+>
+> 重新生成：
+> ```bash
+> npm run video:shots     # 生成镜头配置（6 个镜头的命令 + 字幕）
+> npm run video:render    # 渲染 MP4（Python + PyAV，无需 ffmpeg）
+> ```
+>
+> 渲染脚本 `scripts/gen-demo-video.py`：
+> - 用 PyAV 编码 H.264（环境无 ffmpeg）
+> - 逐行显示真实输出（终端滚动效果）+ 底部字幕 + 进度条
+> - 符号替换：msyh 字体缺 ✔✘ 字形 → 替换为 √ ×（避免显示方框）
+>
+> **视频简介必须包含**：`#嘉立创EDA AI生态热身赛` / `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`
+> 建议简介文案：`lceda-forge —— 嘉立创 EDA 工程锻造厂：检查→修复→生成→导出→成本→下单 一条龙。25 项校验 / 547 个断言 / 7 类真实缺陷命中。 #嘉立创EDA AI生态热身赛 #嘉立创EDA CLI API AI硬件开发工具生态热身赛`
+>
+> **配套素材**：
 > - [VIDEO-COMMANDS.md](VIDEO-COMMANDS.md) —— 8 个镜头的**可复现命令 + 真实输出**（脚本实跑截取）
 > - [VIDEO-SUBTITLES.srt](VIDEO-SUBTITLES.srt) —— SRT 字幕（可直接导入 OBS / 剪映）
-> - 重新生成素材：`node scripts/gen-video-commands.mjs` / `node scripts/gen-subtitles.mjs`
->
-> **视频简介必须包含**：`#嘉立创EDA AI生态热身赛（活动页正文） / #嘉立创EDA CLI API AI硬件开发工具生态热身赛（灵感库参赛速查）`
-> 建议简介文案：`lceda-forge —— 嘉立创 EDA 工程锻造厂：检查→修复→生成→导出→成本→下单 一条龙。25 项校验 / 547 个断言 / 7 类真实缺陷命中。 #嘉立创EDA AI生态热身赛（活动页正文） / #嘉立创EDA CLI API AI硬件开发工具生态热身赛（灵感库参赛速查）`
+> - [demo.mp4](demo.mp4) —— **已渲染的演示视频**
 
-## 拍摄前准备（5 分钟）
+## 拍摄前准备（若要手工重录）
 
 ```bash
 git clone https://github.com/WindyPro-rourou/lceda-forge.git

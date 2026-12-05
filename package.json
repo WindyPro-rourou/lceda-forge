@@ -23,8 +23,11 @@
     "sync:docs": "node scripts/sync-doc-numbers.mjs",
     "demo": "node src/cli.js check --demo",
     "evidence": "node scripts/collect-evidence.mjs",
+    "submission": "node scripts/gen-submission.mjs",
     "video:commands": "node scripts/gen-video-commands.mjs",
     "video:subtitles": "node scripts/gen-subtitles.mjs",
+    "video:shots": "node scripts/gen-video-shots.mjs",
+    "video:render": "python scripts/gen-demo-video.py",
     "release:gate": "npm test && npm run check && npm run sync:docs"
   },
   "keywords": [

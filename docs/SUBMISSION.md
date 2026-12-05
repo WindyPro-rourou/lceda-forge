@@ -6,7 +6,7 @@
 **仓库**：https://github.com/WindyPro-rourou/lceda-forge
 **定位**：从「画完」到「能提交制造」的完整闭环 —— 检查 → 修复 → 生成 → 导出 → 成本 → 下单
 
-> 本报告所有数字均由 `scripts/collect-evidence.mjs` **真实运行采集**，
+> 本报告所有数字均由 `scratch/collect-evidence.mjs` **真实运行采集**，
 > 原始数据见 `docs/evidence/submit-evidence.json`。§4 缺陷表 / §4.1 / §10 / §14 为人工归纳，其余数字均为实测。
 
 ---
@@ -201,7 +201,7 @@ help
 
 ### 5.2 关键检查器在真实板上的实测输出
 
-以下数字由 `scripts/collect-evidence.mjs` 实跑采集（不是手填）：
+以下数字由 `scratch/collect-evidence.mjs` 实跑采集（不是手填）：
 
 - **courtyard（样本 A）**：元件 102 个（102 个有本体轮廓）· 3846 对同层 · 重叠 0
 - **connectivity（样本 A）**：1 个网络物理未连通
@@ -318,12 +318,12 @@ node src/cli.js check --demo --scenario fail   # 注入缺陷
 
 | 文档 | 大小 | 用途 |
 |---|---|---|
-| `README.md` | 39.2KB | 功能全景 / 目标验收表 / 47 个测试案例表 / 已知限制 |
+| `README.md` | 39.3KB | 功能全景 / 目标验收表 / 47 个测试案例表 / 已知限制 |
 | `skill/SKILL.md` | 9.9KB | Agent 技能说明：30+ 行决策表 / 退出码 / 已知陷阱 / 官方阈值速查 |
 | `docs/VALIDATION.md` | 10.8KB | 真实项目验证报告（4 个样本 / 7 类缺陷 / 安全间距实测） |
 | `docs/KNOWN-LIMITS.md` | 11.3KB | 逐功能限制表（含 fix/pipeline/generate/diff/cost/clearance） |
 | `docs/WIKI-INDEX.md` | 12.5KB | 官方 wiki 索引 + 已实现的 11 条规则 + 官方阈值 + 实测纠正 |
-| `docs/VIDEO-SCRIPT.md` | 6.3KB | 4 分钟 8 分镜演示脚本 |
+| `docs/VIDEO-SCRIPT.md` | 6.8KB | 4 分钟 8 分镜演示脚本 |
 | `docs/COMPATIBILITY.md` | 7.5KB | 多模型兼容性记录（T1–T5 验证协议） |
 
 ---

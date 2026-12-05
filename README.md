@@ -293,6 +293,7 @@ lceda-forge check --dir ./delivery --html report.html
 | A14 | 真实交付包验证（3 个样本，命中 7 类真实缺陷） | ✅ |
 | A15 | **官方 `eda.*` API 契约测试**（case-46，锁定 5 个 api 类检查器确实调官方 API） | ✅ |
 | A16 | **多模型兼容性实测**（DeepSeek + MiniMax，T1–T5 全通过） | ✅ |
+| A17 | **演示视频**（`docs/demo.mp4`，6 镜头真实命令输出 + 字幕） | ✅ |
 
 ### 4.1 赛事规则核对（2026-12-05）
 
@@ -307,7 +308,7 @@ lceda-forge check --dir ./delivery --html report.html
 | 真实连续 Commit 记录 | ✅ 单日 14 轮交叉评审，几十个连续 commit |
 | 实际功能 + 可验证价值 | ✅ 3 套真实交付包命中 7 类真实缺陷 |
 | 统一参赛话题 | ✅ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛` |
-| 项目演示视频 | ⚠️ 素材已备（[docs/VIDEO-COMMANDS.md](docs/VIDEO-COMMANDS.md) + [VIDEO-SUBTITLES.srt](docs/VIDEO-SUBTITLES.srt)），待录制 |
+| 项目演示视频 | ✅ [docs/demo.mp4](docs/demo.mp4)（1920×1080 / 67.9s，脚本离屏渲染，输出为实跑结果） |
 | 模型兼容性实测 | ✅ 2 家（见 [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md)），持续补测中 |
 | 实质接入嘉立创 EDA | ✅ `.epcb2` 解析 20 项 + 官方连接器 5 项（case-46 契约测试锁定） |
 
