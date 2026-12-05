@@ -8,7 +8,7 @@
 [![CI](https://github.com/WindyPro-rourou/lceda-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/WindyPro-rourou/lceda-forge/actions/workflows/ci.yml)
 ![Node](https://img.shields.io/badge/node-%E2%89%A520-informational)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Tests](https://img.shields.io/badge/tests-533%20assertions-brightgreen)
+![Tests](https://img.shields.io/badge/tests-547%20assertions-brightgreen)
 
 `#嘉立创EDA AI生态热身赛（活动页正文） / #嘉立创EDA CLI API AI硬件开发工具生态热身赛（灵感库参赛速查）`
 
@@ -289,7 +289,7 @@ lceda-forge check --dir ./delivery --html report.html
 | A10 | 交付包五层对比 + 风险分级 | ✅ |
 | A11 | 成本估算（物料/板费/贴片，按 MPN 细化） | ✅ |
 | A12 | 四种报告格式（JSON/Markdown/JUnit/HTML） | ✅ |
-| A13 | 533 个测试断言（46 个测试案例），本地三条发布命令全绿 | ✅ |
+| A13 | 547 个测试断言（47 个测试案例），本地三条发布命令全绿 | ✅ |
 | A14 | 真实交付包验证（3 个样本，命中 7 类真实缺陷） | ✅ |
 | A15 | **官方 `eda.*` API 契约测试**（case-46，锁定 5 个 api 类检查器确实调官方 API） | ✅ |
 | A16 | **多模型兼容性实测**（DeepSeek + MiniMax，T1–T5 全通过） | ✅ |
@@ -303,7 +303,7 @@ lceda-forge check --dir ./delivery --html report.html
 | 规则要求 | 本项目 |
 |---|---|
 | GitHub 公开仓库 + 中文 README + 目标验收表 | ✅ 本文件 §4 |
-| ≥3 个可运行测试案例 + 预期结果 | ✅ **46 个案例 / 533 断言**（远超）；3 个案例的完整预期见 §5.1 |
+| ≥3 个可运行测试案例 + 预期结果 | ✅ **47 个案例 / 533 断言**（远超）；3 个案例的完整预期见 §5.1 |
 | 真实连续 Commit 记录 | ✅ 单日 14 轮交叉评审，几十个连续 commit |
 | 实际功能 + 可验证价值 | ✅ 3 套真实交付包命中 7 类真实缺陷 |
 | 统一参赛话题 | ✅ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛` |
@@ -316,7 +316,7 @@ lceda-forge check --dir ./delivery --html report.html
 ## 5. 测试
 
 ```bash
-node --test        # 533 个断言，46 个测试案例
+node --test        # 547 个断言，47 个测试案例
 npm run check      # 语法 + 链接检查
 npm run demo       # 演示模式（不需要装 EDA）
 ```
@@ -494,7 +494,7 @@ lceda-forge/
 │   ├── order.js            下单链接
 │   └── demo.js             演示模式连接器
 ├── scratch/               一次性脚本（证据采集 / 文档生成 / 历史修复脚本）
-├── test/                   46 个测试案例（533 断言）
+├── test/                   47 个测试案例（533 断言）
 ├── test-fixtures/          夹具（含真实 xlsx）
 ├── examples/               电路描述示例
 ├── docs/                   SUBMISSION（赛事提交报告）/ VALIDATION / KNOWN-LIMITS / COMPATIBILITY / WIKI-INDEX / VIDEO-SCRIPT

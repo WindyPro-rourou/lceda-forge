@@ -1,9 +1,9 @@
 {
   "tests": {
-    "total": 533,
-    "pass": 532,
+    "total": 547,
+    "pass": 546,
     "fail": 0,
-    "files": 46
+    "files": 47
   },
   "checks": [
     {
@@ -505,15 +505,15 @@
       "bytes": 425132
     },
     "test": {
-      "files": 46,
-      "bytes": 299849
+      "files": 47,
+      "bytes": 312582
     }
   },
   "docs": [
     {
       "file": "README.md",
       "exists": true,
-      "kb": 38.9
+      "kb": 39.2
     },
     {
       "file": "skill/SKILL.md",
@@ -533,12 +533,12 @@
     {
       "file": "docs/WIKI-INDEX.md",
       "exists": true,
-      "kb": 12.4
+      "kb": 12.5
     },
     {
       "file": "docs/VIDEO-SCRIPT.md",
       "exists": true,
-      "kb": 6.2
+      "kb": 6.3
     },
     {
       "file": "docs/COMPATIBILITY.md",
